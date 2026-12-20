@@ -4,6 +4,8 @@ Arena espacial 2D para dos pilotos, inspirada en los controles y la exploración
 de DarkOrbit. Los gráficos y sonidos del juego son propios. Este repositorio
 respalda la edición Phaser, no la edición Canvas original.
 
+[Architecture, diagrams, and references (English)](docs/README.md)
+
 ## Jugar en local
 
 Con Node.js 24 o posterior:

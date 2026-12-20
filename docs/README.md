@@ -1,0 +1,17 @@
+# Órbita Cero documentation
+
+This directory describes the Phaser edition as backed up in
+[`ac6c979`](https://github.com/SantosJMM/orbita-cero/commit/ac6c9791b057cc5232a5b9e6e3feff005c329566).
+It does not describe the original Canvas prototype. The game UI is in Spanish;
+the architecture documentation is in English.
+
+| Document | What it covers |
+| --- | --- |
+| [Architecture](architecture.md) | System boundaries, source layout, trade-offs, and deployment |
+| [Multiplayer and reconnection](multiplayer.md) | Session flows, who owns game state, and what gets saved |
+| [Flight and navigation](navigation.md) | Input gestures, obstacle avoidance, and route lifecycle |
+| [References](references.md) | Upstream documentation and links to project source |
+
+When a change affects a contract, update the relevant diagram, document the
+observable behavior, and add a regression test. Mark proposals as such instead
+of documenting them as shipped.
