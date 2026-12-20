@@ -40,3 +40,17 @@ sequenceDiagram
   a public room directory, or cross-account sharing.
 
 _This describes the private Phaser deployment; the public game snapshot may be older._
+
+## Connected-node roster
+
+The private roster is per server and visible only to enrolled browsers. Each
+currently present browser is counted once by its enrolled room key, even across
+tabs. The display reports the callsign, own-device marker, presence in the
+hangar or in flight, and the current coordinator when the simulation is active.
+A paired second browser receives the same count. A visitor sees availability
+but not the list or names before approval.
+
+Flight and hangar presence have separate deadlines so opening the hangar in
+another tab does not hide an active flight. A controlled flight exit clears the
+flight signal without clearing hangar presence. Abrupt departures expire on
+the regular short presence window. The roster is not a global user directory.
