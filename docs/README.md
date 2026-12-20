@@ -10,7 +10,7 @@ the architecture documentation is in English.
 | [Architecture](architecture.md) | System boundaries, source layout, trade-offs, and deployment |
 | [Multiplayer and reconnection](multiplayer.md) | Session flows, who owns game state, and what gets saved |
 | [Flight and navigation](navigation.md) | Input gestures, obstacle avoidance, and route lifecycle |
-| [References](references.md) | Upstream documentation and links to project source |
+| [Agreed host handoff](host-handoff.md) | Hosted prototype milestone: transferring authority without changing the room ID |\n| [References](references.md) | Upstream documentation and links to project source |
 
 When a change affects a contract, update the relevant diagram, document the
 observable behavior, and add a regression test. Mark proposals as such instead
