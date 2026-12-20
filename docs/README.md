@@ -17,3 +17,4 @@ observable behavior, and add a regression test. Mark proposals as such instead
 of documenting them as shipped.
 - [Replicated room server](replicated-server.md): peer copies, temporary authority, and per-pilot progress.
 - [Pilot profile and private hangar](pilot-hangar.md): onboarding, invitation links, and flight launch.
+- [Creator console and isolated flight lab](creator-console.md): administrative access, reversible moderation, diagnostics, and audit.
