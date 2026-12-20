@@ -1,0 +1,10 @@
+{
+  "name": "orbita-cero-phaser",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev-lobby.mjs",
+    "build": "node scripts/build-worker.mjs",
+    "test": "node --test tests/*.mjs"
+  }
+}

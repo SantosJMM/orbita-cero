@@ -1,0 +1,229 @@
+import {viewOf,allPilots} from '../dist/world.js?v=1';
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {decodeCode,encodeCode,localCode,waitForGathering} from '../dist/rtc-peer.js';
+import {connectRtcRoom} from '../dist/rtc-room.js';
+import {invitationLink,invitationFromLink,makeCheckpoint,matchStore,restoreCheckpoint} from '../dist/match-save.js';
+import {DOCK,DRONE} from '../dist/sim.js?v=ph4';
+
+const pc='36c4699a-7966-4f94-9d94-028d6f6929ec',tablet='7d010f6d-950d-45fe-a48b-58cfa6acbd79';
+const base='v=0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n';
+const sdp=base+'a=candidate:1 1 udp 2122260223 computer.local 51647 typ host generation 0 network-id 1\r\n';
+test('two copyable codes are typed and tied to the same room',()=>{
+ const offer=encodeCode('offer',pc,sdp);
+ assert.deepEqual(decodeCode(offer.slice(0,10)+'\n'+offer.slice(10),'offer'),{type:'offer',room:pc,sdp});
+ assert.throws(()=>decodeCode(offer,'answer',pc),/respuesta/);
+ assert.throws(()=>decodeCode(encodeCode('answer',tablet,sdp),'answer',pc),/otra/);
+ assert.throws(()=>decodeCode(encodeCode('offer',pc,base),'offer'),/conexión local/);
+ assert.throws(()=>decodeCode(encodeCode('offer',pc,sdp+'m=audio 9 UDP/TLS/RTP/SAVPF 111\r\n'),'offer'),/conexión local/);
+ assert.throws(()=>decodeCode('O0.broken','offer'),/versión/);
+});
+test('complete ICE is awaited, including candidates added after setLocalDescription',async()=>{
+ const abort=new AbortController(),peer=new EventTarget();
+ peer.iceGatheringState='new';
+ peer.createOffer=async()=>({type:'offer',sdp:base});
+ peer.setLocalDescription=async description=>{
+  peer.iceGatheringState='gathering';peer.localDescription=description;
+  setTimeout(()=>{peer.localDescription.sdp=sdp;peer.iceGatheringState='complete';peer.dispatchEvent(new Event('icegatheringstatechange'));},10);
+ };
+ assert.equal(decodeCode(await localCode(peer,'offer',pc,abort.signal),'offer').sdp,sdp);
+ peer.iceGatheringState='gathering';
+ const wait=waitForGathering(peer,abort.signal);abort.abort();
+ await assert.rejects(wait,{name:'AbortError'});
+});
+class Wire extends EventTarget{
+ readyState='open';bufferedAmount=0;frames=[];
+ send(raw){this.frames.push(JSON.parse(raw));this.other.dispatchEvent(new MessageEvent('message',{data:raw}));}
+}
+function arena(checkpoint=null,onSave=null,ids=[pc,tablet],start=1e6){
+ const [hostId,guestId]=ids;
+ let t=start,callbacks=[],hostState,guestState,ends=[];
+ const scheduler={every(fn,ms){const cell={fn,ms,next:t+ms};callbacks.push(cell);return cell;},clear(cell){callbacks=callbacks.filter(c=>c!==cell);}};
+ const h=new Wire(),g=new Wire();h.other=g;g.other=h;
+ const host=connectRtcRoom({id:hostId,host:true,channel:h,scheduler,checkpoint,onSave,clock:()=>t,onState:s=>hostState=s,onEnd:m=>ends.push(m)});
+ const guest=connectRtcRoom({id:guestId,host:false,channel:g,scheduler,clock:()=>t+3600000,onState:s=>guestState=s,onEnd:m=>ends.push(m)});
+ function advance(ms){for(let end=t+ms;t<end;){t+=50;for(const c of callbacks)if(t>=c.next){c.next+=c.ms;c.fn();}}}
+ return {host,guest,h,g,ends,advance,state:()=>hostState.sectors[1],remote:()=>viewOf(guestState,guestId),world:()=>hostState,remoteWorld:()=>guestState};
+}
+test('tablet input advances the one shared mission, including pickup and a single delivery',()=>{
+ const a=arena();
+ assert.equal(a.remote().pilots[tablet].slot,'b');
+ assert.equal(a.remote().pilots[pc].slot,'a');
+ assert.equal(a.host.now(),a.guest.now());
+ const s=a.state(),p=s.pilots[tablet],d=s.drone;
+ p.x=DOCK.x+120;p.y=DOCK.y-35;d.x=DOCK.x+126;d.y=DOCK.y-70;d.hp=20;d.cool=2e6;
+ assert.equal(a.guest.input({kind:'target',target:DRONE,life:d.life}),true);
+ assert.equal(a.guest.input({kind:'fire',target:DRONE,life:d.life}),true);
+ a.advance(300);
+ assert.equal(a.remote().core.carrier,tablet);
+ a.guest.input({kind:'dock'});
+ a.advance(3500);
+ assert.equal(s.deliveries,1);
+ assert.equal(a.remote().deliveries,1);
+ assert.equal(a.remote().droneKills,1);
+});
+test('the guest cannot write state, replay inputs, or pass another pilot identity',()=>{
+ const a=arena();
+ const start=a.state().pilots[pc].x2;
+ a.g.send(JSON.stringify({type:'state',seq:100,state:{deliveries:99}}));
+ a.g.send(JSON.stringify({type:'input',seq:100,id:pc,input:{kind:'move',x:900,y:540}}));
+ assert.equal(a.state().pilots[tablet].x2,900);
+ assert.equal(a.state().pilots[pc].x2,start);
+ a.g.send(JSON.stringify({type:'input',seq:100,input:{kind:'move',x:800,y:540}}));
+ assert.equal(a.state().pilots[tablet].x2,900);
+ assert.equal(a.state().deliveries,0);
+});
+test('congestion coalesces steer/snapshots without queuing unbounded data; a reliable action fails closed',()=>{
+ const a=arena(),before=a.h.frames.length;
+ a.h.bufferedAmount=65537;a.g.bufferedAmount=65537;
+ assert.equal(a.guest.input({kind:'steer',x:1100,y:600}),false);
+ a.advance(1000);
+ assert.equal(a.h.frames.length,before);
+ assert.equal(a.ends.length,0);
+ assert.equal(a.guest.input({kind:'stop'}),false);
+ assert.match(a.ends[0],/saturada/);
+});
+test('an explicit host exit ends the guest session; silence also times out',()=>{
+ const a=arena();a.host.close();
+ assert.match(a.ends[0],/anfitrión cerró/);
+ assert.equal(a.guest.input({kind:'stop'}),false);
+ const b=arena();b.h.send=()=>{};b.g.send=()=>{};
+ b.advance(22000);
+ assert.equal(b.ends.length,2);
+});
+
+test('an invitation link carries the offer locally, does not reuse a local tab room',()=>{
+ const code=encodeCode('offer',pc,sdp);
+ const share=invitationLink('https://example.test/?sala=private#old',code);
+ assert.equal(new URL(share).search,'');
+ assert.equal(invitationFromLink(share),code);
+ assert.equal(new URL(share).pathname,'/');
+});
+test('save, close, reopen with new browser IDs and deliver the same carried core once',()=>{
+ const history=[];
+ const first=arena(null,c=>{history.push(c);return true;});
+ const s=first.state();
+ s.score.b=3;
+ s.pilots[tablet].x=DOCK.x+120;s.pilots[tablet].y=DOCK.y-35;
+ s.core={x:s.pilots[tablet].x,y:s.pilots[tablet].y,carrier:tablet,dropped:999000,expires:1055000};
+ s.drone.hp=0;
+ s.droneKills=1;
+ s.pilots[tablet].back=1001500;
+ s.pilots[tablet].target=pc;s.pilots[tablet].x2=1230;
+ first.host.close();
+ assert.equal(history.at(-1).state.sectors[1].core.carrier,tablet);
+ const ids=['1'+pc.slice(1),'2'+tablet.slice(1)],tomorrow=8.9e7;
+ const second=arena(history.at(-1),null,ids,tomorrow);
+ const guest=second.remote().pilots[ids[1]];
+ assert.equal(guest.slot,'b');
+ assert.equal(guest.target,null);
+ assert.equal(guest.x2,null);
+ assert.equal(guest.back,tomorrow+1500);
+ assert.equal(second.remote().core.carrier,ids[1]);
+ assert.equal(second.remote().score.b,3);
+ assert.equal(second.remote().core.expires,tomorrow+55000);
+ second.guest.input({kind:'dock'});
+ second.advance(2500);
+ assert.equal(second.remote().deliveries,1);
+});
+test('a checkpoint preserves time left and tolerates future read without mutating prior state',()=>{
+ const a=arena(),s=a.state();
+ s.core={x:1,y:2,carrier:null,dropped:1000010,expires:1006000};s.drone.hp=0;
+ const c=makeCheckpoint(s,1001000);
+ const restored=restoreCheckpoint(c,pc,tablet,2000000);
+ assert.equal(restored.sectors[1].core.expires,2005000);
+ assert.equal(c.state.sectors[1].core.expires,1006000);
+});
+test('independent browser saves are sorted without deleting other games; storage failure is reported',()=>{
+ const a=arena(),state=a.state(), data=new Map();
+ const storage={
+  get length(){return data.size;},key:i=>Array.from(data.keys())[i],getItem:k=>data.get(k)??null,
+  setItem:(k,v)=>data.set(k,v),
+ };
+ const repo=matchStore(storage);
+ assert.equal(repo.write(pc,makeCheckpoint(state,1000000)),true);
+ assert.equal(repo.write(tablet,makeCheckpoint(state,1001000)),true);
+ assert.deepEqual(repo.list().map(item=>item.id),[tablet,pc]);
+ assert.equal(allPilots(repo.read(pc).state)[pc].slot,'a');
+ storage.setItem=()=>{throw Error('Quota exceeded');};
+ assert.equal(repo.write(pc,makeCheckpoint(state,1002000)),false);
+ assert.equal(repo.read(pc).at,1000000);
+});
+
+test('both RTC pilots may cross and return independently; a pre-jump command cannot bleed across',()=>{
+ const checkpoints=[];
+ const a=arena(null,f=>{checkpoints.push(f);return true;});
+ const first=a.world().sectors[1];
+ const blue=first.pilots[pc],amber=first.pilots[tablet];
+ Object.assign(blue,{x:1460,y:520,target:'drone',targetLife:0});
+ Object.assign(amber,{x:1460,y:560,target:pc,targetLife:blue.life});
+ assert.equal(a.host.input({kind:'jump',sector:1,visit:0}),true);
+ assert.equal(a.remote().partnerSector,2);
+ assert.equal(a.remote().pilots[pc],undefined);
+ assert.equal(first.pilots[tablet].target,null);
+ assert.equal(a.world().sectors[2].pilots[pc].slot,'a');
+ assert.equal(checkpoints.at(-1).state.sectors[2].pilots[pc].visit,1);
+ a.guest.input({kind:'jump',sector:1,visit:0});
+ assert.equal(a.remote().sector,2);
+ assert.equal(a.remote().pilots[tablet].slot,'b');
+ a.guest.input({kind:'move',sector:1,visit:0,x:1234,y:800});
+ assert.equal(a.world().sectors[2].pilots[tablet].x2,null);
+ const other=a.world().sectors[2];
+ Object.assign(other.pilots[tablet],{x:180,y:540});
+ a.guest.input({kind:'jump',sector:2,visit:1});
+ assert.equal(a.remote().sector,1);
+ assert.equal(a.remote().partnerSector,2);
+ assert.equal(a.remote().pilots[tablet].visit,2);
+ assert.equal(checkpoints.at(-1).state.transits,3);
+});
+
+test('the same saved match restores two sectors and their separate state after reconnecting',()=>{
+ const checkpoints=[];
+ const a=arena(null,f=>{checkpoints.push(f);return true;});
+ const [one,two]=[a.world().sectors[1],a.world().sectors[2]];
+ Object.assign(one.pilots[pc],{x:1460,y:540,hp:73});
+ one.deliveries=4;two.drone.hp=80;
+ a.host.input({kind:'jump',sector:1,visit:0});
+ a.host.close();
+ const ids=['1'+pc.slice(1),'2'+tablet.slice(1)];
+ const b=arena(checkpoints.at(-1),null,ids,8.76e7);
+ assert.equal(b.remote().sector,1);
+ assert.equal(b.remote().partnerSector,2);
+ assert.equal(b.remote().deliveries,4);
+ assert.equal(b.remoteWorld().sectors[2].pilots[ids[0]].hp,73);
+ assert.equal(b.remoteWorld().sectors[2].drone.hp,80);
+ assert.equal(b.remoteWorld().sectors[2].pilots[ids[0]].visit,1);
+});
+
+test('going through a portal requires proximity, life and no undelivered core',()=>{
+ const a=arena(),s=a.world().sectors[1],p=s.pilots[pc];
+ assert.equal(a.host.input({kind:'jump',sector:1,visit:0}),false);
+ Object.assign(p,{x:1460,y:540,hp:0});
+ assert.equal(a.host.input({kind:'jump',sector:1,visit:0}),false);
+ p.hp=100;s.core={carrier:pc,x:p.x,y:p.y};
+ assert.equal(a.host.input({kind:'jump',sector:1,visit:0}),false);
+ assert.equal(s.core.carrier,pc);
+ assert.equal(a.world().transits,0);
+});
+
+test('single-sector checkpoints from the previous build open in sector one',()=>{
+ const a=arena(),v1=structuredClone(a.state());
+ delete v1.sector;
+ const restored=restoreCheckpoint({at:1000000,state:v1},pc,tablet,2000000);
+ assert.equal(restored.sectors[1].pilots[pc].slot,'a');
+ assert.equal(restored.sectors[2].drone.hp,160);
+ assert.equal(viewOf(restored,tablet).sector,1);
+});
+
+test('the connected guest can set a safe radar route without moving the host',()=>{
+ const a=arena();
+ const host=a.state().pilots[pc],guest=a.state().pilots[tablet];
+ guest.x=400;guest.y=595;
+ assert.equal(a.guest.input({kind:'waypoint',x:680,y:110,sector:1,visit:0}),true);
+ a.advance(100);
+ assert.ok(a.remote().pilots[tablet].route.length>1);
+ assert.equal(a.remote().pilots[pc].routeGoal,null);
+ assert.equal(host.x,400);
+ a.guest.input({kind:'move',x:710,y:560,sector:1,visit:0});a.advance(50);
+ assert.equal(a.remote().pilots[tablet].routeGoal,null);
+});
