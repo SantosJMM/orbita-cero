@@ -16,3 +16,4 @@ When a change affects a contract, update the relevant diagram, document the
 observable behavior, and add a regression test. Mark proposals as such instead
 of documenting them as shipped.
 - [Replicated room server](replicated-server.md): peer copies, temporary authority, and per-pilot progress.
+- [Pilot profile and private hangar](pilot-hangar.md): onboarding, invitation links, and flight launch.
