@@ -36,8 +36,7 @@ sequenceDiagram
   start the same room on a later visit. A later reconnection does not require
   another admission.
 - The same private Site account boundary, two-pilot limit, and lobby-based
-  authority remain in force. This does not add libp2p, a second WebRTC channel,
-  a public room directory, or cross-account sharing.
+  authority remain in force. This does not add libp2p, a public room directory, or cross-account sharing.
 
 _This describes the private Phaser deployment; the public game snapshot may be older._
 
@@ -54,3 +53,25 @@ Flight and hangar presence have separate deadlines so opening the hangar in
 another tab does not hide an active flight. A controlled flight exit clears the
 flight signal without clearing hangar presence. Abrupt departures expire on
 the regular short presence window. The roster is not a global user directory.
+
+## Direct control channel
+
+The two enrolled browsers open a control data channel in the hangar without
+starting the simulation. The existing lobby briefly exchanges the setup
+messages; only the two enrolled nodes can read or answer them. Once the control
+channel opens, its short-lived rendezvous record is dropped. The network is
+still configured for a direct connection on the same local network; there is no
+TURN service in this release.
+
+The browser that proposes the transport is chosen independently of the current
+simulation lease. When both pilots elect to fly, the acting host opens the
+flight data channel on the existing peer connection. The hangar keeps the
+connection alive while the flight view mounts and unmounts. Closing a flight
+does not close the control channel, and a confirmed authority handoff keeps the
+same room link. Reopening a closed browser can establish a new connection using
+its existing admission; it cannot reuse a socket that no longer exists.
+
+A local flight remains possible without a peer. A newly admitted pilot still
+needs one active multiplayer flight to receive its initial world replica.
+The deployed Worker still does not store gameplay state. The local preview
+includes a two-node WebRTC acceptance fixture that does not ship with the site.
