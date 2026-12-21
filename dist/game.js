@@ -1,3 +1,4 @@
+import {SHIP_PROFILES,weaponOf} from './cells/ships/loadout.mjs?v=1';
 import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=waypoint1-v40';
 import {connectRoom} from './room.js?v=waypoint1-v40';
 import {connectRtcRoom} from './rtc-room.js?v=8-v40';
@@ -12,7 +13,7 @@ import {beginFlightPress,updateFlightPress,finishFlightPress,shouldSteerFlightPr
 import {bindRadarInput,radarBounds} from './radar-input.js?v=1';
 import {targetClick} from './target-click.js?v=9';
 import {performanceWindow} from './perf.js?v=10';
-import {startArena} from './phaser-arena.js?v=19-v69';
+import {startArena} from './phaser-arena.js?v=19-v71';
 import {droneDistance} from './drone-distance.js?v=7-v61';
 import {createAudio} from './audio.js?v=5';
 import {flightReveal} from './flight-reveal.js?v=2-v43';
@@ -72,7 +73,7 @@ const launch=parseFlight(url.href);let ownCallsign='Piloto';
 const playableCells=launch.cells;
 const nativeCells=playableCells||(launch.lab&&url.hash==='#celdas-webrtc');
 const labModule=launch.lab&&!nativeCells?await import('./lab-room.js?v=6-v40'):null;
-const cellsModule=nativeCells?await import('./cells/cells-flight-ui.mjs?v=22-v70'):null;
+const cellsModule=nativeCells?await import('./cells/cells-flight-ui.mjs?v=22-v71'):null;
 try{ownCallsign=readPilot(localStorage)?.name??ownCallsign;}catch{}
 if(launch.offer!==null||launch.answer!==null){url.hash='';history.replaceState(null,'',url);}
 const coarsePointer=matchMedia('(pointer: coarse)');
@@ -288,6 +289,7 @@ function clearAim(){
 }
 function shoot(){
  const p=state.pilots[id];if(!started||!p?.hp)return;
+ if(playableCells&&p.fit?.weaponWait>0)return;
  const target=currentTarget(),q=findTarget(target);
  if(!q?.hp){ hint('Fija al dron o a la otra nave antes de disparar.');return; }
  if(docked(p,state.sector)||(q!==state.drone&&docked(q,state.sector))){hint('No se puede disparar dentro del área segura.');return;}
@@ -532,7 +534,7 @@ function makeView(canvas,width,height){
  const perf=monitor,startedAt=perf?performance.now():0;
  const ts=performance.now(),localTime=Date.now(),now=frozenAt??room?.now?.()??localTime,dt=Math.min(.06,(ts-lastFrame)/1000);lastFrame=ts;
  reconcileTarget();
- if((held||autoTarget)&&localTime>=nextHeld){shoot();nextHeld=localTime+550;}
+ if((held||autoTarget)&&localTime>=nextHeld){shoot();nextHeld=localTime+(playableCells&&state.pilots[id]?.fit?100:550);}
  viewW=width;viewH=height;
  const dpr=width?canvas.width/width:1;
  const own=state.pilots[id],count=state.pilotCount??0,measurement=droneDistance(own,playableCells?findTarget(currentTarget()):state.drone);
@@ -599,6 +601,16 @@ function makeView(canvas,width,height){
   $('navigation').hidden=!nav;
   if($('navigation').textContent!==(text??''))$('navigation').textContent=text??'';
   const hp=own?.hp??0;if($('hp').value!==hp)$('hp').value=hp;
+  const fitting=playableCells?own?.fit:null;
+  $('shipFitReadout').hidden=!fitting;
+  if(fitting){
+   const profile=SHIP_PROFILES[fitting.profile];
+   const shield=$('shipShield'),value=Math.floor(fitting.shield);
+   if(shield.max!==profile.shield)shield.max=profile.shield;
+   if(shield.value!==value)shield.value=value;
+   setText('shipShieldText','Escudo '+value+'/'+profile.shield);
+   setText('shipWeaponText',weaponOf(own).name+(fitting.weaponWait>0?' · Recargando':''));
+  }
   setText('score',state.score.a+' : '+state.score.b);
   const targetId=currentTarget();
   $('laserStatus').hidden=!autoTarget;

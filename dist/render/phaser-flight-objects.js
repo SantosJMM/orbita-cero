@@ -1,3 +1,4 @@
+import {SHIP_PROFILES} from '../cells/ships/loadout.mjs?v=1';
 import {DRONE,DRONE_HP,clamp} from '../sim.js?v=waypoint1-v40';
 import {C,FIGHTER,DRONE_HULL,font,bake,disk,polygon} from './phaser-shapes.js?v=1';
 
@@ -40,10 +41,10 @@ function bar(scene,w,h,color,depth=3){
  return scene.add.rectangle(0,0,w,h,color).setDepth(depth).setVisible(false);
 }
 
-function segment(object,a,b,alpha){
+function segment(object,a,b,alpha,width=1){
  const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy);
  object.setVisible(length>0).setPosition(a.x+dx/2,a.y+dy/2)
-  .setRotation(Math.atan2(dy,dx)).setScale(length,1).setAlpha(alpha);
+  .setRotation(Math.atan2(dy,dx)).setScale(length,width).setAlpha(alpha);
 }
 
 function vehicle(scene,kind,color){
@@ -53,6 +54,8 @@ function vehicle(scene,kind,color){
  const glow=scene.add.circle(0,0,isPilot?23:26,color,.10).setDepth(2).setVisible(false);
  const target=ring(scene,isPilot?32:39,color,2,.92);
  const own=isPilot?ring(scene,31,0xe7f6ff,1,.42):null;
+ const shield=isPilot?scene.add.circle(0,0,37,0x579eff,.10).setStrokeStyle(1.6,0x83bbff,.72).setDepth(2).setVisible(false):null;
+ const shieldBar=isPilot?bar(scene,50,2,0x73aaff).setOrigin(0,.5):null;
  const authority=isPilot?ring(scene,34,0xffdc90,2,.95):null;
  const wreck=isPilot?ring(scene,25,0xcb6b52,2,.38):null;
  const flame=isPilot?scene.add.image(0,0,EXHAUST).setDepth(2).setTint(color).setVisible(false):null;
@@ -73,6 +76,11 @@ function vehicle(scene,kind,color){
   glow.setVisible(alive).setPosition(x,y);
   target.setVisible(alive&&key===v.target).setPosition(x,y);
   own?.setVisible(alive&&key===v.id).setPosition(x,y);
+  if(shield&&shieldBar){
+   const fit=p.fit,active=Boolean(alive&&fit?.shield>0);
+   shield.setVisible(active).setPosition(x,y).setAlpha(fit?.shieldFlash>0?1:.56);
+   shieldBar.setVisible(active).setPosition(x-25,y-46).setScale(fit?clamp(fit.shield/SHIP_PROFILES[fit.profile].shield,0,1):0,1);
+  }
   authority?.setVisible(alive&&key===v.demo?.authority).setPosition(x,y);
   wreck?.setVisible(!alive).setPosition(x,y);
   if(flame)flame.setVisible(alive&&p.x2!=null).setRotation(angle).setPosition(x-28*Math.cos(angle),y-28*Math.sin(angle))
@@ -102,7 +110,7 @@ function vehicle(scene,kind,color){
   }
  }
  return {kind,color,draw,destroy(){
-  for(const object of [body,glow,target,own,authority,wreck,flame,bg,hp,label,aim?.line,aim?.mark,scan?.line,scan?.mark])object?.destroy();
+  for(const object of [body,glow,target,own,shield,shieldBar,authority,wreck,flame,bg,hp,label,aim?.line,aim?.mark,scan?.line,scan?.mark])object?.destroy();
  }};
 }
 
@@ -126,9 +134,9 @@ function beamObject(scene){
  const glow=bar(scene,1,10,0xffffff,5),body=bar(scene,1,5,0xffffff,5),shine=bar(scene,1,1.6,0xf3fbff,5);
  const mark=ring(scene,10,0xfff5c2,2).setDepth(5);
  return {draw(b,now){
-  const a=clamp((b.until-now)/170,.12,1),end={x:b.x2,y:b.y2},color=C[b.slot]??C.drone;
+  const a=clamp((b.until-now)/170,.12,1),end={x:b.x2,y:b.y2},heavy=b.kind==='heavy',color=heavy?0xffd288:C[b.slot]??C.drone;
   glow.setFillStyle(color);body.setFillStyle(color);
-  segment(glow,b,end,a*.19);segment(body,b,end,a);segment(shine,b,end,a);
+  segment(glow,b,end,a*.19,heavy?1.65:1);segment(body,b,end,a,heavy?1.65:1);segment(shine,b,end,a,heavy?1.65:1);
   mark.setVisible(Boolean(b.blocked)).setPosition(end.x,end.y).setAlpha(a);
  },hide(){for(const o of [glow,body,shine,mark])o.setVisible(false);},
  destroy(){for(const o of [glow,body,shine,mark])o.destroy();}};

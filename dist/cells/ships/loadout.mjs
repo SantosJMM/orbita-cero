@@ -1,0 +1,66 @@
+// Authoritative fitting and combat clocks for Celdas only. The mutable values
+// are plain data; relative timers travel with the ship, not with its simulator.
+export const SHIP_PROFILES=Object.freeze({
+ vigia:Object.freeze({name:'Vigía I',hull:100,shield:40,shieldDelay:3500,shieldPerSecond:12}),
+});
+export const WEAPONS=Object.freeze({
+ laser:Object.freeze({name:'Láser rápido',damage:20,cycle:520}),
+ heavy:Object.freeze({name:'Cañón pesado',damage:36,cycle:1040}),
+});
+export const DEFAULT_SHIP='vigia';
+export const DEFAULT_WEAPON='laser';
+const freshShieldHit=230;
+const within=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
+export const isWeapon=id=>typeof id==='string'&&Object.hasOwn(WEAPONS,id);
+
+export function newFit(config){
+ if(!config||typeof config.profile!=='string'||!Object.hasOwn(SHIP_PROFILES,config.profile)||!isWeapon(config.weapon))return null;
+ return {profile:config.profile,weapon:config.weapon,shield:SHIP_PROFILES[config.profile].shield,shieldWait:0,weaponWait:0,shieldFlash:0};
+}
+
+export function readFit(fit){
+ if(!fit||typeof fit.profile!=='string'||!Object.hasOwn(SHIP_PROFILES,fit.profile)||!isWeapon(fit.weapon))return null;
+ const p=SHIP_PROFILES[fit.profile],w=WEAPONS[fit.weapon];
+ if(!within(fit.shield,0,p.shield)||!within(fit.shieldWait,0,p.shieldDelay)||
+  !within(fit.weaponWait,0,Math.max(w.cycle,800))||!within(fit.shieldFlash,0,freshShieldHit))return null;
+ const {profile,weapon,shield,shieldWait,weaponWait,shieldFlash}=fit;
+ return {profile,weapon,shield,shieldWait,weaponWait,shieldFlash};
+}
+
+export function fitFields(fit){
+ const safe=readFit(fit);
+ return safe?{fit:safe}:{};
+}
+
+export function stepFit(ship,dt){
+ const f=ship.fit;if(!f||!ship.hp)return;
+ const p=SHIP_PROFILES[f.profile],ms=dt*1000,waiting=f.shieldWait;
+ f.weaponWait=Math.max(0,f.weaponWait-ms);
+ f.shieldFlash=Math.max(0,f.shieldFlash-ms);
+ f.shieldWait=Math.max(0,waiting-ms);
+ f.shield=Math.min(p.shield,f.shield+Math.max(0,ms-waiting)*p.shieldPerSecond/1000);
+}
+
+export function impactShip(ship,damage,t){
+ const f=ship.fit;
+ if(f){
+  const absorbed=Math.min(f.shield,damage);
+  f.shield-=absorbed;damage-=absorbed;
+  f.shieldWait=SHIP_PROFILES[f.profile].shieldDelay;
+  if(absorbed)f.shieldFlash=freshShieldHit;
+ }
+ if(damage){ship.hp=Math.max(0,ship.hp-damage);ship.hurt=t+230;}
+}
+
+export const weaponOf=ship=>ship.fit?WEAPONS[ship.fit.weapon]:WEAPONS[DEFAULT_WEAPON];
+export const weaponReady=(ship,t)=>ship.fit?ship.fit.weaponWait<=0:t>=(ship.cool??0);
+export function startWeaponCycle(ship,t){
+ const {cycle}=weaponOf(ship);
+ if(ship.fit)ship.fit.weaponWait=cycle;
+ else ship.cool=t+cycle;
+}
+export function resetFit(ship){
+ if(!ship.fit)return;
+ ship.fit=newFit(ship.fit);
+ ship.fit.weaponWait=800;
+}

@@ -224,3 +224,15 @@ dialog.plate[open]::backdrop{opacity:1}
 #cellDialog textarea{width:100%;margin:5px 0 10px;background:#0b1727;color:inherit;border:1px solid #385875;border-radius:8px;font:1rem ui-monospace,monospace}
 #cellDialog #cellCopy{background:#183149;border:1px solid #567b9e;color:inherit;border-radius:7px;padding:0 10px}
 :root[data-cell-lab=native] .flightDeck{display:none}
+
+/* Celdas fitting: room-scoped test equipment, no persistent progression. */
+.shipFitReadout{margin:4px 0 7px;color:#a9d6ff;font-size:.74rem}
+.shipFitReadout>div{display:flex;justify-content:space-between;gap:.35rem;flex-wrap:wrap}
+#shipShield{appearance:none;display:block;width:100%;height:4px;border:0;border-radius:4px;margin:3px 0;background:#263847;overflow:hidden;accent-color:#6baaff}
+#shipShield::-webkit-progress-bar{background:#263847}#shipShield::-webkit-progress-value{background:#6baaff}#shipShield::-moz-progress-bar{background:#6baaff}
+.cellFitting{min-width:0;margin:8px 0 12px;border:1px solid var(--edge);border-radius:10px;padding:9px 11px}
+.cellFitting legend{padding-inline:5px;font-weight:700}
+.cellFitting p{margin:4px 0 7px}
+.cellFitting label{display:block;margin-top:8px}
+.cellFitting select{display:block;width:min(100%,22rem);min-height:44px;margin:4px 0;padding:6px 10px;color:#e7f3ff;background:#152940;border:1px solid #527192;border-radius:7px;font:inherit}
+.cellFitting select:focus-visible{outline:2px solid #8bdcf2;outline-offset:2px}

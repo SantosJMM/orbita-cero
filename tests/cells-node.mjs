@@ -2,12 +2,12 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createCellNode,P01,P02,P03,P04} from '../dist/cells/cells-node.mjs';
 
-function pair(playable=false,combat=false,managed=false){
+function pair(playable=false,combat=false,managed=false,fits={}){
  let t=10000,online=false,queue=[],A,B;
  const clock=()=>t,session=crypto.randomUUID();
  const disconnect=()=>{online=false;queue=[];A.detach();B.detach();};
- A=createCellNode({side:'A',session,instance:crypto.randomUUID(),clock,playable,combat,managed,callsign:"Piloto Azul",onCut:disconnect});
- B=createCellNode({side:'B',session,instance:crypto.randomUUID(),clock,playable,combat,managed,callsign:"Piloto Ámbar"});
+ A=createCellNode({side:'A',session,instance:crypto.randomUUID(),clock,playable,combat,managed,loadout:fits.A,callsign:"Piloto Azul",onCut:disconnect});
+ B=createCellNode({side:'B',session,instance:crypto.randomUUID(),clock,playable,combat,managed,loadout:fits.B,callsign:"Piloto Ámbar"});
  const send=(to)=>(packet)=>{if(!online)return false;queue.push([to,structuredClone(packet)]);return true;};
  function connect(){online=true;A.attach(send(B));B.attach(send(A));}
  function frames(n){
@@ -285,4 +285,41 @@ test('the browser node protocol exchanges both directions of a live scout and ca
  frames(15);
  assert.equal(find(B).life,before.life);
  assert.ok(find(B).handoff>=before.handoff);
+});
+
+test('both fitted pilots keep their unique selected weapons, spent shields and cooldown across cell handoffs',()=>{
+ const fits={A:{profile:'vigia',weapon:'heavy'},B:{profile:'vigia',weapon:'laser'}};
+ const {A,B,connect,frames}=pair(true,true,false,fits);
+ connect();frames(20);assert.ok(A.begin());frames(14);
+ const pilot=(n,id)=>n.world().sectors[1].pilots[id];
+ const a=pilot(A,P01),b=pilot(B,P03);
+ assert.equal(pilot(B,P01).fit.weapon,'heavy');
+ assert.equal(pilot(A,P03).fit.weapon,'laser');
+ Object.assign(a.fit,{shield:11,shieldWait:3400,weaponWait:1020});
+ Object.assign(b.fit,{shield:21,shieldWait:3300,weaponWait:490});
+ Object.assign(a,{x:1598,y:582});Object.assign(b,{x:1601,y:448});
+ assert.ok(A.input({kind:'waypoint',x:1720,y:582}));
+ assert.ok(B.input({kind:'waypoint',x:1500,y:448}));
+ for(let i=0;i<24&&(!B.inspect().owns||!A.inspect().guest.owns);i++)frames(1);
+ assert.ok(B.inspect().owns&&A.inspect().guest.owns);
+ const arrivedA=pilot(B,P01).fit,arrivedB=pilot(A,P03).fit;
+ assert.equal(arrivedA.shield,11);assert.equal(arrivedB.shield,21);
+ assert.ok(arrivedA.shieldWait>0&&arrivedB.shieldWait>0);
+ assert.equal(arrivedA.weapon,'heavy');assert.equal(arrivedB.weapon,'laser');
+ assert.ok(arrivedA.weaponWait>0);assert.equal(arrivedA.shieldFlash,0);
+});
+
+test('lease takeover restores exact remaining equipment state from the last replicated pose',()=>{
+ const fits={A:{profile:'vigia',weapon:'heavy'},B:{profile:'vigia',weapon:'laser'}};
+ const {A,B,clock,frames,connect,disconnect}=pair(true,true,true,fits);
+ const lease={epoch:0,solo:null,until:clock()+30000,peerPresent:true};
+ A.authority(lease);B.authority(lease);connect();frames(20);assert.ok(A.begin());frames(12);
+ const p=(node,id)=>node.world().sectors[1].pilots[id].fit;
+ Object.assign(p(A,P01),{shield:7,shieldWait:3100,weaponWait:900,shieldFlash:120});
+ frames(3);
+ const beforeA=structuredClone(p(B,P01)),beforeB=structuredClone(p(B,P03));
+ assert.equal(beforeA.shield,7);assert.ok(beforeA.weaponWait>0);
+ disconnect();A.authority({...lease,until:clock()});
+ B.authority({...lease,epoch:1,solo:'B',peerPresent:false});
+ assert.deepEqual(p(B,P01),beforeA);assert.deepEqual(p(B,P03),beforeB);
 });

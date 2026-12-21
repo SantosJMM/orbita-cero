@@ -69,7 +69,7 @@ export function receiveCombatSnapshot({replica,remoteWaves,remoteGates,remoteSho
   if(!s||!allowed.includes(s.cell)||typeof s.seq!=='string'||!/^[-a-f0-9]+:[0-9]+$/.test(s.seq)||s.seq.length>56||
     !['a','b','labB','drone'].includes(s.slot)||!['x','y','x2','y2'].every(k=>number(s[k],0,3200)))continue;
   if(!Object.hasOwn(remoteShots,s.seq))remoteShots[s.seq]={seq:s.seq,x:s.x,y:s.y,x2:s.x2,y2:s.y2,slot:s.slot,
-   kind:Object.hasOwn(enemyProfiles,s.kind)?s.kind:undefined,blocked:s.blocked===true,until:t+230};
+   kind:(Object.hasOwn(enemyProfiles,s.kind)||s.kind==='heavy')?s.kind:undefined,blocked:s.blocked===true,until:t+230};
  }
  for(const [id,s] of Object.entries(remoteShots))if(s.until<t-500)delete remoteShots[id];
 }

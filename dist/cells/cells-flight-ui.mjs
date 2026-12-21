@@ -1,7 +1,8 @@
+import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from './ships/loadout.mjs?v=1';
 import {flightRecovery,recoveryRef,recoveryURL} from './recovery.mjs?v=2-v64';
 import {cellInvite,cellRelay} from './cells-relay.mjs?v=9-v64';
 import {cellPeer} from './cells-peer.mjs?v=2-v45';
-import {createCellNode,P01,P03} from './cells-node.mjs?v=16-v70';
+import {createCellNode,P01,P03} from './cells-node.mjs?v=16-v71';
 import {fresh} from '../sim.js?v=waypoint1-v40';
 import {LAB_SECTOR} from '../lab-geometry.js?v=2-v40';
 
@@ -42,7 +43,22 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
   };
   home.href='./';
   for(const key of ['cellDropAtCommit','cellDisconnect','cellResend','cellRetries'])by(key).hidden=true;
-  if(invite){by('cellCreateLink').hidden=true;by('cellOnlineHelp').textContent='Conectando a la invitación…';}
+  if(invite){
+   by('cellCreateLink').hidden=true;by('cellJoinArmed').hidden=false;
+   by('cellOnlineHelp').textContent='Elige tu arma antes de entrar al vuelo invitado.';
+  }
+  if(recovery)by('cellFitting').hidden=true;
+  const select=by('cellWeapon'),pilot=SHIP_PROFILES[DEFAULT_SHIP];
+  for(const [id,weapon] of Object.entries(WEAPONS))select.append(new Option(weapon.name,id));
+  let previous;try{previous=localStorage.getItem('orbita.cells.weapon');}catch{}
+  select.value=isWeapon(previous)?previous:DEFAULT_WEAPON;
+  text('cellHullInfo',pilot.name+' · Casco '+pilot.hull+' · Escudo azul '+pilot.shield);
+  function updateWeapon(){
+   const w=WEAPONS[select.value];
+   text('cellWeaponInfo',w.damage+' de daño · '+(w.cycle/1000).toLocaleString('es')+' s entre disparos');
+  }
+  select.onchange=()=>{try{localStorage.setItem('orbita.cells.weapon',select.value);}catch{}updateWeapon();};
+  updateWeapon();
   by('cellLabStatus').textContent='Sin conexión';
   by('cellFlightHint').hidden=false;
   by('cellFlightHint').textContent='Conecta dos navegadores para empezar.';
@@ -80,6 +96,7 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
    history.replaceState(null,'',location.pathname+location.search);
    by('cellCreateLink').hidden=false;by('cellCreateLink').disabled=false;
    by('cellInviteBox').hidden=true;by('cellInviteLink').value='';
+   by('cellFitting').hidden=false;by('cellJoinArmed').hidden=true;
    by('cellAdmission').hidden=true;
    text('cellLabStatus','Vuelo vencido');text('cellLabNode','Sin vuelo activo');
    text('cellAuthority','');text('cellEvents','');
@@ -99,7 +116,10 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
   }
   side=role;session=match;
   if(playable)onPilot(side==='A'?P01:P03);
-  node=createCellNode({side,session,instance,playable,managed:playable,combat:playable,callsign,restore:saved,onCut:()=>playable?peer.pause():peer.close()});
+  const weapon=by('cellWeapon').value;
+  const loadout=playable?{profile:DEFAULT_SHIP,weapon:isWeapon(weapon)?weapon:DEFAULT_WEAPON}:null;
+  if(playable){by('cellFitting').hidden=true;by('cellJoinArmed').hidden=true;}
+  node=createCellNode({side,session,instance,playable,managed:playable,combat:playable,callsign,loadout,restore:saved,onCut:()=>playable?peer.pause():peer.close()});
  }
  function sync(){
   const s=node?.inspect();
@@ -134,10 +154,10 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
  async function run(message,operation){
   if(busy||closed)return;
   busy=true;note.textContent=message;sync();
-  for(const id of ['cellOffer','cellAnswer','cellAccept','cellCreateLink'])by(id).disabled=true;
+  for(const id of ['cellOffer','cellAnswer','cellAccept','cellCreateLink','cellJoinArmed','cellWeapon'])by(id).disabled=true;
   try{await operation();}
   catch(error){note.textContent=error.message;}
-  finally{busy=false;sync();by('cellCreateLink').disabled=!!node;if(!node)for(const id of ['cellOffer','cellAnswer','cellAccept'])by(id).disabled=false;}
+  finally{busy=false;sync();by('cellJoinArmed').disabled=!!node;by('cellWeapon').disabled=!!node;by('cellCreateLink').disabled=!!node;if(!node)for(const id of ['cellOffer','cellAnswer','cellAccept'])by(id).disabled=false;}
  }
  by('cellPairOpen').onclick=()=>{if(!dialog.open)dialog.showModal();};
  by('cellPairBack').onclick=()=>dialog.close();
@@ -202,7 +222,7 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
  const timer=setInterval(pulse,50);
  onState({sectors:{1:preview,2:fresh(2)},transits:0},false);
  dialog.showModal();
- if(invite)void run('Conectando al vuelo…',async()=>{
+ if(invite)by('cellJoinArmed').onclick=()=>run('Conectando al vuelo…',async()=>{
   const begin=await peer.join(invite.id,invite.invite);
   newNode('B',invite.id);
   begin();

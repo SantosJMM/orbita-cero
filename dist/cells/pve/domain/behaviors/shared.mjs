@@ -1,3 +1,4 @@
+import {impactShip} from '../../../ships/loadout.mjs?v=1';
 import {distance,obstruction} from '../../../../sim.js?v=waypoint1-v40';
 import {LAB_SECTOR} from '../../../../lab-geometry.js?v=2-v40';
 import {copyPoint,walk} from '../arena.mjs?v=2';
@@ -22,7 +23,7 @@ export function resolveAim({d,base,spec,live,t,onBeam},chosen){
  onBeam(base,d,rock??aim,t,'drone',Boolean(rock),spec.kind);
  const victim=live.find(([id,p])=>id===aim.id&&p.life===aim.life)?.[1];
  if(victim&&!rock&&distance(victim,aim)<=34&&!obstruction(d,victim,LAB_SECTOR)){
-  victim.hp=Math.max(0,victim.hp-spec.damage);victim.hurt=t+230;
+  impactShip(victim,spec.damage,t);
   if(!victim.hp)Object.assign(victim,{back:t+2500,x2:null,y2:null,route:null,routeGoal:null,steerUntil:0});
  }
  return true;

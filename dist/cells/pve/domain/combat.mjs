@@ -1,3 +1,4 @@
+import {resetFit,startWeaponCycle,weaponOf,weaponReady} from '../../ships/loadout.mjs?v=1';
 // The authoritative rules. A read-only replica lookup only informs population
 // pacing. Network I/O, message validation, and rendering stay outside this module.
 import {RANGE,docked,distance,obstruction} from '../../../sim.js?v=waypoint1-v40';
@@ -5,7 +6,7 @@ import {LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
 import {WAVE_DELAY,SPAWN_GAP,ALERT_MS,SEARCH_MS,SCAN_COOLDOWN,ENEMIES,slots,stats,spawnSlots,slotFor,slotsForSimulation} from './profiles.mjs?v=2';
 import {positions,pilotReturn,near,rangeCell,pickSpawn} from './arena.mjs?v=2';
 import {adoptScout,mobile,newest,offerScout,otherCell,unitCell} from './scout-transfer.mjs?v=2';
-import {enemyStrategies} from './behaviors/index.mjs?v=1';
+import {enemyStrategies} from './behaviors/index.mjs?v=2';
 
 export const combatCommand=m=>m?.kind==='respawn'?{kind:'respawn'}:
  m?.kind==='fire'&&ENEMIES.includes(m.target)&&Number.isSafeInteger(m.life)&&m.life>0?
@@ -32,17 +33,18 @@ export function createCombat({army,waves,gates,readReplica,onBeam}){
    const clearance=q=>Math.min(...threats.map(d=>distance(q,d)),3200);
    const spawn=[...pilotReturn[k]].filter(q=>near(q.x,q.y)).sort((a,b)=>clearance(b)-clearance(a))[0];
    Object.assign(p,spawn,{hp:100,life:p.life+1,back:0,hurt:0,cool:t+800,x2:null,y2:null,route:null,routeGoal:null,steerUntil:0});
+   resetFit(p);
    return true;
   }
   const k=cmd.target.slice(6),d=army[k];
   const owner=unitCell(k,d);
-  if(!owns.includes(owner)||!d?.hp||d.offered||cmd.life!==d.life||!p.hp||!rangeCell(p,owner)||t<(p.cool??0)||docked(p,LAB_SECTOR)||distance(p,d)>RANGE)return false;
-  p.cool=t+520;
+  if(!owns.includes(owner)||!d?.hp||d.offered||cmd.life!==d.life||!p.hp||!rangeCell(p,owner)||!weaponReady(p,t)||docked(p,LAB_SECTOR)||distance(p,d)>RANGE)return false;
+  startWeaponCycle(p,t);
   const rock=obstruction(p,d,LAB_SECTOR);
-  onBeam(owner,p,rock??d,t,p.slot,Boolean(rock));
+  onBeam(owner,p,rock??d,t,p.slot,Boolean(rock),p.fit?.weapon==='heavy'?'heavy':undefined);
   if(!rock){
    if(d.scan){d.scan=null;d.scanAfter=t+1200;}
-   d.hp=Math.max(0,d.hp-20);d.hurt=t+230;
+   d.hp=Math.max(0,d.hp-weaponOf(p).damage);d.hurt=t+230;
    if(d.hp){d.alert=id;d.alertLife=p.life;d.alertUntil=t+ALERT_MS;}
    else{d.downAt=t;d.back=spawnSlots[k].arrival==='dispatch'?0:t+returnDelay(k,owns);d.scan=null;d.tracking=null;d.alert=null;d.route=null;d.aim=null;d.escape=null;}
   }
