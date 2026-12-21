@@ -13,5 +13,5 @@ export function artFor(kind,slot,profile){
 export function preloadShipArt(loader){
  const art=new Set([...Object.values(liveries),...Object.values(SHIP_PROFILES).map(s=>s.art),
   ...Object.values(enemyProfiles).map(s=>s.art)]);
- for(const id of art)loader.image(assetKey(id),new URL('../art/ships/'+id+'.png?v=1',import.meta.url).href);
+ for(const id of art)loader.image(assetKey(id),new URL('../art/ships/'+id+'.png?v=2',import.meta.url).href);
 }

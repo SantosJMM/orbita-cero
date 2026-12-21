@@ -11,7 +11,7 @@ test('ship art maps all profiles and pilot liveries to transparent preloaded PNG
   ...Object.keys(enemyProfiles).map(k=>artFor(k))];
  assert.equal(new Set(keys).size,7);assert.equal(files.size,7);
  for(const k of keys){
-  const uri=new URL(files.get(k));assert.equal(uri.search,'?v=1');
+  const uri=new URL(files.get(k));assert.equal(uri.search,'?v=2');
   const b=await readFile(uri);
   assert.equal(b.subarray(1,4).toString(),'PNG');
   assert.equal(b.readUInt32BE(16),128);

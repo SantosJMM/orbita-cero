@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+ <defs>
+  <filter id="halo" x="0" y="0" width="96" height="96" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="2.8"/></filter>
+  <linearGradient id="arc" x2="0" y2="1">
+   <stop stop-color="#16a9ff" stop-opacity="0"/><stop offset=".25" stop-color="#42d4ff" stop-opacity=".75"/><stop offset=".5" stop-color="#e7feff"/><stop offset=".75" stop-color="#42d4ff" stop-opacity=".75"/><stop offset="1" stop-color="#16a9ff" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="hit"><stop stop-color="#eaffff" stop-opacity=".98"/><stop offset=".31" stop-color="#61ddff" stop-opacity=".85"/><stop offset="1" stop-color="#23aaff" stop-opacity="0"/></radialGradient>
+ </defs>
+ <path d="M75.1 22.8 A37 37 0 0 1 75.1 73.2" fill="none" stroke="url(#arc)" stroke-width="11" filter="url(#halo)"/>
+ <path d="M75.1 22.8 A37 37 0 0 1 75.1 73.2" fill="none" stroke="url(#arc)" stroke-width="6" opacity=".47"/>
+ <path d="M75.1 22.8 A37 37 0 0 1 75.1 73.2" fill="none" stroke="url(#arc)" stroke-width="2.8"/>
+ <circle cx="85" cy="48" r="8" fill="url(#hit)"/>
+ <path d="M86 39l4-4M86 57l4 4" fill="none" stroke="#53daff" stroke-width="1.2" stroke-linecap="round" opacity=".73"/>
+</svg>

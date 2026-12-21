@@ -37,3 +37,7 @@ The simulator derives the hit direction from its actual NPC and victim positions
 A legacy saved seat with no fitting is upgraded when its simulator resumes it or takes authority. It receives the standard Vigía shield and the quick laser, which matches the unfitted weapon's prior behavior. This does not move, heal, resurrect, or reset the pilot; a defeated seat still waits for normal respawn. A valid saved fit is never replaced or refilled. Reopen both tabs to load the current simulator if a flight is running with earlier code.
 
 A fully absorbed NPC shot renders to the shield rim; a hit that also damages hull can reach the hull. This changes the beam endpoint for presentation, not the collision or damage rule.
+
+### Painted Vigía and directional glow
+
+The game uses a painted overhead Vigía texture with separate, luminously layered exhaust images at its two nozzles. The shield has a thin blue outline at rest and a cyan halo on the struck arc. The visual contact point still comes from the simulator; hitbox, range, shield strength, timing, and network format did not change. The visual study was a close-up; the game preserves the established map scale.

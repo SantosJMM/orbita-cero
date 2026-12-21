@@ -1,4 +1,4 @@
-import {ShipView} from './ship-view.mjs?v=2-v75';
+import {ShipView} from './ship-view.mjs?v=3-v76';
 import {destructionHistory,shipExplosions} from './ship-explosion.mjs?v=1';
 import {artFor} from './ship-art.mjs?v=3-v75';
 import {enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=3-v72';

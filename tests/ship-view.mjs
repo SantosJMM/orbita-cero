@@ -40,7 +40,7 @@ function fixture(){
 
 test('the mounted Phaser shield lights on the correct world side even when the last charge is lost',()=>{
  const {scene,body}=fixture(),p=ship(),v=new ShipView(scene,{body,exhaust:'flame',color:0xffffff});
- assert.equal(v.root.children[2],body);
+ assert.ok(v.root.children.includes(body));
  v.draw(0,p,p);
  assert.equal(v.shield.visible,true);assert.equal(v.arc.visible,false);
  impactShip(p,40,1000,{x:p.x-40,y:p.y});

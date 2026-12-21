@@ -1,7 +1,11 @@
 import {SHIELD_FLASH_MS,SHIELD_VISUAL_RADIUS,SHIP_PROFILES} from '../cells/ships/loadout.mjs?v=4-v75';
 import {bake} from './phaser-shapes.js?v=1';
 
-const ARC='orbita-shield-arc-v2', FRAME=96, radius=SHIELD_VISUAL_RADIUS;
+const ARC='orbita-shield-arc-v3', THRUST='orbita-vigia-thrust-v1', FRAME=96, radius=SHIELD_VISUAL_RADIUS;
+export function preloadVigiaEffects(loader){
+ loader.image(ARC,new URL('../art/fx/vigia-shield-impact.svg?v=1',import.meta.url).href);
+ loader.image(THRUST,new URL('../art/fx/vigia-thrust.svg?v=1',import.meta.url).href);
+}
 function shieldArc(scene){
  if(scene.textures.exists(ARC))return ARC;
  const g=scene.add.graphics();
@@ -14,26 +18,33 @@ function shieldArc(scene){
 /** One local Phaser transform for the player hull, thrust, and shield. */
 export class ShipView {
  constructor(scene,{body,exhaust,color,reducedMotion=false}){
-  this.flame=scene.add.image(-28,0,exhaust).setTint(color).setVisible(false);
-  this.shield=scene.add.circle(0,0,radius,0x579eff,.115).setStrokeStyle(2,0x83ccff,.88).setVisible(false);
+  this.twinThrust=scene.textures.exists(THRUST);
+  this.engines=this.twinThrust?[-9.6,9.6].map(y=>
+   scene.add.image(-27.3,y,THRUST).setOrigin(.87,.5).setVisible(false)):
+   [scene.add.image(-28,0,exhaust).setTint(color).setVisible(false)];
+  this.shield=scene.add.circle(0,0,radius,0x2c7ccc,.035).setStrokeStyle(1.15,0x5fb9f0,.86).setVisible(false);
   this.bloom=scene.add.circle(0,0,38).setStrokeStyle(3,0xbbecff,.85).setVisible(false);
   this.arc=scene.add.image(0,0,shieldArc(scene)).setVisible(false);
-  this.root=scene.add.container(0,0,[this.flame,this.shield,body,this.bloom,this.arc]).setDepth(3).setVisible(false);
+  this.root=scene.add.container(0,0,[...this.engines,this.shield,body,this.bloom,this.arc]).setDepth(3).setVisible(false);
   this.reducedMotion=reducedMotion;
  }
  draw(now,ship,pose){
   const {x,y}=pose,angle=pose.a??ship.a??0,alive=ship.hp>0,fit=ship.fit;
   this.root.setVisible(alive).setPosition(x,y).setRotation(angle);
   if(!alive)return;
-  this.flame.setVisible(ship.x2!=null).setScale(this.reducedMotion?1:1+Math.sin(now/42)*.19,1);
+  const moving=ship.x2!=null,pulse=this.reducedMotion?1:1+Math.sin(now/54)*.10;
+  for(const engine of this.engines){
+   if(this.twinThrust)engine.setVisible(true).setAlpha(moving?.96:.64).setScale((moving?.48:.24)*pulse,moving?.47:.37);
+   else engine.setVisible(moving).setScale(pulse,1);
+  }
   const max=SHIP_PROFILES[fit?.profile]?.shield??0,charge=max?Math.max(0,Math.min(1,fit.shield/max)):0;
-  this.shield.setVisible(charge>0).setAlpha(.36+.60*charge);
+  this.shield.setVisible(charge>0).setAlpha(.33+.61*charge);
   const flash=Math.max(0,Math.min(1,(fit?.shieldFlash??0)/SHIELD_FLASH_MS)), directional=Number.isFinite(fit?.shieldBearing);
-  this.arc.setVisible(flash>0&&directional).setAlpha(.90*flash);
+  this.arc.setVisible(flash>0&&directional).setAlpha(Math.sqrt(flash));
   this.bloom.setVisible(flash>0&&!directional).setAlpha(.58*flash);
   if(flash>0&&directional){
    // Simulator supplies a world-space bearing; the container already rotates.
-   this.arc.setRotation(fit.shieldBearing-angle).setScale(this.reducedMotion?1:1+(1-flash)*.105);
+   this.arc.setRotation(fit.shieldBearing-angle);
   }
  }
  destroy(){this.root.destroy();}
