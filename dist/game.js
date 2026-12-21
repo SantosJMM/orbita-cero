@@ -12,7 +12,7 @@ import {beginFlightPress,updateFlightPress,finishFlightPress,shouldSteerFlightPr
 import {bindRadarInput,radarBounds} from './radar-input.js?v=1';
 import {targetClick} from './target-click.js?v=9';
 import {performanceWindow} from './perf.js?v=10';
-import {startArena} from './phaser-arena.js?v=19-v66';
+import {startArena} from './phaser-arena.js?v=19-v69';
 import {droneDistance} from './drone-distance.js?v=7-v61';
 import {createAudio} from './audio.js?v=5';
 import {flightReveal} from './flight-reveal.js?v=2-v43';
@@ -72,7 +72,7 @@ const launch=parseFlight(url.href);let ownCallsign='Piloto';
 const playableCells=launch.cells;
 const nativeCells=playableCells||(launch.lab&&url.hash==='#celdas-webrtc');
 const labModule=launch.lab&&!nativeCells?await import('./lab-room.js?v=6-v40'):null;
-const cellsModule=nativeCells?await import('./cells/cells-flight-ui.mjs?v=22-v67'):null;
+const cellsModule=nativeCells?await import('./cells/cells-flight-ui.mjs?v=22-v68'):null;
 try{ownCallsign=readPilot(localStorage)?.name??ownCallsign;}catch{}
 if(launch.offer!==null||launch.answer!==null){url.hash='';history.replaceState(null,'',url);}
 const coarsePointer=matchMedia('(pointer: coarse)');

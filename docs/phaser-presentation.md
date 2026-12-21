@@ -1,0 +1,29 @@
+# Phaser flight presentation
+
+Phaser 4 owns the flight display list. Ships, hostile drones, health bars,
+target markers, scan/aim markers, and the extraction core have their own
+persistent game objects. Hull artwork is baked into small textures and
+reused by type, color, and damage state. The laser overlay rents objects
+from a reusable pool. Cell boundaries are static geometry; the map radar
+keeps its throttled update so it does not follow the render frame rate.
+
+A scene-local EventEmitter hook drives a single bounded particle emitter
+for confirmed asteroid impacts and deaths. Duplicate flight snapshots do
+not repeat an impact. Phaser Tweens animate the core. A reduced-motion
+preference disables these supplementary effects, not aiming warnings,
+navigation, or combat. Scene shutdown releases listeners and visual objects.
+
+The display layer consumes state; it never moves authoritative entities,
+checks hits, or decides whether to create an enemy. Input keeps the existing
+pointer-capture behavior on desktop and touch, and the hangar and HUD keep
+their accessible HTML. The current audio mixer also remains independent.
+Moving these layers into the renderer would not make the simulation more
+correct and would duplicate existing input or network responsibilities.
+
+Verification:
+- Scene-object lifecycle, repeated snapshots, reduced motion and no mutation:
+  `node --test tests/phaser-flight-objects.mjs`.
+- Full suite: `npm test`.
+- In a real browser, open Practice and Celdas, move by map, lock a target,
+  and fire. Check HP, visual aim and target range. This is functional
+  verification, not a device benchmark.

@@ -256,3 +256,33 @@ test('pilot names follow the ships, not the simulator, and survive a checkpoint'
  assert.equal(createCellNode({side:'A',session:crypto.randomUUID(),instance:crypto.randomUUID(),
   playable:true,combat:true,callsign:'Name\u202e'}).inspect().roles[P01].label,'Piloto');
 });
+
+test('the browser node protocol exchanges both directions of a live scout and carries it through lease takeover',()=>{
+ const {A,B,connect,disconnect,frames,clock}=pair(true,true,true);
+ const find=n=>n.world().sectors[1].enemies['enemy-A2'];
+ const lease=()=>({until:clock()+60000,epoch:0,solo:null,peerPresent:true});
+ connect();A.authority(lease());B.authority(lease());frames(20);A.begin();frames(5);
+ A.input({kind:'waypoint',x:420,y:1770});
+ B.input({kind:'waypoint',x:2840,y:1740});
+ let sawB=false,sawReturn=false;
+ let initial;
+ for(let i=0;i<5000&&!sawReturn;i++){
+  if(i%300===0){A.authority(lease());B.authority(lease());}
+  frames(1);
+  const a=find(A),b=find(B);
+  initial??=a?.life;
+  if(a?.cell==='B'&&b?.cell==='B'){
+   sawB=true;assert.equal(a.life,initial);assert.equal(b.life,initial);
+  }
+  if(sawB&&a?.cell==='A'&&b?.cell==='A'&&a?.handoff>=2)sawReturn=true;
+ }
+ assert.ok(sawB,'A and B saw the same scout reach B');
+ assert.ok(sawReturn,'A and B saw the same scout return to A');
+ const before=find(B);
+ disconnect();
+ A.authority({...lease(),until:clock()});
+ B.authority({...lease(),peerPresent:false,solo:'B',epoch:1});
+ frames(15);
+ assert.equal(find(B).life,before.life);
+ assert.ok(find(B).handoff>=before.handoff);
+});

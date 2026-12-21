@@ -1,5 +1,6 @@
 // Composition boundary for the cell node. The simulator owns game state;
 // the snapshot adapter handles transport representation, not game decisions.
+import {adoptScout,mobile,newest,otherCell,transferAge,unitCell} from './pve/domain/scout-transfer.mjs?v=1';
 import {slots,cell,stats} from './pve/domain/profiles.mjs?v=1';
 import {createCombat} from './pve/domain/combat.mjs?v=1';
 import {encodeCombatSnapshot,receiveCombatSnapshot} from './pve/adapters/snapshot.mjs?v=1';
@@ -13,9 +14,15 @@ export function cellCombat({side,instance,restore}){
  let shots=[],seq=restore?.seq??0;
  const rules=createCombat({army,waves,gates,readReplica:k=>replica[k],onBeam:beam});
  function takeAll(t,wasFollower){
-  for(const k of slots)if(cell(k)!==side||wasFollower){
-   if(replica[k])army[k]={...replica[k],hurt:0};
-   else delete army[k];
+  for(const k of slots){
+   if(mobile(k)){
+    const latest=wasFollower?replica[k]:newest(army[k],replica[k]);
+    if(latest)army[k]=latest.offered?adoptScout(k,latest):{...latest,hurt:0};
+    else delete army[k];
+   }else if(cell(k)!==side||wasFollower){
+    if(replica[k])army[k]={...replica[k],hurt:0};
+    else delete army[k];
+   }
   }
   for(const k of ['A','B'])if(k!==side||wasFollower){
    if(Number.isFinite(remoteWaves[k]))waves[k]=remoteWaves[k];
@@ -36,16 +43,24 @@ export function cellCombat({side,instance,restore}){
  function packet(t,owns){
   return encodeCombatSnapshot({army,waves,gates,shots},t,owns);
  }
- function receive(data,t,allowed,idCheck){
+ function receive(data,t,allowed,idCheck,owns=[]){
   receiveCombatSnapshot({replica,remoteWaves,remoteGates,remoteShots},data,t,allowed,idCheck);
+  if(!owns.length)return;
+  for(const k of slots.filter(mobile)){
+   const remote=replica[k],local=army[k];
+   if(!remote||local&&transferAge(remote)<=transferAge(local))continue;
+   const owner=unitCell(k,remote);
+   if(remote.offered&&owns.includes(otherCell(owner)))army[k]=adoptScout(k,remote);
+   else if(local&&!owns.includes(owner))delete army[k];
+  }
  }
  function view(t,owns){
   const enemies={};
   for(const k of slots){
-   const d=(owns.includes(cell(k))?army:replica)[k];
+   const d=owns.length&&mobile(k)?newest(army[k],replica[k]):(owns.includes(cell(k))?army:replica)[k];
    if(d){
     const {kind,maxHP,detect,range}=stats(k);
-    enemies['enemy-'+k]={...d,kind,maxHP,detect,range,cell:cell(k)};
+    enemies['enemy-'+k]={...d,kind,maxHP,detect,range,cell:unitCell(k,d)};
    }
   }
   return {enemies,shots:[...shots,...Object.values(remoteShots)].filter(s=>s.until>t)};

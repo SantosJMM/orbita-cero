@@ -31,7 +31,7 @@ export function pickSpawn(k,life,pilots,army){
  }
  return null;
 }
-export function walk(d,q,k,speed,dt,t,spacing){
+export function walk(d,q,k,speed,dt,t,spacing,xBounds=bounds(k)){
  if(distance(d,q)<5)return;
  const clear=clearLeg(d,q,sector.rocks);
  if(clear)d.route=null;
@@ -43,7 +43,7 @@ export function walk(d,q,k,speed,dt,t,spacing){
  const via=d.route?.[0]??q,angle=Math.atan2(via.y-d.y,via.x-d.x);
  const advance=Math.min(distance(d,via),speed*dt);
  for(const skew of [0,.65,-.65,1.2,-1.2,1.8,-1.8]){
-  const x=clamp(d.x+Math.cos(angle+skew)*advance,...bounds(k));
+  const x=clamp(d.x+Math.cos(angle+skew)*advance,...xBounds);
   const y=clamp(d.y+Math.sin(angle+skew)*advance,36,1964);
   if(near(x,y)&&!docked({x,y},LAB_SECTOR)&&spacing.every(p=>
      Math.hypot(p.x-x,p.y-y)>=Math.min(58,distance(d,p)))){

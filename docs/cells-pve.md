@@ -8,7 +8,7 @@
 
 The scout displays a telegraph during its 1.45 s scan. An effective hit, loss of line of sight, or change of target life interrupts that scan. At critical hull it withdraws and may transmit an alert from its refuge. One interceptor per cell can be active at a time. It launches from a safe entry point; it does not track a hidden pilot through updates to that pilot's live position. Destroyed or withdrawn interceptors are not replenished by the normal respawn timer.
 
-The cell authority owns scan deadlines and sorties. The replica stores the contact life, reported waypoint and relative deadlines; an authority takeover retains that state without duplicating the reinforcement. Scout patrols reach multiple points in their own cell. Mobile NPC handoff between cells is not part of this release.
+The cell authority owns scan deadlines and sorties. The replica stores the contact life, reported waypoint and relative deadlines; an authority takeover retains that state without duplicating the reinforcement. Scout patrols survey multiple points and can cross into the adjacent cell. Guards and interceptors remain local.
 
 ## Code map
 
@@ -23,7 +23,7 @@ dist/cells/
       behaviors.mjs           # scout, guard and interceptor state transitions
       combat.mjs              # tick, damage, respawns and reinforcement dispatch
     adapters/
-      snapshot.mjs            # rules-10 payload validation and relative deadlines
+      snapshot.mjs            # PvE payload validation and relative deadlines
 ```
 
 Dependencies point inward: the domain imports shared gameplay geometry, never
@@ -36,7 +36,28 @@ relative deadlines; it does not decide who wins a shot or when a unit spawns.
 pilot life and position, and combat resolves the dispatch within the same tick.
 There is no shared event bus or event log. On takeover, the node restores the
 translated state from the replica and continues instead of replaying the report.
-The rules-10 wire and saved PvE checkpoint shapes are unchanged by this refactor.
+The rules-11 handshake requires both pilots to load the new client. Checkpoints without a mobile-owner entry still start at the scout's birth cell.
 
 Run the headless behavior, replication and authority checks with
 `node --test tests/cells-pve.mjs tests/cells-pve-boundaries.mjs tests/cells-node.mjs`.
+
+
+## Mobile scout ownership (v68)
+
+A scout keeps its enemy-A2 or enemy-B2 ID, hull and life while its
+simulation cell changes. After a survey circuit it takes the lane at
+y = 1280 and offers its final state once it reaches the seam. The source
+stops simulating the offered scout. The destination adopts it, starts
+the local survey route, and confirms in its next snapshot. Transfer
+numbers fence older poses and repeated offers; both views choose one
+copy. The owner resolves hits and dispatches one interceptor in the
+current cell. An active scan is stationary; if a checkpoint or transfer
+contains a scan, it retains its remaining time and still needs the
+same pilot life and valid contact at the next tick.
+
+If a browser leaves, the existing flight lease elects the survivor.
+For each scout it resumes from the newest locally known authoritative
+state or in-transit offer. A frame never received before disconnection
+cannot be recovered. Once a survivor owns both cells it can adopt a
+scout locally without waiting for a second browser. No additional
+pilots, equipment, currencies or cross-cell firing were added.

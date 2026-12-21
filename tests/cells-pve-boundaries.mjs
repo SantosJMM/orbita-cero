@@ -17,7 +17,7 @@ test('headless domain dispatches reinforcement without a snapshot or transport a
  assert.deepEqual(army.A3.report,{x:hero.x,y:hero.y,id:'pilot',life:1});
 });
 
-test('rules-10 scan payload remains identical and restores relative time across clocks',()=>{
+test('stationary scan payload remains backward compatible and restores relative time across clocks',()=>{
  const home={x:1080,y:820};
  const state={army:{A2:{...home,home,a:0,hp:80,life:1,mode:'scan',back:0,cool:0,hurt:0,patrol:2,
   scan:{id:'pilot',life:1,x:1090,y:995,at:2450}}},waves:{A:1300},gates:{A:1150},shots:[]};

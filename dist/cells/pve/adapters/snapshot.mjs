@@ -1,10 +1,12 @@
-// Celdas rules-10 wire codec. Relative deadlines permit takeover on another clock.
+// Celdas PvE wire codec. Relative deadlines permit takeover on another clock.
 import {WAVE_DELAY,SPAWN_GAP,MAX_DOWN,ALERT_MS,ESCAPE_REPLAN,SCAN_MS,SEARCH_MS,SCAN_COOLDOWN,MODES,slots,cell,stats} from '../domain/profiles.mjs?v=1';
 import {bounds,positions,rangeCell,copyPoint} from '../domain/arena.mjs?v=1';
 
+import {mobile,otherCell,scoutBounds,seam,transferAge,unitCell} from '../domain/scout-transfer.mjs?v=1';
+
 const number=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
 const pos=p=>p&&number(p.x,0,3200)&&number(p.y,0,2000);
-const valid=(d,k)=>d&&number(d.x,...bounds(k))&&number(d.y,34,1966)&&number(d.a,-20,20)&&
+const valid=(d,k)=>d&&number(d.x,...(mobile(k)?scoutBounds(unitCell(k,d)):bounds(k)))&&number(d.y,34,1966)&&number(d.a,-20,20)&&
  number(d.hp,0,stats(k).maxHP)&&Number.isSafeInteger(d.life)&&d.life>0&&number(d.wait,0,18000)&&number(d.cooldown,0,2200);
 
 export function encodeCombatSnapshot({army,waves,gates,shots},t,owns){
@@ -14,11 +16,12 @@ export function encodeCombatSnapshot({army,waves,gates,shots},t,owns){
   if(gates[k]!=null)gap[k]=Math.max(0,gates[k]-t);
  }
  for(const k of slots){
-  if(!owns.includes(cell(k)))continue;
-  const d=army[k];if(!d)continue;
+  const d=army[k];if(!d||!owns.includes(unitCell(k,d)))continue;
   const {x,y,a,hp,life,tracking,home,returning}=d;
   units[k]={x,y,a,hp,life,tracking,home,returning,mode:d.mode,wait:Math.max(0,d.back-t),cooldown:Math.max(0,d.cool-t),flashing:d.hurt>t,...(!hp?{downFor:Math.min(MAX_DOWN,Math.max(0,t-(d.downAt??t)))}:{}),
    ...(Number.isSafeInteger(d.patrol)?{patrol:d.patrol}:{}),
+   ...(mobile(k)&&d.handoff?{owner:unitCell(k,d),handoff:d.handoff,offered:d.offered===true}:{}),
+   ...(mobile(k)&&d.travel?{travel:true}:{}),
    ...(d.scan?{scan:{...d.scan,wait:Math.max(0,d.scan.at-t),at:undefined}}:{}),
    ...(d.scanAfter>t?{scanAfter:d.scanAfter-t}:{}),
    ...(d.report&&hp?{report:d.report,search:Math.max(-SEARCH_MS,d.searchUntil-t)}:{}),
@@ -35,20 +38,28 @@ export function receiveCombatSnapshot({replica,remoteWaves,remoteGates,remoteSho
   if(number(data?.gap?.[c],0,SPAWN_GAP))remoteGates[c]=t+data.gap[c];
  }
  for(const k of slots){
-  if(!allowed.includes(cell(k)))continue;
   const d=data?.units?.[k];
-  if(!valid(d,k))continue;
+  if(!d)continue;
+  const moving=mobile(k);
+  const versioned=moving&&Number.isSafeInteger(d.handoff)&&d.handoff>0&&d.handoff<1e9;
+  if(moving&&(d.handoff!=null||d.owner!=null||d.offered!=null)&&!versioned)continue;
+  const epoch=versioned?d.handoff:0,offered=versioned&&d.offered===true;
+  const owner=(epoch-Number(offered))%2===0?cell(k):otherCell(cell(k));
+  if(!allowed.includes(owner)||(versioned&&d.owner!==owner)||!valid(d,k))continue;
+  if(offered&&(d.x!==seam||!d.hp))continue;
+  if(moving&&replica[k]&&transferAge({handoff:epoch,offered})<transferAge(replica[k]))continue;
   const {x,y,a,hp,life}=d,z=d.aim;
   const aim=pos(z)&&idCheck(z.id)&&Number.isSafeInteger(z.life)&&z.life>0&&number(z.wait,0,stats(k).wind)?
    {...copyPoint(z),id:z.id,life:z.life,at:t+z.wait}:null;
   const provoked=d.provoked,wasHit=provoked&&idCheck(provoked.id)&&Number.isSafeInteger(provoked.life)&&provoked.life>0&&number(provoked.wait,0,ALERT_MS);
-  const escaping=pos(d.escape)&&rangeCell(d.escape,k)&&number(d.escapeWait,0,ESCAPE_REPLAN);
-  const contact=(p)=>pos(p)&&rangeCell(p,k)&&idCheck(p.id)&&Number.isSafeInteger(p.life)&&p.life>0;
+  const escaping=pos(d.escape)&&rangeCell(d.escape,owner)&&number(d.escapeWait,0,ESCAPE_REPLAN);
+  const contact=(p)=>pos(p)&&(moving||rangeCell(p,owner))&&idCheck(p.id)&&Number.isSafeInteger(p.life)&&p.life>0;
   const scan=stats(k).kind==='scout'&&contact(d.scan)&&number(d.scan.wait,0,SCAN_MS)?{...copyPoint(d.scan),id:d.scan.id,life:d.scan.life,at:t+d.scan.wait}:null;
   const pursuit=stats(k).kind==='interceptor'&&contact(d.report)&&number(d.search,-SEARCH_MS,SEARCH_MS);
-  replica[k]={x,y,a,hp,life,scan,patrol:number(d.patrol,0,3)&&Number.isInteger(d.patrol)?d.patrol:0,
+  replica[k]={x,y,a,hp,life,scan,
+   ...(versioned?{owner,handoff:epoch,offered}:{}),...(moving&&d.travel===true?{travel:true}:{}),patrol:number(d.patrol,0,3)&&Number.isInteger(d.patrol)?d.patrol:0,
    scanAfter:number(d.scanAfter,0,SCAN_COOLDOWN)?t+d.scanAfter:0,retired:d.retired===true,
-   ...(pursuit?{report:{...copyPoint(d.report),id:d.report.id,life:d.report.life},searchUntil:t+d.search}:{}),mode:MODES.includes(d.mode)?d.mode:'patrol',home:pos(d.home)&&rangeCell(d.home,k)?copyPoint(d.home):positions[k][0],
+   ...(pursuit?{report:{...copyPoint(d.report),id:d.report.id,life:d.report.life},searchUntil:t+d.search}:{}),mode:MODES.includes(d.mode)?d.mode:'patrol',home:pos(d.home)&&rangeCell(d.home,owner)?copyPoint(d.home):positions[moving?owner+'2':k][0],
    returning:d.returning===true,aim,tracking:idCheck(d.tracking)?d.tracking:null,back:t+d.wait,cool:t+d.cooldown,hurt:d.flashing===true?t+170:0,
    ...(!hp&&number(d.downFor,0,MAX_DOWN)?{downAt:t-d.downFor}:{}),
    ...(wasHit?{alert:provoked.id,alertLife:provoked.life,alertUntil:t+provoked.wait}:{}),

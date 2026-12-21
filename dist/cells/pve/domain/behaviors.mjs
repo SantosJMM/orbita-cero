@@ -3,6 +3,7 @@
 import {docked,distance,obstruction} from '../../../sim.js?v=waypoint1-v40';
 import {LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
 import {bounds,clamp,copyPoint,escapePoint,near,positions,walk} from './arena.mjs?v=1';
+import {scoutBounds,seam} from './scout-transfer.mjs?v=1';
 import {SCAN_MS,SEARCH_MS,ESCAPE_REPLAN} from './profiles.mjs?v=1';
 
 function scanScout(d,spec,live,alert,t,reinforcementActive){
@@ -46,25 +47,37 @@ function pursueReport(d,k,spec,live,dt,t,mates){
  }
 }
 
-export function updateEnemy({d,k,base,spec,live,dt,t,mates,reinforcementActive,onReport,onBeam}){
- const alert=t<d.alertUntil&&live.find(([id,p])=>id===d.alert&&p.life===(d.alertLife??p.life)&&distance(p,d.home)<spec.leash);
+export function updateEnemy({d,k,base,spec,live,dt,t,mates,reinforcementActive,onReport,onBeam,onCross}){
+ const alert=t<d.alertUntil&&live.find(([id,p])=>id===d.alert&&p.life===(d.alertLife??p.life)&&distance(p,spec.kind==='scout'?d:d.home)<spec.leash);
  if(spec.kind==='scout'){
   const {waiting,report}=scanScout(d,spec,live,alert,t,reinforcementActive);
   if(waiting)return;
   if(report)onReport(report);
+  // The lane at y=1280 takes scouts around the central safe zone. Each
+  // patrol completes a survey leg in its own cell before trying the border.
+  if(d.travel&&!alert&&d.hp>spec.maxHP/4){
+   d.mode='patrol';d.aim=null;d.tracking=null;
+   const point={x:seam,y:1280};
+   walk(d,point,base,spec.speed*.84,dt,t,mates,scoutBounds(base));
+   if(Math.abs(d.x-seam)<7&&Math.abs(d.y-point.y)<10){
+    d.x=seam;
+    onCross();
+   }
+   return;
+  }
  }
  if(spec.kind==='scout'&&d.hp<=spec.maxHP/4){
   const threat=alert?.[1];
   d.mode='retreat';d.aim=null;d.tracking=null;
   if(!d.escape||(threat&&t>=d.escapeAt&&distance(d,threat)<200)){
-   d.escape=escapePoint(k,d,threat);d.escapeAt=t+ESCAPE_REPLAN;d.route=null;
+   d.escape=escapePoint(base+'2',d,threat);d.escapeAt=t+ESCAPE_REPLAN;d.route=null;
   }
-  walk(d,d.escape,k,spec.speed*1.3,dt,t,mates);
+  walk(d,d.escape,base,spec.speed*1.3,dt,t,mates);
   return;
  }
  const homeRange=distance(d,d.home);
- if(homeRange>spec.leash)d.returning=true;
- if(d.returning&&homeRange<105)d.returning=false;
+ if(spec.kind!=='scout'&&homeRange>spec.leash)d.returning=true;
+ if(d.returning&&(homeRange<105||spec.kind==='scout'))d.returning=false;
  const tracked=live.find(([id,p])=>id===d.tracking&&distance(p,d.home)<=spec.detect+45);
  const intruder=spec.kind==='guard'&&(tracked||live.map(v=>[distance(v[1],d),v]).filter(([, [,p]])=>
   distance(p,d.home)<=spec.detect&&!obstruction(d,p,LAB_SECTOR)).sort((a,b)=>a[0]-b[0])[0]?.[1]);
@@ -95,12 +108,15 @@ export function updateEnemy({d,k,base,spec,live,dt,t,mates,reinforcementActive,o
   if(spec.kind==='guard'&&homeRange>spec.detect*.65)d.returning=true;
   d.mode=d.returning?'return':'patrol';
   const p=d.patrol??0,dx=[-80,-34,78,30][p],dy=[-60,70,52,-70][p];
-  const patrol=spec.kind==='scout'?positions[k][(p+1)%4]:
+  const patrol=spec.kind==='scout'?positions[base+'2'][(p+1)%4]:
    {x:clamp(d.home.x+dx,...bounds(k)),y:clamp(d.home.y+dy,36,1964)};
   if(spec.kind==='scout'&&(!near(patrol.x,patrol.y)||docked(patrol,LAB_SECTOR)))d.patrol=(p+1)%4;
   const point=d.returning||!near(patrol.x,patrol.y)||docked(patrol,LAB_SECTOR)?d.home:patrol;
-  if(distance(d,point)<12)d.patrol=(p+1)%4;
-  walk(d,point,k,spec.speed*(spec.kind==='scout'?.68:.43),dt,t,mates);
+  if(distance(d,point)<12){
+   d.patrol=(p+1)%4;
+   if(spec.kind==='scout'&&p===3)d.travel=true;
+  }
+  walk(d,point,base,spec.speed*(spec.kind==='scout'?.68:.43),dt,t,mates);
   return;
  }
  d.mode='chase';
@@ -108,9 +124,9 @@ export function updateEnemy({d,k,base,spec,live,dt,t,mates,reinforcementActive,o
  if(gap<=spec.range&&!cover&&t>=d.cool){
   d.a=Math.atan2(p.y-d.y,p.x-d.x);
   d.mode='aim';d.aim={...copyPoint(p),id,life:p.life,at:t+spec.wind};
- }else if(gap>spec.stand||cover)walk(d,p,k,spec.speed,dt,t,mates);
+ }else if(gap>spec.stand||cover)walk(d,p,base,spec.speed,dt,t,mates);
  else if(k.length>1&&gap<150){
   const a=Math.atan2(d.y-p.y,d.x-p.x)+(d.life%2?.55:-.55);
-  walk(d,{x:d.x+Math.cos(a)*80,y:d.y+Math.sin(a)*80},k,spec.speed*.75,dt,t,mates);
+  walk(d,{x:d.x+Math.cos(a)*80,y:d.y+Math.sin(a)*80},base,spec.speed*.75,dt,t,mates);
  }
 }
