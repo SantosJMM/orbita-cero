@@ -1,0 +1,87 @@
+// The authoritative rules. A read-only replica lookup only informs population
+// pacing. Network I/O, message validation, and rendering stay outside this module.
+import {RANGE,docked,distance,obstruction} from '../../../sim.js?v=waypoint1-v40';
+import {LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
+import {WAVE_DELAY,SPAWN_GAP,ALERT_MS,SEARCH_MS,SCAN_COOLDOWN,ENEMIES,slots,cell,stats} from './profiles.mjs?v=1';
+import {positions,pilotReturn,near,rangeCell,pickSpawn} from './arena.mjs?v=1';
+import {updateEnemy} from './behaviors.mjs?v=1';
+
+export const combatCommand=m=>m?.kind==='respawn'?{kind:'respawn'}:
+ m?.kind==='fire'&&ENEMIES.includes(m.target)&&Number.isSafeInteger(m.life)&&m.life>0?
+ {kind:'fire',target:m.target,life:m.life}:null;
+
+export function createCombat({army,waves,gates,readReplica,onBeam}){
+ function returnDelay(target,owns){
+  let here=0,away=0;
+  for(const k of slots){
+   if(k===target)continue;
+   const d=owns.includes(cell(k))?army[k]:readReplica(k);
+   if(!d?.hp)continue;
+   if(cell(k)===cell(target))here++;
+   else away++;
+  }
+  return stats(target).baseReturn+here*2900+away*1000;
+ }
+ function fire(local,id,cmd,t,owns){
+  const p=local.pilots[id];if(!p)return false;
+  if(cmd.kind==='respawn'){
+   if(p.hp||t<(p.back??0))return false;
+   const k=owns.length===1?owns[0]:rangeCell(p,'A')?'A':'B';if(!owns.includes(k))return false;
+   const threats=Object.entries(army).filter(([s,d])=>cell(s)===k&&d.hp).map(([,d])=>d);
+   const clearance=q=>Math.min(...threats.map(d=>distance(q,d)),3200);
+   const spawn=[...pilotReturn[k]].filter(q=>near(q.x,q.y)).sort((a,b)=>clearance(b)-clearance(a))[0];
+   Object.assign(p,spawn,{hp:100,life:p.life+1,back:0,hurt:0,cool:t+800,x2:null,y2:null,route:null,routeGoal:null,steerUntil:0});
+   return true;
+  }
+  const k=cmd.target.slice(6),d=army[k];
+  if(!owns.includes(cell(k))||!d?.hp||cmd.life!==d.life||!p.hp||!rangeCell(p,k)||t<(p.cool??0)||docked(p,LAB_SECTOR)||distance(p,d)>RANGE)return false;
+  p.cool=t+520;
+  const rock=obstruction(p,d,LAB_SECTOR);
+  onBeam(cell(k),p,rock??d,t,p.slot,Boolean(rock));
+  if(!rock){
+   if(d.scan){d.scan=null;d.scanAfter=t+1200;}
+   d.hp=Math.max(0,d.hp-20);d.hurt=t+230;
+   if(d.hp){d.alert=id;d.alertLife=p.life;d.alertUntil=t+ALERT_MS;}
+   else{d.downAt=t;d.back=k.endsWith('3')?0:t+returnDelay(k,owns);d.scan=null;d.tracking=null;d.alert=null;d.route=null;d.aim=null;d.escape=null;}
+  }
+  return true;
+ }
+ function step(pilots,dt,t,owns,exclude){
+  for(const base of owns){
+   const live=Object.entries(pilots).filter(([id,p])=>id!==exclude&&p.hp&&rangeCell(p,base)&&!docked(p,LAB_SECTOR));
+   if(live.length&&army[base])waves[base]??=t+WAVE_DELAY;
+   for(const k of [base,base+'2',base+'3']){
+    let d=army[k];
+    const spec=stats(k);
+    if(k.endsWith('3')&&!d?.hp)continue;
+    if(d&&!d.hp){
+     // Preserve time already spent down, but recalculate as the map fills/empties.
+     d.downAt??=Math.min(t,(d.back??t)-spec.previousReturn);
+     d.back=Math.max(d.downAt+returnDelay(k,owns),gates[base]??0);
+    }
+    if((!d||(!d.hp&&t>=d.back))&&live.length&&t>=(gates[base]??0)&&(k===base||t>=waves[base])){
+     const life=(d?.life??0)+1,spawn=pickSpawn(k,life,pilots,army);
+     if(spawn){
+      d=army[k]={...spawn,home:spawn,a:base==='A'?0:Math.PI,hp:spec.maxHP,life,cool:t+925,back:0,hurt:0,patrol:0};
+      gates[base]=t+SPAWN_GAP;
+      if(k===base)waves[base]??=t+WAVE_DELAY;
+     }
+    }
+    if(!d?.hp)continue;
+    d.home??=positions[k][0];
+    const mates=Object.entries(army).filter(([other,p])=>other!==k&&cell(other)===base&&p.hp).map(([,p])=>p);
+    const reportSlot=base+'3',reinforcement=army[reportSlot];
+    updateEnemy({d,k,base,spec,live,dt,t,mates,reinforcementActive:Boolean(reinforcement?.hp),onBeam,onReport(report){
+     const life=(reinforcement?.life??0)+1;
+     const spawn=pickSpawn(reportSlot,life,pilots,army);
+     if(!spawn){d.scanAfter=t+1200;return;}
+     const {id,life:targetLife,x,y}=report;
+     d.scanAfter=t+SCAN_COOLDOWN;
+     army[reportSlot]={...spawn,home:spawn,a:Math.atan2(y-spawn.y,x-spawn.x),hp:stats(reportSlot).maxHP,
+      life,back:0,hurt:0,cool:t+500,mode:'investigate',report:{x,y,id,life:targetLife},searchUntil:t+SEARCH_MS};
+    }});
+   }
+  }
+ }
+ return {fire,step};
+}

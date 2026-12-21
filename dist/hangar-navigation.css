@@ -1,0 +1,8 @@
+/* A document-local entrance is safe for both direct arena links and sign-in
+   redirects. Flight keeps its own first-render reveal and curtain. */
+@media (prefers-reduced-motion: no-preference) {
+ .mast > .mark { animation: orbital-brand-in 200ms cubic-bezier(.22,.8,.3,1) both; }
+ main { animation: orbital-page-in 240ms cubic-bezier(.22,.8,.3,1) both; }
+ @keyframes orbital-brand-in { from { opacity: .76; } }
+ @keyframes orbital-page-in { from { opacity: .78; translate: 0 5px; } }
+}

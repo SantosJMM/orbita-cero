@@ -1,13 +1,17 @@
 import {isPilotId} from './rtc-peer.js?v=3';
-import {allPilots,newWorld,worldSnapshot} from './world.js?v=2';
-import {SECTOR_IDS} from './sectors.js?v=1';
+import {allPilots,newWorld,worldSnapshot,joinWorld,pilotFor,sectorFor,leaveWorld} from './world.js?v=4-v40';
+import {SECTOR_IDS,sectorOf} from './sectors.js?v=3-v40';
+import {MAP_REVISION} from './lab-geometry.js?v=2-v40';
 const PREFIX='orbita-cero:phaser:match:v1:';
 export const SAVE_EVERY=2000;
 
 // V1 saved a single arena. Upgrade on read so existing browser saves
 // can be resumed without changing the storage key or deleting originals.
 function upgrade(state){
- if(worldSnapshot(state))return state;
+ if(worldSnapshot(state)){
+  if(state.mapRevision!==undefined&&state.mapRevision!==MAP_REVISION)return null;
+  return state.mapRevision===MAP_REVISION?state:{...state,mapRevision:MAP_REVISION};
+ }
  if(state?.sectors||!state?.pilots||!state.drone)return null;
  const world=newWorld();world.sectors[1]={...state,sector:1};
  return worldSnapshot(world)?world:null;
@@ -23,6 +27,35 @@ function usable(world){
    return validShip(s.drone)&&Number.isSafeInteger(s.score.a)&&Number.isSafeInteger(s.score.b);
   });
 }
+export function seedCheckpoint(id,now=Date.now()){
+ const world=newWorld();joinWorld(world,id,now);joinWorld(world,crypto.randomUUID(),now);
+ return {...makeCheckpoint(world,now),hostSlot:'a',managed:true};
+}
+const revision=p=>Number.isSafeInteger(p?.progressRev)&&p.progressRev>=0?p.progressRev:0;
+export function recordProgress(p){if(p)p.progressRev=Math.min(Number.MAX_SAFE_INTEGER,revision(p)+1);}
+export function arrivalFrom(checkpoint){
+ const saved=checkpoint?.state;
+ if(!checkpoint?.managed||!usable(saved))return null;
+ const id=Object.keys(allPilots(saved)).find(id=>pilotFor(saved,id).slot===checkpoint.hostSlot);
+ if(!id)return null;
+ const p=pilotFor(saved,id);
+ return {slot:p.slot,sector:sectorFor(saved,id),rev:revision(p),x:p.x,y:p.y,a:p.a};
+}
+// Reconcile only the returning pilot's flight position. World state,
+// encounter statistics and cargo always stay with the current simulator.
+export function reconcileArrival(world,id,arrival,now){
+ const p=pilotFor(world,id);
+ if(!p||!arrival||p.slot!==arrival.slot||!SECTOR_IDS.includes(arrival.sector)||
+  !Number.isSafeInteger(arrival.rev)||arrival.rev<=revision(p)||
+  !['x','y','a'].every(key=>Number.isFinite(arrival[key]))||
+  arrival.x<34||arrival.x>sectorOf(arrival.sector).w-34||arrival.y<34||arrival.y>sectorOf(arrival.sector).h-34||
+  sectorOf(arrival.sector).rocks.some(r=>Math.hypot(r.x-arrival.x,r.y-arrival.y)<r.r+11))return false;
+ leaveWorld(world,id,now);
+ world.sectors[arrival.sector].pilots[id]={...p,x:arrival.x,y:arrival.y,a:arrival.a,seen:now,
+  progressRev:arrival.rev,visit:(p.visit??0)+1,x2:null,y2:null,route:null,routeGoal:null,steerUntil:0,detourRetry:0,
+  dockStatus:null,routeKind:null,target:null,targetLife:null};
+ return true;
+}
 export function makeCheckpoint(state,at){
  const world=upgrade(state);
  if(!Number.isFinite(at)||!usable(world))return null;
@@ -31,11 +64,11 @@ export function makeCheckpoint(state,at){
 
 // Offline time does not advance either sector. A fresh connection reclaims
 // a saved seat by slot, not by stale tab ID, even when pilots are apart.
-export function restoreCheckpoint(checkpoint,host,guest,now){
+export function restoreCheckpoint(checkpoint,host,guest,now,hostSlot=checkpoint?.hostSlot??'a'){
  const saved=upgrade(checkpoint?.state);
  if(!Number.isFinite(checkpoint?.at)||!usable(saved))return null;
  const world=structuredClone(saved),delta=now-checkpoint.at;
- const remap=new Map(Object.entries(allPilots(world)).map(([id,p])=>[id,p.slot==='a'?host:guest]));
+ const remap=new Map(Object.entries(allPilots(world)).map(([id,p])=>[id,p.slot===hostSlot?host:guest]));
  const toNew=id=>remap.get(id)??null;
  const shift=n=>Number.isFinite(n)&&n!==0?n+delta:0;
  for(const id of SECTOR_IDS){
@@ -52,6 +85,26 @@ export function restoreCheckpoint(checkpoint,host,guest,now){
   state.shots=[];
  }
  return world;
+}
+// Prepared replicas are deliberately separate from playable saves: after a
+// reload only a matching lobby rotation may promote a staged snapshot.
+export function replicaStore(storage){
+ const key=id=>'orbita-cero:replica:v1:'+id;
+ return {
+  read(id){
+   if(!isPilotId(id))return null;
+   try{
+    const record=JSON.parse(storage.getItem(key(id)));
+    return isPilotId(record?.lease)&&['a','b'].includes(record?.checkpoint?.hostSlot)&&
+     makeCheckpoint(record.checkpoint.state,record.checkpoint.at)?record:null;
+   }catch{return null;}
+  },
+  write(id,record){
+   if(!isPilotId(id)||!isPilotId(record?.lease))return false;
+   try{storage.setItem(key(id),JSON.stringify(record));return true;}catch{return false;}
+  },
+  remove(id){try{storage.removeItem(key(id));}catch{}},
+ };
 }
 export const matchLock=id=>'orbita-cero:guardado:'+id;
 const encoder=new TextEncoder();

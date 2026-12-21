@@ -1,0 +1,229 @@
+import {flightRecovery,recoveryRef,recoveryURL} from './recovery.mjs?v=2-v64';
+import {cellInvite,cellRelay} from './cells-relay.mjs?v=9-v64';
+import {cellPeer} from './cells-peer.mjs?v=2-v45';
+import {createCellNode,P01,P03} from './cells-node.mjs?v=16-v67';
+import {fresh} from '../sim.js?v=waypoint1-v40';
+import {LAB_SECTOR} from '../lab-geometry.js?v=2-v40';
+
+export {P01};
+export function connectNativeCells({by,onState,playable=false,callsign=null,onPilot=()=>{}}){
+ const dialog=by('cellDialog'),input=by('cellCodeIn'),output=by('cellCodeOut'),note=by('cellPairStatus');
+ const preview=fresh(LAB_SECTOR);
+ Object.assign(preview.drone,{hp:0,back:Infinity});
+ preview.pilots[P01]={slot:'a',x:1365,y:582,a:0,hp:100,life:1,x2:null,y2:null};
+ let node=null,side=null,session=null,busy=false,closed=false,wasReady=false,leaving=false;
+ const invite=playable?cellInvite(location.href):null,recovery=playable?recoveryRef(location.href):null;
+ let store;try{store=flightRecovery(localStorage);}catch{store=flightRecovery(null);}
+ const recovered=recovery?store.get(recovery.id,recovery.role):null;
+ let instance=recovered?.instance??crypto.randomUUID();
+ let lastSaved=0,request=null;
+
+ let notice='',path='internet';
+ const text=(id,value)=>{const el=by(id);if(el.textContent!==value)el.textContent=value;};
+ if(playable){
+  by('cellLiveTitle').textContent='Vuelo por Celdas';
+  by('cellPairTitle').textContent='Invitación a Celdas';
+  by('cellStart').hidden=true;
+  by('cellPairOpen').textContent='Invitación';
+  by('cellOnlineSetup').hidden=false;by('cellManualSetup').hidden=true;
+  const home=by('cellHome'),exit=by('cellLeaveFlight');
+  home.hidden=true;exit.hidden=false;
+  exit.onclick=async()=>{
+   if(leaving)return;
+   leaving=true;exit.disabled=true;exit.textContent='Volviendo al hangar…';
+   text('cellLabStatus','Guardando tu plaza y cediendo el mando…');
+   let timer;
+   try{
+    await Promise.race([close(),new Promise(resolve=>{timer=setTimeout(resolve,900);})]);
+   }finally{
+    clearTimeout(timer);
+    location.assign(home.href);
+   }
+  };
+  home.href='./';
+  for(const key of ['cellDropAtCommit','cellDisconnect','cellResend','cellRetries'])by(key).hidden=true;
+  if(invite){by('cellCreateLink').hidden=true;by('cellOnlineHelp').textContent='Conectando a la invitación…';}
+  by('cellLabStatus').textContent='Sin conexión';
+  by('cellFlightHint').hidden=false;
+  by('cellFlightHint').textContent='Conecta dos navegadores para empezar.';
+ }
+ const hooks={
+  checkpoint(seat){
+   if(!node)return true;
+   const ok=store.save({v:1,instance,node:node.save(),seat,savedAt:Date.now()});
+   if(ok){
+    lastSaved=Date.now();
+    const address=recoveryURL(location.href,seat.id,seat.role);
+    if(address!==location.href)history.replaceState(null,'',address);
+   }
+   return ok;
+  },
+  onAdmission(pending){
+   if(request?.id===pending?.id)return;
+   request=pending;by('cellAdmission').hidden=!pending;
+   if(pending)text('cellAdmissionText','Una cuenta autorizada por el sitio solicita entrar (…'+pending.accountHint+').');
+  },
+  onOpen(send){node?.attach(send);note.textContent='Canal abierto. Esperando al otro piloto…';},
+  onMessage(m){
+   node?.receive(m);
+   // Data-channel callbacks still arrive between timer ticks. Let them
+   // advance the simulation when the other window is not being rendered.
+   if(playable&&node)pulse();
+  },
+  onClose(){node?.detach();if(!busy)note.textContent='Canal cerrado. Reintentando conexión…';},
+  onPath(next){path=next;},
+  onStatus(message){notice=message;note.textContent=message;},
+  onExpired({id,role,message}){
+   store.remove(id,role);
+   node=null;session=null;side=null;wasReady=false;path='internet';request=null;
+   instance=crypto.randomUUID();notice=message;
+   history.replaceState(null,'',location.pathname+location.search);
+   by('cellCreateLink').hidden=false;by('cellCreateLink').disabled=false;
+   by('cellInviteBox').hidden=true;by('cellInviteLink').value='';
+   by('cellAdmission').hidden=true;
+   text('cellLabStatus','Vuelo vencido');text('cellLabNode','Sin vuelo activo');
+   text('cellAuthority','');text('cellEvents','');
+   text('cellFlightHint','Crea un vuelo nuevo para volver a la cabina.');
+   text('cellOnlineHelp','Crea un vuelo y comparte su enlace.');
+   note.textContent=message;
+   renderRecovery();
+   onPilot(P01);onState({sectors:{1:preview,2:fresh(2)},transits:0},false);
+   if(!dialog.open)dialog.showModal();
+  },
+ };
+ const peer=playable?cellRelay({...hooks,authority:{canContinue:()=>node?.canContinue()??false,receive:v=>node?.authority(v)}}):cellPeer(hooks);
+ function newNode(role,match,saved=null){
+  if(node){
+   if(side!==role||session!==match)throw Error('Esta pestaña ya pertenece a otra prueba. Recarga ambos vuelos para una nueva.');
+   return;
+  }
+  side=role;session=match;
+  if(playable)onPilot(side==='A'?P01:P03);
+  node=createCellNode({side,session,instance,playable,managed:playable,combat:playable,callsign,restore:saved,onCut:()=>playable?peer.pause():peer.close()});
+ }
+ function sync(){
+  const s=node?.inspect();
+  if(!s)return;
+  text('cellLabNode',playable?s.roles[s.side==='A'?P01:P03].label:(s.side==='A'?'P02 · Simulador A':'P03 · Simulador B'));
+  const connected=playable?(path==='rtc'?'WebRTC directo':path==='local'?'Conexión local entre pestañas':'Respaldo por Internet'):'WebRTC conectado';
+  text('cellLabStatus',s.solo?.side===s.side&&s.leaseOK&&s.peerPresent===false?'Vuelo en solitario · mantienes el control':!s.compatible?'Versiones distintas. Recarga ambos navegadores.':s.ready?(s.latency===null?connected:connected+' · ida y vuelta '+s.latency+' ms'):
+   s.connected?'Identificando al otro nodo…':playable?(notice||'Esperando al otro piloto…'):'Sin enlace WebRTC');
+  if(playable&&s.ready&&s.side==='A'&&!s.run)node.begin();
+  const ownCell=s.solo?.side??(playable&&s.side==='B'?s.guest.owner:s.current);
+  const ownership=ownCell?'Mando: '+ownCell:'Mando en tránsito';
+  text('cellAuthority',playable?ownership:ownership+' · '+s.hits+(s.hits===1?' impacto':' impactos'));
+  if(playable)text('cellFlightHint',!s.leaseOK&&s.run?'Simulación en pausa. Esperando al sitio.':s.solo?
+   (s.solo.side===s.side?'Tu navegador simula ambas celdas.':'El otro navegador simula ambas celdas; tú sigues pilotando.'):
+   !s.ready?'Comparte la invitación para volar.':!s.run
+   ?(s.side==='A'?'Abriendo el vuelo…':'Esperando que A inicie el vuelo.')
+   :!ownCell||(s.side==='A'&&['transit','preparing'].includes(s.stage))?'Cambiando de celda. Se conserva tu rumbo.'
+   :ownCell==='A'?'Celda A · Cruza el borde hacia la derecha para entrar en B.':'Celda B · Cruza el borde hacia la izquierda para entrar en A.');
+  text('cellRetries','Reenvíos descartados aquí: '+s.duplicates);
+  text('cellEvents',s.events.join('\n'));
+  by('cellStart').disabled=s.side!=='A'||!s.ready||s.run;
+  by('cellDropAtCommit').disabled=s.side!=='A'||['transit','remote'].includes(s.stage);
+  by('cellDropAtCommit').setAttribute('aria-pressed',String(s.cut));
+  by('cellDisconnect').disabled=!s.connected;
+  by('cellResend').disabled=!s.canRetry;
+  by('cellOffer').disabled=busy||side==='B';
+  by('cellAnswer').disabled=busy||side==='A';
+  by('cellAccept').disabled=busy||side!=='A';
+  if(s.ready&&!wasReady&&dialog.open){dialog.close();note.textContent='Enlace verificado.';}
+  wasReady=s.ready;
+ }
+ async function run(message,operation){
+  if(busy||closed)return;
+  busy=true;note.textContent=message;sync();
+  for(const id of ['cellOffer','cellAnswer','cellAccept','cellCreateLink'])by(id).disabled=true;
+  try{await operation();}
+  catch(error){note.textContent=error.message;}
+  finally{busy=false;sync();by('cellCreateLink').disabled=!!node;if(!node)for(const id of ['cellOffer','cellAnswer','cellAccept'])by(id).disabled=false;}
+ }
+ by('cellPairOpen').onclick=()=>{if(!dialog.open)dialog.showModal();};
+ by('cellPairBack').onclick=()=>dialog.close();
+ by('cellOffer').onclick=()=>run('Preparando invitación local…',async()=>{
+  if(side==='B')throw Error('En esta pestaña ya eres la celda B.');
+  newNode('A',session??crypto.randomUUID());
+  output.value='';output.value=await peer.offer(session);
+  note.textContent='Copia la oferta en el navegador de la celda B.';
+ });
+ by('cellAnswer').onclick=()=>run('Preparando respuesta local…',async()=>{
+  const code=peer.inspectOffer(input.value);
+  newNode('B',code.match);
+  output.value='';output.value=await peer.answer(input.value);
+  note.textContent='Copia la respuesta de vuelta a la celda A.';
+ });
+ by('cellAccept').onclick=()=>run('Abriendo el canal…',async()=>{
+  if(side!=='A')throw Error('Solo la celda A aplica la respuesta.');
+  await peer.accept(input.value);
+  note.textContent='Esperando conexión directa…';
+ });
+ by('cellCopy').onclick=async()=>{
+  if(!output.value)return;
+  try{await navigator.clipboard.writeText(output.value);note.textContent='Código copiado.';}
+  catch{output.focus();output.select();note.textContent='Código seleccionado. Cópialo y pégalo en el otro navegador.';}
+ };
+ function renderRecovery(){
+   by('cellResumeList').replaceChildren();
+   for(const r of store.list()){
+    const row=document.createElement('li'),link=document.createElement('a');
+    link.href=recoveryURL(location.href,r.seat.id,r.seat.role);
+    link.textContent='Reanudar · '+r.seat.id.slice(0,6)+(r.seat.role==='A'?' · plaza A':' · plaza B');
+    row.append(link);by('cellResumeList').append(row);
+   }
+   by('cellResumeFlights').hidden=!by('cellResumeList').children.length;
+ }
+ if(playable){
+  if(!invite&&!recovery)renderRecovery();
+  for(const [id,approve] of [['cellApprove',true],['cellDeny',false]])by(id).onclick=()=>run('Procesando solicitud…',async()=>{
+   if(request)await peer.decide(request.id,approve);
+  });
+  by('cellCreateLink').onclick=()=>run('Creando invitación…',async()=>{
+   const entry=await peer.create(location.href);
+   newNode('A',entry.id);by('cellInviteLink').value=entry.href;by('cellInviteBox').hidden=false;
+   note.textContent='Comparte el enlace y deja esta pestaña abierta.';entry.begin();
+  });
+  by('cellShareLink').onclick=async()=>{
+   const link=by('cellInviteLink');
+   try{await navigator.clipboard.writeText(link.value);note.textContent='Enlace copiado.';}
+   catch{link.focus();link.select();note.textContent='Enlace seleccionado. Cópialo y compártelo.';}
+  };
+ }
+ by('cellStart').onclick=()=>{node?.begin();sync();};
+ by('cellDropAtCommit').onclick=()=>{node?.armCut();sync();};
+ by('cellDisconnect').onclick=()=>{peer.close();sync();};
+ by('cellResend').onclick=()=>{node?.resend();sync();};
+ function pulse(){
+  if(closed)return;
+  node?.step();sync();
+  if(playable&&node&&Date.now()-lastSaved>=500){lastSaved=Date.now();peer.save();}
+  if(node)onState(node.visibleWorld(),false);
+ }
+ const timer=setInterval(pulse,50);
+ onState({sectors:{1:preview,2:fresh(2)},transits:0},false);
+ dialog.showModal();
+ if(invite)void run('Conectando al vuelo…',async()=>{
+  const begin=await peer.join(invite.id,invite.invite);
+  newNode('B',invite.id);
+  begin();
+ });
+ if(recovery&&!invite)void run('Reanudando tu vuelo…',async()=>{
+  if(!recovered){
+   const message='No hay una copia vigente en este navegador. Puedes crear un vuelo nuevo.';
+   hooks.onExpired({id:recovery.id,role:recovery.role,message});
+   return;
+  }
+  const begin=await peer.resumeSaved(recovered.seat);
+  newNode(recovered.seat.role,recovered.seat.id,recovered.node);begin();
+ });
+ function close(){
+  if(closed)return;
+  closed=true;clearInterval(timer);
+  return peer.close({notify:false,leave:playable});
+ }
+ return {
+  now:Date.now,input:command=>!closed&&(node?.input(command)??false),
+  snapshot:()=>({demo:node?{...node.inspect(),preset:'native-cells'}:{preset:'native-cells',border:1600}}),
+  close
+ };
+}

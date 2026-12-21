@@ -1,0 +1,3 @@
+ALTER TABLE cells_relay ADD COLUMN flight_armed INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE cells_relay ADD COLUMN solo_owner TEXT;
+ALTER TABLE cells_relay ADD COLUMN authority_epoch INTEGER NOT NULL DEFAULT 0;

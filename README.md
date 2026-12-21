@@ -4,7 +4,7 @@ Arena espacial 2D para dos pilotos, inspirada en los controles y la exploración
 de DarkOrbit. Los gráficos y sonidos del juego son propios. Este repositorio
 respalda la edición Phaser, no la edición Canvas original.
 
-[Architecture, diagrams, and references (English)](docs/README.md)
+[Architecture, diagrams, and references (English)](docs/README.md) · [PvE in Celdas](docs/cells-pve.md)
 
 ## Jugar en local
 
@@ -38,6 +38,17 @@ guarda en ese navegador, no en el Worker. `npm run dev` usa SQLite en memoria y
 una identidad de prueba; no expongas ese servidor a Internet. En producción
 el Worker requiere un proveedor de identidad confiable que inyecte el encabezado
 de identidad; no debe aceptar un valor enviado por el cliente.
+
+## Vuelo por Celdas (beta)
+
+En el hangar selecciona **Jugar en Celdas**, crea un vuelo y abre el enlace en
+la segunda pestaña. En local, `npm run dev` proporciona la señalización y
+una identidad de prueba. Este modo admite dos pilotos y no modifica el
+progreso del modo normal.
+
+- `dist/cells/pve/domain/`: perfiles, comportamiento, navegación y combate PvE.
+- `dist/cells/pve/adapters/`: serialización y validación del estado en red.
+- `dist/cells/cells-pve.mjs`: une la simulación y la réplica de cada celda.
 
 ## Código y pruebas
 

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b1421">
+<title>Órbita Cero | Laboratorio de red</title><link rel="stylesheet" href="./lab.css?v=9"><script src="./lab.mjs?v=9" type="module"></script><script src="./handoff-ui.mjs?v=2" type="module"></script><script src="./frontier-ui.mjs?v=1" type="module"></script></head>
+<body><main class="shell">
+<header class="top"><span class="station-mark" aria-hidden="true">◎</span><span>ÓRBITA CERO</span><span class="top-rule"></span><span class="badge">SIMULACIÓN LOCAL</span></header>
+<nav class="creator-lab-nav" aria-label="Laboratorio del administrador"><a href="../creator.html">Volver al panel del creador</a><a href="../arena.html?modo=laboratorio">Laboratorio de vuelo</a></nav>
+<section class="heading"><p class="eyebrow">BANCO DE PRUEBAS / RED MULTIJUGADOR</p><h1>Tres redes.<br><em>Un mismo universo.</em></h1><p>Avanza un pulso a la vez. Mira quién envía el mensaje, quién tiene el mando y qué pasa cuando algo falla.</p></section>
+<nav class="modes" aria-label="Elige una arquitectura">
+<button type="button" data-mode="tree" aria-pressed="true"><small>01 / REENVÍO</small>Árbol</button>
+<button type="button" data-mode="cells" aria-pressed="false"><small>02 / AUTORIDAD POR ZONA</small>Celdas</button>
+<button type="button" data-mode="lock" aria-pressed="false"><small>03 / TURNO COMPARTIDO</small>Réplicas</button>
+</nav>
+<div class="map-switch" role="group" aria-label="Tipo de simulación">
+ <button id="showDiagram" type="button" aria-pressed="true">Diagrama por pulsos</button>
+ <button id="showMap" type="button" aria-pressed="false">Minimapa dinámico</button>
+ <button id="showHandoff" type="button" aria-pressed="false">Cruce bajo fuego</button>
+ <button id="showFrontier" type="button" aria-pressed="false">Mundo vivo · NPC</button>
+</div>
+<section id="frontierLab" class="layout frontier-layout" aria-labelledby="frontierTitle" hidden>
+ <div class="panel stage">
+  <div class="stage-head"><div><p class="eyebrow">CELDAS / GENERACIÓN LOCAL</p><h2 id="frontierTitle">Mundo vivo</h2><p>Dos celdas, dos simuladores. Cada uno genera sus drones, confirma sus bajas y registra las entregas de su estación.</p></div><div id="frontierPulse" class="pulse-count">00</div></div>
+  <div class="adaptive-tools frontier-views" role="group" aria-label="Perspectiva del radar">
+   <button type="button" data-frontier-view="all" aria-pressed="true">Vista general</button>
+   <button type="button" data-frontier-view="A" aria-pressed="false">Radar de P02 · A</button>
+   <button type="button" data-frontier-view="B" aria-pressed="false">Radar de P03 · B</button>
+  </div>
+  <svg id="frontierMap" viewBox="0 0 640 400" role="img" aria-label="Mapa de generación de NPC por celda"></svg>
+  <p id="frontierStatus" class="handoff-status"></p>
+  <dl class="metrics four" id="frontierMetrics"></dl>
+  <div id="frontierCells" class="handoff-nodes" aria-label="Estado de los dos pilotos"></div>
+ </div>
+ <aside class="panel console" aria-label="Controles de mundo vivo">
+  <p class="eyebrow">PATRULLAS Y RESCATE</p><h2>Mesa de control</h2>
+  <div class="commands">
+   <button type="button" class="primary" id="frontierStep">Siguiente pulso</button>
+   <button type="button" id="frontierAuto" aria-pressed="false">Automático</button>
+   <button type="button" id="sendPilotA">Enviar a P01 por un núcleo</button>
+   <button type="button" id="sendPilotB">Enviar a P04 por un núcleo</button>
+   <button type="button" id="frontierLink" aria-pressed="false">Pausar enlace de radar</button>
+   <button type="button" id="frontierReset">Reiniciar mundo</button>
+  </div>
+  <div class="log"><h3>Bitácora del mundo</h3><ol id="frontierLog"></ol></div>
+ </aside>
+</section>
+<section id="handoffLab" class="layout handoff-layout" aria-labelledby="handoffTitle" hidden>
+ <div class="panel stage">
+  <div class="stage-head">
+   <div><p class="eyebrow">CELDAS / TRANSPORTE SIMULADO</p><h2 id="handoffTitle">Cruce bajo fuego</h2><p>P04 dispara a P01 cuando cruza de A a B. P02 y P03 son los pilotos que simulan esas celdas. Cada uno solo conoce lo que llega a su bandeja.</p></div>
+   <div id="handoffPulseLabel" class="pulse-count">00</div>
+  </div>
+  <svg id="handoffMap" viewBox="0 0 640 400" role="img" aria-label="Mapa de cruce entre A y B"></svg>
+  <p class="relay-key">Verde: pilotos simuladores y mando vigente. Amarillo: P01. Rojo: atacante y disparo.</p>
+  <p id="handoffStatus" class="handoff-status" role="status"></p>
+  <dl class="metrics four" id="handoffMetrics"></dl>
+  <div class="handoff-nodes" id="handoffNodes" aria-label="Estado local de cada nodo"></div>
+ </div>
+ <aside class="panel console" aria-label="Controles de relevo">
+  <p class="eyebrow">COLA DE MENSAJES</p><h2>Prueba del relevo</h2>
+  <div class="commands">
+   <label class="handoff-select" for="impactTiming">Momento del impacto
+    <select id="impactTiming"><option value="before">Antes de entregar el mando</option><option value="during">Durante la entrega</option></select>
+   </label>
+   <button id="startHandoff" type="button">Cruzar bajo fuego</button>
+   <button id="stepHandoff" class="primary" type="button">Siguiente pulso</button>
+   <button id="resendImpact" type="button" disabled>Reenviar impacto I-01</button>
+   <button id="delayPosition" type="button" aria-pressed="false">Retrasar posición del cruce</button>
+   <button id="cutHandoff" type="button" aria-pressed="false">Pausar enlace A–B</button>
+   <button id="resetHandoff" type="button">Reiniciar prueba</button>
+  </div>
+  <div class="log"><h3>En tránsito</h3><ul id="handoffQueue"></ul></div>
+  <div class="log"><h3>Bitácora</h3><ol id="handoffEvents"></ol></div>
+ </aside>
+</section>
+<div class="layout" id="standardLab">
+<section class="panel stage" aria-labelledby="modelTitle">
+<div class="stage-head"><div><p class="eyebrow">TOPOLOGÍA ACTIVA</p><h2 id="modelTitle"></h2><p id="modelBrief"></p></div><div id="count" class="pulse-count">00</div></div>
+<div class="cell-config" id="cellConfig" hidden>
+ <span>Pilotos en el mapa</span>
+ <div role="group" aria-label="Cantidad de pilotos">
+  <button type="button" data-size="4" aria-pressed="false">4 pilotos</button>
+  <button type="button" data-size="8" aria-pressed="true">8 pilotos</button>
+  <button type="button" data-size="50" aria-pressed="false">50 pilotos</button>
+ </div>
+</div>
+<p class="fleet-note" id="fleetNote" hidden>Cinco celdas, un solo mapa. Sigue a la nave C; los puntos pequeños son los demás pilotos.</p>
+<div id="adaptiveControls" class="adaptive-controls" hidden>
+ <div class="adaptive-rules"><span>Mapa fijo · 3,200 × 2,000</span><span id="cellRule">Divide con 13 · reúne con 8 o menos</span></div>
+ <div class="adaptive-actions">
+  <button id="addOne" type="button">+1 en el foco</button>
+  <button id="addGroup" type="button">+5 en el foco</button>
+  <button id="removeSelected" type="button" disabled>Quitar piloto</button>
+ </div>
+ <button id="centerScenario" type="button" hidden>Probar cruce de 4 celdas</button>
+ <div class="adaptive-tools" role="group" aria-label="Acción al tocar el mapa">
+  <button type="button" data-tool="add" aria-pressed="true">Tocar para añadir</button>
+  <button type="button" data-tool="move" aria-pressed="false">Tocar para mover</button>
+ </div>
+ <p class="adaptive-hint" id="adaptiveHint">Toca el mapa para añadir un piloto y fijar el foco.</p>
+</div>
+<svg id="map" viewBox="0 0 620 320" role="img" aria-label="Diagrama de los cuatro pilotos"></svg>
+<div class="legend"><span><i></i> <span id="activeLegend">Canal activo en este pulso</span></span><span><i></i> <span id="nodeLegend">Nodo que actúa</span></span><span><i></i> Enlace disponible</span><span id="edgeLegend" hidden><i></i> Franja compartida</span></div>
+<section id="pilotViewPanel" class="pilot-view" aria-labelledby="viewTitle" hidden>
+ <div class="view-head"><div><p class="eyebrow">CÁMARA DEL PILOTO</p><h3 id="viewTitle">Vista de vuelo</h3></div>
+ <div class="adaptive-tools" role="group" aria-label="Proporción de la cámara">
+ <button type="button" data-aspect="wide" aria-pressed="true">Panorámica</button>
+ <button type="button" data-aspect="tablet" aria-pressed="false">Tablet 4:3</button>
+ </div></div>
+ <svg id="pilotViewMap" role="img" aria-label="Vista de vuelo del piloto"></svg>
+ <p id="viewStatus" class="adaptive-hint"></p>
+</section>
+<dl class="metrics" id="metrics"></dl>
+<p class="adaptive-selection" id="adaptiveSelection" hidden></p>
+</section>
+<aside class="panel console" aria-labelledby="consoleTitle">
+<p class="eyebrow">MANDOS / PRUEBA MANUAL</p><h2 id="consoleTitle">Mesa de control</h2>
+<div class="commands"><button id="step" class="primary" type="button">Siguiente pulso <kbd>Espacio</kbd></button><div class="twoway"><button id="play" type="button" aria-pressed="false">▶ Automático</button><button id="reset" type="button">Reiniciar</button></div></div>
+<div class="experiment" id="presetExperiment"><p class="eyebrow">PRUEBA DE FALLO</p><button id="challenge" type="button"></button><button id="again" type="button" hidden></button></div>
+<button id="mapReplicaFault" type="button" hidden>Retrasar un piloto</button>
+<div class="log"><h3>Bitácora</h3><p id="current" role="status" aria-live="polite"></p><ol id="history" aria-label="Pulsos anteriores"></ol></div>
+</aside></div>
+<footer><b>Este laboratorio no cambia tu juego.</b> Los mensajes, turnos y fallos son simulados en este navegador, no mediciones de WebRTC.</footer>
+</main></body></html>

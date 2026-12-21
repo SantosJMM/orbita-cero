@@ -1,10 +1,12 @@
+import {connectSoloRoom} from '../dist/solo-room.js';
 import {viewOf,allPilots} from '../dist/world.js?v=1';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {decodeCode,encodeCode,localCode,waitForGathering} from '../dist/rtc-peer.js';
 import {connectRtcRoom} from '../dist/rtc-room.js';
-import {invitationLink,invitationFromLink,makeCheckpoint,matchStore,restoreCheckpoint} from '../dist/match-save.js';
+import {invitationLink,invitationFromLink,makeCheckpoint,matchStore,restoreCheckpoint,seedCheckpoint} from '../dist/match-save.js';
 import {DOCK,DRONE} from '../dist/sim.js?v=ph4';
+import {MAP_REVISION} from "../dist/lab-geometry.js";
 
 const pc='36c4699a-7966-4f94-9d94-028d6f6929ec',tablet='7d010f6d-950d-45fe-a48b-58cfa6acbd79';
 const base='v=0\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\n';
@@ -35,15 +37,15 @@ class Wire extends EventTarget{
  readyState='open';bufferedAmount=0;frames=[];
  send(raw){this.frames.push(JSON.parse(raw));this.other.dispatchEvent(new MessageEvent('message',{data:raw}));}
 }
-function arena(checkpoint=null,onSave=null,ids=[pc,tablet],start=1e6){
+function arena(checkpoint=null,onSave=null,ids=[pc,tablet],start=1e6,handoff={}){
  const [hostId,guestId]=ids;
  let t=start,callbacks=[],hostState,guestState,ends=[];
  const scheduler={every(fn,ms){const cell={fn,ms,next:t+ms};callbacks.push(cell);return cell;},clear(cell){callbacks=callbacks.filter(c=>c!==cell);}};
  const h=new Wire(),g=new Wire();h.other=g;g.other=h;
- const host=connectRtcRoom({id:hostId,host:true,channel:h,scheduler,checkpoint,onSave,clock:()=>t,onState:s=>hostState=s,onEnd:m=>ends.push(m)});
- const guest=connectRtcRoom({id:guestId,host:false,channel:g,scheduler,clock:()=>t+3600000,onState:s=>guestState=s,onEnd:m=>ends.push(m)});
+ const host=connectRtcRoom({id:hostId,host:true,channel:h,scheduler,checkpoint,onSave,handoff:handoff.host,isAuthority:handoff.isAuthority,clock:()=>t,onState:s=>hostState=s,onEnd:m=>ends.push(m)});
+ const guest=connectRtcRoom({id:guestId,host:false,channel:g,scheduler,handoff:handoff.guest,checkpoint:handoff.guestCheckpoint,onSave:handoff.guestSave,clock:()=>t+3600000,onState:s=>guestState=s,onEnd:m=>ends.push(m)});
  function advance(ms){for(let end=t+ms;t<end;){t+=50;for(const c of callbacks)if(t>=c.next){c.next+=c.ms;c.fn();}}}
- return {host,guest,h,g,ends,advance,state:()=>hostState.sectors[1],remote:()=>viewOf(guestState,guestId),world:()=>hostState,remoteWorld:()=>guestState};
+ return {host,guest,h,g,ends,advance,scheduler,clock:()=>t,state:()=>hostState.sectors[1],remote:()=>viewOf(guestState,guestId),world:()=>hostState,remoteWorld:()=>guestState};
 }
 test('tablet input advances the one shared mission, including pickup and a single delivery',()=>{
  const a=arena();
@@ -226,4 +228,155 @@ test('the connected guest can set a safe radar route without moving the host',()
  assert.equal(host.x,400);
  a.guest.input({kind:'move',x:710,y:560,sector:1,visit:0});a.advance(50);
  assert.equal(a.remote().pilots[tablet].routeGoal,null);
+});
+
+test('graceful founding-host exit hands over the carried core; successor delivers once in the same world',async()=>{
+ let stage,committed=0,received=0;
+ const h={host:{transfer:async lease=>{assert.equal(lease,stage.lease);committed++;return true;}},
+  guest:{prepare(record){stage=record;return true;},confirmed(){received++;}}};
+ const a=arena(null,null,[pc,tablet],1e6,h);
+ const s=a.state();s.deliveries=2;s.drone.hp=0;
+ const p=s.pilots[tablet];p.x=DOCK.x+130;p.y=DOCK.y;
+ s.core={x:p.x,y:p.y,carrier:tablet,dropped:999000,expires:1090000};
+ const leaving=a.host.transfer(pc);
+ assert.equal(a.host.input({kind:'move',x:550,y:500}),false);
+ assert.equal(a.guest.input({kind:'dock'}),false);
+ assert.equal(await leaving,true);
+ assert.equal(received,1);assert.equal(committed,1);
+ a.host.close();a.guest.close();
+ let soloState,save;
+ const solo=connectSoloRoom({id:tablet,checkpoint:stage.checkpoint,clock:a.clock,scheduler:a.scheduler,
+  onState:s=>soloState=s,onSave:c=>{save=c;return true;}});
+ assert.equal(viewOf(soloState,tablet).pilotCount,1);
+ assert.equal(viewOf(soloState,tablet).pilots[tablet].slot,'b');
+ assert.equal(viewOf(soloState,tablet).core.carrier,tablet);
+ assert.equal(solo.input({kind:'dock'}),true);a.advance(3500);
+ assert.equal(viewOf(soloState,tablet).deliveries,3);
+ assert.equal(save.hostSlot,'b');assert.equal(save.state.sectors[1].deliveries,3);
+ const returned=restoreCheckpoint(save,tablet,pc,2e6);
+ assert.equal(returned.sectors[1].pilots[tablet].slot,'b');
+ assert.equal(returned.sectors[1].pilots[pc].slot,'a');
+ assert.equal(returned.sectors[1].deliveries,3);
+ solo.close();
+});
+
+test('failed guest storage rejects handoff before submitting; lost commit receipt keeps former host frozen',async()=>{
+ let submitted=0;
+ const a=arena(null,null,[pc,tablet],1e6,{host:{transfer:()=>{submitted++;return true;}},guest:{prepare:()=>false}});
+ assert.equal(await a.host.transfer(pc),false);
+ assert.equal(submitted,0);
+ assert.equal(a.host.input({kind:'dock'}),true);
+ const b=arena(null,null,[pc,tablet],1e6,{host:{transfer:()=>Promise.reject(Error('lost response'))},guest:{prepare:()=>true}});
+ assert.equal(await b.host.transfer(pc),null);
+ assert.equal(b.host.input({kind:'dock'}),false);
+ assert.equal(b.guest.input({kind:'dock'}),false);
+});
+
+test('cutting the connection before guest acknowledgement cannot transfer authority',async()=>{
+ let submitted=0;
+ const a=arena(null,null,[pc,tablet],1e6,{host:{transfer:()=>{submitted++;return true;}},guest:{prepare:()=>true}});
+ a.g.send=()=>{};
+ const result=a.host.transfer(pc);
+ a.advance(10000);
+ assert.equal(await result,false);
+ assert.equal(submitted,0);
+});
+
+test('a peer keeps a replica, resumes without the creator and merges its own newer position on rejoin',()=>{
+ let backup,authoritative=true;
+ const a=arena(null,()=>true,[pc,tablet],1e6,{host:{},guest:{},isAuthority:()=>authoritative,
+  guestSave(c){backup=c;return true;}});
+ assert.equal(backup.hostSlot,'b');
+ const p=a.state().pilots[tablet];Object.assign(p,{x:1460,y:560});
+ a.guest.input({kind:'jump',sector:1,visit:0});
+ assert.ok(backup.state.sectors[2].pilots[tablet]);
+ authoritative=false;
+ assert.equal(a.host.input({kind:'move',x:900,y:590}),false);
+ a.advance(50);
+ assert.match(a.ends[0],/sin permiso/);
+ let soloState,restarted;
+ const solo=connectSoloRoom({id:tablet,checkpoint:backup,clock:a.clock,scheduler:a.scheduler,
+  onState:s=>soloState=s,onSave:c=>{restarted=c;return true;}});
+ assert.equal(viewOf(soloState,tablet).sector,2);
+ assert.equal(viewOf(soloState,tablet).pilotCount,1);
+ const pcParked=Object.values(restarted.state.sectors[1].pilots).find(p=>p.slot==='a');
+ solo.input({kind:'waypoint',x:420,y:540,sector:2,visit:1});
+ a.advance(2700);
+ solo.close();
+ const current=seedCheckpoint(pc,2e6);
+ current.state.sectors[1].deliveries=7;current.state.sectors[2].drone.hp=70;
+ const b=arena(current,()=>true,[pc,tablet],2e6,{host:{},guest:{},guestCheckpoint:restarted});
+ assert.equal(b.remote().sector,2);
+ assert.equal(b.remote().pilots[tablet].x,restarted.state.sectors[2].pilots[tablet].x);
+ assert.equal(b.remoteWorld().sectors[1].pilots[pc].x,pcParked.x);
+ assert.equal(b.remote().deliveries,7);
+ assert.equal(b.remoteWorld().sectors[2].drone.hp,70);
+});
+
+test('the returning node cannot replace the shared world, the other seat or a newer saved position',()=>{
+ const host=seedCheckpoint(pc,1000000),returning=structuredClone(host);
+ const hostGuest=Object.values(host.state.sectors[1].pilots).find(p=>p.slot==='b');
+ hostGuest.progressRev=15;
+ returning.hostSlot='b';
+ const guest=Object.values(returning.state.sectors[1].pilots).find(p=>p.slot==='b');
+ Object.assign(guest,{progressRev:14,x:800,y:800});
+ returning.state.sectors[1].deliveries=999;
+ const h={host:{},guest:{},guestCheckpoint:returning};
+ let a=arena(host,()=>true,[pc,tablet],1e6,h);
+ assert.equal(a.remote().pilots[tablet].x,1240);
+ assert.equal(a.remote().deliveries,0);
+ Object.assign(guest,{progressRev:16,x:535,y:365});
+ a=arena(host,()=>true,[pc,tablet],1e6,h);
+ assert.equal(a.remote().pilots[tablet].x,1240,'do not restore inside a rock');
+ returning.hostSlot='a';returning.state.sectors[1].pilots[pc].progressRev=999;
+ a=arena(host,()=>true,[pc,tablet],1e6,h);
+ assert.equal(a.remote().pilots[pc].progressRev,1);
+});
+
+test('returning peer does not replace the host’s saved flight with a fresh frame before hello',()=>{
+ const [hostId,guestId]=[pc,tablet],frames=[];
+ const h=new Wire(),g=new Wire();h.other=g;g.other=h;
+ const tasks=[];
+ const scheduler={every(fn){tasks.push(fn);return fn;},clear(){}};
+ const checkpoint=seedState();
+ const host=connectRtcRoom({id:hostId,host:true,channel:h,checkpoint,scheduler,onState:s=>frames.push(s),onEnd(){}});
+ tasks[0]();assert.equal(frames.length,0);
+ g.send(JSON.stringify({type:'hello',id:guestId,mapRevision:MAP_REVISION}));
+ assert.equal(frames.length,1);assert.equal(frames[0].sectors[1].deliveries,25);
+ host.close();
+ function seedState(){
+  const a=arena();
+  const world=structuredClone(a.world());world.sectors[1].deliveries=25;
+  a.host.close();a.guest.close();
+  return {...makeCheckpoint(world,1e6),hostSlot:'a'};
+ }
+});
+
+test('new maps let both peers fly outside the old bounds without changing old saves',()=>{
+ const original=structuredClone(arena().world());
+ delete original.mapRevision;
+ const saved={at:1e6,state:original,hostSlot:'a',managed:true};
+ const a=arena(saved);
+ assert.equal(a.world().mapRevision,MAP_REVISION);
+ assert.equal(original.mapRevision,undefined);
+ assert.equal(a.remote().pilots[tablet].x,original.sectors[1].pilots[tablet].x);
+ assert.equal(a.guest.input({kind:'waypoint',x:2250,y:620}),true);
+ a.advance(7000);
+ assert.ok(a.remote().pilots[tablet].x>2050);
+ assert.ok(a.world().sectors[1].pilots[tablet].x>2050);
+ const {state}=makeCheckpoint(a.world(),a.clock());
+ assert.equal(state.mapRevision,MAP_REVISION);
+ assert.ok(state.sectors[1].pilots[tablet].x>2050);
+ a.guest.close();a.host.close();
+});
+
+test('host asks older peers to refresh instead of mixing map versions',()=>{
+ const h=new Wire(),g=new Wire();h.other=g;g.other=h;
+ const ended=[];
+ const scheduler={every(){return 1;},clear(){}};
+ const host=connectRtcRoom({id:pc,host:true,channel:h,scheduler,onState(){},onEnd:m=>ended.push(m)});
+ g.send(JSON.stringify({type:'hello',id:tablet}));
+ assert.deepEqual(h.frames.at(-1),{type:'bye',mapUpdate:true});
+ assert.match(ended[0],/Recarguen/);
+ host.close();
 });

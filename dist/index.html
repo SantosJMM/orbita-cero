@@ -1,110 +1,122 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Órbita Cero · Phaser</title><link rel="stylesheet" href="./flight-hud.css?v=2"></head><body>
-<svg class="svg-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-<symbol id="i-station" viewBox="0 0 24 24"><path d="M12 2 3.5 7v10l8.5 5 8.5-5V7L12 2Z"/><circle cx="12" cy="12" r="4"/><path d="M12 2v6m0 8v6M3.5 7l5 3m7 4 5 3M3.5 17l5-3m7-4 5-3"/></symbol>
-<symbol id="i-portal" viewBox="0 0 24 24"><path d="M7 3H4v18h3m10-18h3v18h-3M8 12h8m-4-4 4 4-4 4"/></symbol>
-<symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1"/></symbol>
-<symbol id="i-laser" viewBox="0 0 24 24"><path d="m4 20 9-9m4-4 3-3m-3 8 4 1m-9-6-1-4m5 13 1 5M3 13l5 1m5-1 1-4 4-1-1 4-4 1Z"/></symbol>
-<symbol id="i-return" viewBox="0 0 24 24"><path d="M20 12v2a8 8 0 1 1-8-8h7m-4-4 4 4-4 4"/></symbol>
-<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="10" cy="18" r="1"/></symbol>
-</svg>
-<div id="field" role="img" aria-label="Arena espacial"></div>
-<header class="hud">
- <div class="brand"><div class="brandMark" aria-hidden="true"><i></i><i></i></div><div>
-  <h1>ÓRBITA CERO</h1><div class="sector" id="sectorLabel">Sector 01 · Operación extracción</div>
- </div></div>
- <div class="hudTools">
-  <div class="connection"><div id="status" role="status">Conectando</div><div id="role" role="status">Buscando partida</div></div>
-  <button id="network" type="button">Jugar en red</button>
-  <details id="hudMenu" class="hudMenu">
-   <summary aria-label="Opciones de vuelo" title="Opciones de vuelo"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg><span>Menú</span></summary>
-   <div class="toolShelf plate">
-    <div class="shelfLabel">Ajustes de vuelo</div>
-    <div class="sound"><button id="audio" aria-pressed="false" type="button">Activar sonido</button><meter id="signal" min="0" max="1" value="0" aria-label="Nivel de audio" hidden></meter></div>
-    <button id="debugToggle" aria-controls="debugPanel" aria-expanded="false" type="button">Depuración</button>
-    <a id="join" target="_blank" rel="noopener">Abrir segunda pestaña</a>
-    <div id="edition" class="coords">Cargando Phaser…</div>
-   </div>
-  </details>
- </div>
+<html lang="es"><head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+ <meta name="theme-color" content="#091321"><title>Órbita Cero · Hangar</title>
+ <link rel="stylesheet" href="./hangar.css?v=7">
+<link rel="stylesheet" href="./hangar-navigation.css?v=2-v48">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg"></head><body>
+<header class="mast">
+ <a href="./" class="mark" aria-label="Inicio de Órbita Cero"><span class="sigil" aria-hidden="true">◎</span> ÓRBITA CERO</a>
+ <span class="mast-note">Terminal de pilotos</span>
 </header>
-<aside class="tactical" aria-label="Información táctica">
- <section class="tacticalCard radarCard">
-  <div class="railHead" title="Toca el radar para marcar una ruta automática"><span>Radar</span><span id="position" class="coords">Pos. --</span></div>
-  <div id="radarSlot" role="img" aria-label="Minimapa: toca un punto para volar hasta allí"></div>
-  <div id="partnerSector" class="coords partner" hidden></div>
- </section>
- <section class="tacticalCard tacStats" aria-label="Marcador">
-  <div class="railHead"><span>Marcador</span><strong id="score">0 : 0</strong></div>
-  <div id="targetStatus" class="coords">Sin blanco</div>
-  <div id="droneState">Dron patrulla</div>
-  <div class="tally"><span id="droneScore">Bajas del dron: 0</span><span id="deliveries">Núcleos entregados: 0</span></div>
-  <div id="rangeLegend" class="rangeLegend" aria-label="Alcances del dron">
-   <div class="rangeKey"><div class="rangeDetect"><span aria-hidden="true"></span>Det. <b id="detectRadius"></b></div>
-   <div class="rangeFire"><span aria-hidden="true"></span>Disp. <b id="fireRadius"></b></div></div>
-   <div id="distanceReadout" class="distanceReadout" hidden><div class="rangeDistance"><b id="droneDistance"></b><span id="distanceZone"></span></div><div id="droneAwareness"></div></div>
+<main id="main">
+ <section class="hero" aria-labelledby="headline">
+  <div class="hero-copy">
+   <span id="station" class="eyebrow">Estación 01 / Terminal</span>
+   <h1 id="headline" tabindex="-1">Tu hangar<br>privado</h1>
+   <p id="deckIntro">Crea tu piloto para abrir el hangar, preparar un servidor o entrar con una invitación.</p>
+  </div>
+  <div class="map" aria-hidden="true">
+   <svg viewBox="0 0 440 280" fill="none">
+    <g stroke="#78a4c8" opacity=".2"><path d="M30 140H410M220 16v248"/><circle cx="220" cy="140" r="39"/><circle cx="220" cy="140" r="77"/><circle cx="220" cy="140" r="112"/><ellipse cx="220" cy="140" rx="157" ry="50" transform="rotate(-24 220 140)"/></g>
+    <path d="M154 177A77 77 0 0 1 177 76M291 84a91 91 0 0 1 18 65" stroke="#9bcaff" opacity=".7"/>
+    <path d="M130 228l30-30m139-123 31-26" stroke="#65e6cf" opacity=".45"/>
+    <g transform="rotate(-22 220 140)" stroke="#9feaff"><path d="m277 140-91-28 14 28-14 28 91-28Z" fill="#14344a" stroke-width="2"/><path d="m208 140-10-17 56 17-56 17 10-17Z" fill="#55b6d2" fill-opacity=".45"/><path d="M181 134h-18m20 6h-31m29 6h-18" stroke="#7fe4d3" opacity=".65"/></g>
+    <circle cx="301" cy="78" r="4" fill="#83eed3"/><circle cx="149" cy="189" r="3" fill="#90bcff"/><circle cx="337" cy="195" r="2" fill="#d4a6f5"/>
+    <g fill="#d0e3ff" opacity=".6"><circle cx="80" cy="43" r="2"/><circle cx="350" cy="37" r="1"/><circle cx="387" cy="127" r="2"/><circle cx="57" cy="188" r="1"/><circle cx="118" cy="89" r="1"/><circle cx="366" cy="240" r="1"/><circle cx="69" cy="235" r="2"/></g>
+   </svg>
+   <span>CAZA DEL SECTOR <i></i> EN ESPERA</span>
   </div>
  </section>
-</aside>
-<aside id="debugPanel" class="debug plate" aria-labelledby="debugTitle" hidden>
-<h2 id="debugTitle">Depuración</h2>
-<dl>
-<div><dt>Render</dt><dd id="debugRenderer">—</dd></div>
-<div><dt>FPS</dt><dd id="debugFps">—</dd></div>
-<div><dt>Media por cuadro</dt><dd id="debugFrame">—</dd></div>
-<div><dt>Mayor pausa</dt><dd id="debugGap">—</dd></div>
-<div><dt>Preparación por cuadro</dt><dd id="debugWork">—</dd></div>
-<div><dt>Estados por segundo</dt><dd id="debugSync">—</dd></div>
-<div><dt>Resolución del canvas</dt><dd id="debugResolution">—</dd></div>
-</dl>
-<p>FPS y sincronización se miden por separado.</p>
-</aside>
-<footer class="bottom">
- <div class="pilot plate">
-  <div class="pilotTop"><span class="pilotTag">Nave propia</span><strong id="self">Caza del sector</strong></div>
-  <progress id="hp" value="100" max="100" aria-label="Integridad"></progress>
-  <div class="mission" id="mission" role="status">Abate al dron para liberar el núcleo</div>
-  <div class="pilotStatus"><span id="navigation" class="coords" hidden></span><span id="laserStatus" class="coords" hidden>Láser continuo activo</span></div>
-  <p id="hint" role="status">Clic o toque para trazar una ruta. Mantén pulsado para pilotar.</p>
+ <section id="profilePanel" class="panel profile-panel" aria-labelledby="profileTitle">
+  <div class="tag">01 / Perfil</div><h2 id="profileTitle">Crea tu piloto</h2>
+  <p id="profileNote">El nombre y el ID de tu piloto quedan guardados en este navegador.</p>
+  <form id="pilotForm">
+   <label for="pilotName">Nombre de piloto</label>
+   <div class="inline">
+    <input id="pilotName" name="pilotName" autocomplete="nickname" autocapitalize="words" maxlength="48" placeholder="Ej. Piloto Marte" required aria-describedby="nameError">
+    <button type="submit" id="savePilotButton" class="primary">Crear piloto</button>
+   </div>
+   <p id="nameError" class="error" role="alert"></p>
+   <button id="cancelProfile" type="button" class="quiet" hidden>Cancelar</button>
+  </form>
+  <a id="abortInvite" class="quiet" href="./" hidden>Volver al inicio</a>
+ </section>
+ <section id="hangar" hidden aria-label="Hangar privado">
+  <section class="pilot-strip panel" aria-label="Piloto actual">
+   <div class="callsign" aria-hidden="true">◎</div>
+   <div><div class="tag">Piloto activo · En este navegador</div><strong id="activePilot"></strong><div class="pilot-id" id="activeId"></div></div>
+   <button id="renamePilot" class="quiet" type="button">Editar nombre</button>
+  </section>
+  <section id="arrival" class="panel arrival" aria-labelledby="arrivalTitle" hidden>
+   <div class="section-title"><h2 id="arrivalTitle" tabindex="-1" tabindex="-1">Invitación de servidor</h2><a href="./" class="quiet">Ver mi hangar</a></div>
+   <div class="availability"><span id="arrivalGame">Comprobando servidor…</span><span id="arrivalPeer">Comprobando presencia…</span></div>
+   <p id="flightNotice" class="wire-status" role="status"></p>
+   <p id="wireStatus" class="wire-status" role="status" hidden></p>
+   <p id="arrivalText" role="status">Este enlace no envía una solicitud por sí solo.</p>
+   <div class="inline arrival-actions">
+    <button type="button" id="requestAdmission" class="primary" hidden>Solicitar entrada</button>
+    <a id="enterFlight" href="./" class="primary" hidden>Jugar</a>
+    <button type="button" id="copyServerLink" class="secondary" hidden>Copiar enlace del servidor</button>
+    <p id="copyNotice" role="status"></p>
+   </div>
+   <label id="manualCopyLabel" for="manualCopy" hidden>Enlace para copiar</label>
+   <input type="url" id="manualCopy" readonly hidden>
+  </section>
+  <section id="crew" class="panel arrival" aria-labelledby="crewTitle" hidden>
+   <h2 id="crewTitle">Solicitudes de entrada</h2><p id="crewStatus" role="status"></p><ul id="crewList"></ul>
+  </section>
+  <section id="networkRoster" class="panel roster" aria-labelledby="rosterTitle">
+   <div class="section-title"><h2 id="rosterTitle">Nodos conectados</h2><span>Por servidor</span></div>
+   <p id="rosterEmpty">Crea un servidor o abre uno autorizado para ver sus nodos.</p>
+   <div id="rosterRooms"></div>
+   <p id="rosterPrivacy" class="roster-note" hidden>Solo los pilotos autorizados de cada servidor pueden ver sus nombres.</p>
+  </section>
+  <section aria-labelledby="flightTitle">
+   <div class="section-title"><h2 id="flightTitle">Salida de vuelo</h2><span>El hangar no arranca la simulación</span></div>
+   <div class="actions">
+    <article class="panel action primary-card">
+     <div class="tag">01 / Tu escuadrón</div>
+     <h3>Crear servidor privado</h3><p>Abre el servidor en el hangar y comparte el enlace. La simulación espera hasta que alguien pulse Jugar.</p>
+     <button class="primary" id="createServer" type="button">Crear servidor <span aria-hidden="true">↗</span></button><p id="creationStatus" role="status"></p>
+    </article>
+    <article class="panel action">
+     <div class="tag">02 / Invitación</div>
+     <h3>Unirme a un servidor</h3><p>Consulta el estado de un servidor y decide si quieres solicitar entrada.</p>
+     <button type="button" id="openJoin" aria-expanded="false" aria-controls="joinForm" class="secondary">Usar un enlace</button>
+     <form id="joinForm" hidden>
+      <label for="inviteURL">Enlace de invitación</label>
+      <input id="inviteURL" name="inviteURL" autocomplete="off" inputmode="url" spellcheck="false" placeholder="Pega el enlace aquí" maxlength="36000" required aria-describedby="inviteError">
+      <p id="inviteError" class="error" role="alert"></p>
+      <div class="inline"><button class="primary" type="submit">Entrar</button><button id="cancelJoin" class="quiet" type="button">Cancelar</button></div>
+     </form>
+    </article>
+    <article class="panel action">
+     <div class="tag">03 / Beta</div>
+     <h3>Vuelo por Celdas</h3><p>Vuela con otro piloto en un mapa compartido. Si uno vuelve al hangar, el otro puede seguir volando. Esta modalidad aún no suma al progreso del juego normal.</p>
+     <a class="secondary" href="./arena.html?modo=celdas">Jugar en Celdas</a>
+     <a class="secondary" id="returnToCells" href="./arena.html?modo=celdas" hidden>Reanudar vuelo de Celdas</a>
+    </article>
+   </div>
+  </section>
+  <section id="recentSection" class="panel recent" aria-labelledby="recentTitle" hidden>
+   <div class="section-title"><h2 id="recentTitle">Servidores recientes</h2><span>En este navegador</span></div>
+   <ul id="recentServers"></ul>
+  </section>
+  <a class="quiet practice" id="practice" href="./arena.html?modo=practica">Práctica local sin servidor privado →</a>
+ </section>
+ <noscript>Activa JavaScript para crear tu piloto y abrir el hangar.</noscript>
+</main>
+<footer class="hangar-footer">Órbita Cero · Prototipo espacial <a href="./creator.html" class="quiet">Panel del creador</a></footer>
+<div id="flightFrameHost" hidden>
+ <div id="flightCurtain" class="flight-curtain">
+  <div class="flight-transfer">
+   <span class="flight-beacon" aria-hidden="true"></span>
+   <span class="tag">Control de vuelo</span>
+   <p id="flightTransferStatus" role="status" aria-live="polite"></p>
+   <button id="flightTransferCancel" type="button" class="quiet">Cancelar</button>
+  </div>
  </div>
- <nav class="flightDeck" aria-label="Controles de vuelo y combate">
-  <div class="deckGroup navDeck" aria-label="Navegación">
-   <div class="deckLabel" aria-hidden="true">Navegación</div>
-   <button class="flightKey" id="dock" type="button" aria-label="Ir a la estación"><svg class="icon" aria-hidden="true"><use href="#i-station"/></svg><span>Estación</span></button>
-   <button class="flightKey" id="portal" type="button" aria-label="Ir al portal" disabled><svg class="icon" aria-hidden="true"><use href="#i-portal"/></svg><span id="portalLabel">Portal</span></button>
-  </div>
-  <div class="deckGroup combatDeck" aria-label="Combate">
-   <div class="deckLabel" aria-hidden="true">Combate</div>
-   <button class="flightKey" id="lockdrone" type="button" aria-label="Fijar dron"><svg class="icon" aria-hidden="true"><use href="#i-target"/></svg><span>Fijar dron</span></button>
-   <button class="flightKey" id="fire" type="button" aria-label="Disparar una vez"><span>Pulso</span><kbd>Espacio</kbd></button>
-   <button class="flightKey primaryKey" id="laserTouch" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-laser"/></svg><span id="laserLabel">Láser</span><kbd>Ctrl</kbd></button>
-  </div>
-  <button class="flightKey respawnKey" id="respawn" type="button" disabled><svg class="icon" aria-hidden="true"><use href="#i-return"/></svg><span>Reaparecer</span></button>
- </nav>
-</footer>
-<dialog id="pairDialog" class="plate" aria-labelledby="pairTitle">
-<header class="pairHead"><h2 id="pairTitle">Partida en red</h2><button id="pairBack" type="button" autofocus>Volver al juego</button></header>
-<div class="pairContent">
-<p id="pairInstructions"></p>
-<div id="pairChoices"><button id="pairHost" type="button">Creación de partida</button><button id="pairManualHost" type="button">Conexión manual</button><button id="pairOnlineGuest" hidden type="button">Solicitar unirme</button><button id="pairGuest" type="button">Unirme a una partida</button></div>
-<div id="pairOutput" hidden><label for="pairCode" id="pairOutputLabel"></label><textarea id="pairCode" rows="3" readonly spellcheck="false"></textarea><button type="button" id="pairLink">Copiar enlace de invitación</button><button type="button" id="pairReplyLink" hidden>Copiar enlace de respuesta</button><button type="button" id="pairCopy">Copiar código</button></div>
-<section id="pairSavedSection" aria-label="Partidas guardadas" hidden><p>Partidas guardadas en este navegador</p><div id="pairSaved"></div></section>
-<section id="pairRecentSection" aria-label="Salas recientes" hidden><p>Salas recientes en este navegador</p><div id="pairRecent"></div><p id="pairRecentEmpty" hidden>Las salas con progreso aparecen en Partidas guardadas.</p>
-<button id="pairRecentCleanup" type="button">Limpiar salas recientes</button>
-<div id="pairRecentConfirm" hidden><p id="pairRecentDetails"></p><button id="pairRecentCancel" type="button">Volver sin limpiar</button><button id="pairRecentForget" type="button">Olvidar salas de la lista</button></div>
-</section>
-<button id="pairResumeLinked" type="button" hidden>Retomar esta partida</button><button id="pairStable" type="button" hidden>Copiar enlace permanente de la sala</button>
-<div id="pairApprove" hidden><button id="pairAccept" type="button">Aceptar solicitud</button><button id="pairReject" type="button">Rechazar</button></div>
-<form id="pairForm"><div id="pairEntry" hidden><label for="pairInput" id="pairInputLabel"></label><textarea id="pairInput" rows="3" maxlength="36000" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><button id="pairSubmit" type="submit">Generar respuesta</button></div></form>
-<button id="pairCleanup" type="button" hidden>Borrar partidas guardadas</button>
-<section id="pairCleanupConfirm" aria-label="Confirmar borrado" hidden>
-<h3>¿Borrar los guardados locales?</h3><p id="pairCleanupSummary"></p>
-<p>Esto no borra tu cuenta, tus preferencias ni las partidas de otro dispositivo.</p>
-<button id="pairCleanupCancel" type="button">Volver sin borrar</button><button id="pairCleanupCommit" type="button">Borrar partidas guardadas</button>
-</section>
-<p id="pairStatus" role="status"></p>
-<button id="pairExit" type="button">Cerrar</button>
 </div>
-</dialog>
-<script src="./vendor/phaser-4.3.0.min.js"></script>
-<script type="module" src="./game.js?v=ph19"></script></body></html>
+<script type="module" src="./hangar.js?v=14-v57"></script>
+</body></html>

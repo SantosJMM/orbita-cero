@@ -1,19 +1,22 @@
-import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=waypoint1';
-import {connectRoom} from './room.js?v=waypoint1';
-import {connectRtcRoom} from './rtc-room.js?v=4';
-import {pairPanel} from './rtc-panel.js?v=9';
+import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=waypoint1-v40';
+import {connectRoom} from './room.js?v=waypoint1-v40';
+import {connectRtcRoom} from './rtc-room.js?v=8-v40';
+import {connectSoloRoom} from './solo-room.js?v=3-v40';
+import {pairPanel} from './rtc-panel.js?v=24-v43';
 import {hostFlight} from './host-flight.js?v=1';
-import {viewOf,portalReady} from './world.js?v=2';
-import {sectorOf,sectorTitle} from './sectors.js?v=1';
-import {parseMatchLink} from './match-links.js?v=3';
+import {viewOf,portalReady} from './world.js?v=4-v40';
+import {sectorOf,sectorTitle} from './sectors.js?v=3-v40';
+import {parseFlight,readPilot,homeURL} from './pilot.js?v=5-v45';
 import {touchAim,TAP_TRAVEL} from './touch-aim.js?v=1';
-import {HOLD_MS,beginFlightPress,updateFlightPress,finishFlightPress} from './flight-gesture.js?v=1';
+import {beginFlightPress,updateFlightPress,finishFlightPress,shouldSteerFlightPress} from './flight-gesture.js?v=2-v41';
 import {bindRadarInput,radarBounds} from './radar-input.js?v=1';
 import {targetClick} from './target-click.js?v=9';
 import {performanceWindow} from './perf.js?v=10';
-import {startArena} from './phaser-arena.js?v=9';
-import {droneDistance} from './drone-distance.js?v=6';
+import {startArena} from './phaser-arena.js?v=19-v66';
+import {droneDistance} from './drone-distance.js?v=7-v61';
 import {createAudio} from './audio.js?v=5';
+import {flightReveal} from './flight-reveal.js?v=2-v43';
+import {LAB_OFFSET,LAB_SECTOR,LAB_CELL,labViewport} from './lab-geometry.js?v=2-v40';
 const elements=new Map();
 const $=id=>{
  if(!elements.has(id))elements.set(id,document.getElementById(id));
@@ -64,7 +67,13 @@ function paintDebug(m,canvas,dpr){
  $('debugResolution').textContent=canvas.width+'×'+canvas.height+' · DPR '+dpr.toFixed(2);
 }
 const url=new URL(location.href);
-const launch=parseMatchLink(url.href);
+const launch=parseFlight(url.href);let ownCallsign='Piloto';
+// Experimental flight shares the cell protocol, not creator authentication or room saves.
+const playableCells=launch.cells;
+const nativeCells=playableCells||(launch.lab&&url.hash==='#celdas-webrtc');
+const labModule=launch.lab&&!nativeCells?await import('./lab-room.js?v=6-v40'):null;
+const cellsModule=nativeCells?await import('./cells/cells-flight-ui.mjs?v=22-v67'):null;
+try{ownCallsign=readPilot(localStorage)?.name??ownCallsign;}catch{}
 if(launch.offer!==null||launch.answer!==null){url.hash='';history.replaceState(null,'',url);}
 const coarsePointer=matchMedia('(pointer: coarse)');
 let touchSeen=false,touchMode=false;
@@ -76,13 +85,14 @@ coarsePointer.addEventListener('change',syncControls);syncControls();
 const localUrl=new URL(url);
 if(launch.id||!url.searchParams.has('sala')){
  localUrl.searchParams.set('sala',crypto.randomUUID().slice(0,12));
- if(!launch.id)history.replaceState(null,'',localUrl);
+ if(launch.local)history.replaceState(null,'',localUrl);
 }
+localUrl.searchParams.set('modo','practica');
 $('join').href=localUrl.href;
-const name='orbita-cero:phaser:v12:'+localUrl.searchParams.get('sala');
-const id=crypto.randomUUID();
+const name='orbita-cero:phaser:v13:'+localUrl.searchParams.get('sala');
+let id=nativeCells?cellsModule.P01:crypto.randomUUID();
 let held=false,nextHeld=0,autoTarget=null,ctrlTap=false,gesture=null,nextSteer=0,selectedLife=null,selectedByLife=null,aimPointer=null,previousAim=null,previousTap=null,skipTouchClickUntil=0;
-let inNetwork=false;
+let inNetwork=false,continuing=false,recovering=null,frozenAt=null;
 let state=fresh(),host=false,room=null,last=Date.now(),lastFrame=0,started=false,tx=0,cam={x:W/2,y:H/2},scale=1,viewW=1,viewH=1,selected=null;
 const motion={},localFlight=hostFlight();
 function post(input){return room?.input({...input,sector:state.sector,visit:state.pilots[id]?.visit??0});}
@@ -92,61 +102,182 @@ function resetVisual(){
  heard.clear();lastHealth=null;lastOwn=null;thrust=0;lastMission=null;
 }
 function receiveState(next,isHost){
- const view=viewOf(next,id);
+ if(recovering){recovering=null;frozenAt=null;hint('Vuelo restablecido.');}
+ const view=viewOf(next,id),own=view.pilots[id];
  if(view.sector!==state.sector){
   cancelInputs();resetAim();resetVisual();
-  const own=view.pilots[id];
-  if(own){cam.x=own.x;cam.y=own.y;}
-  hint('Llegaste a '+sectorTitle(view.sector)+'.');
+  hint(playableCells?'Busca los drones rojos en el radar.':'Llegaste a '+sectorTitle(view.sector)+'.');
+ }
+ // The first real frame already looks at your ship, in its actual sector.
+ if(own&&(!state.pilots[id]||view.sector!==state.sector)){
+  cam.x=own.x;cam.y=own.y;motion[id]={x:own.x,y:own.y,a:own.a};
  }
  if(isHost!==host)localFlight.reset();
  if(isHost)localFlight.push(performance.now(),view.pilots[id],view.sector);
  state=view;host=isHost;monitor?.sync();reconcileTarget();
 }
 function localRoom(){
- inNetwork=false;$('join').hidden=false;
+ inNetwork=false;continuing=false;$('join').hidden=false;
  if('BroadcastChannel' in window&&navigator.locks){
   try{
    room=connectRoom({
     id,roomKey:name,channel:new BroadcastChannel(name),locks:navigator.locks,
     onState:receiveState,
-    onError(){$('status').textContent='Sala no disponible';$('role').textContent='Recarga para volver a conectar';started=false;}
+    onError(){$('status').textContent='Sala no disponible';$('role').textContent='Recarga para volver a conectar';started=false;reveal.resolveEntry({blocked:true});}
    });
    started=true;
    return;
   }catch{}
  }
- $('status').textContent='Sala local no disponible';$('role').textContent='Prueba Jugar en red';started=false;
+ $('status').textContent='Sala local no disponible';$('role').textContent='Prueba Jugar en red';started=false;reveal.resolveEntry({blocked:true});
 }
 function swapRoom(){
+ recovering=null;frozenAt=null;
  cancelInputs();resetAim();room?.close();room=null;state=fresh();host=false;started=false;
  resetVisual();
 }
-const pairing=pairPanel({
- initial:launch,
- onPlay({host:isHost,channel,onEnd,checkpoint,onSave}){
-  swapRoom();inNetwork=true;$('join').hidden=true;
-  const networkRoom=connectRtcRoom({id,host:isHost,channel,onState:receiveState,onEnd,checkpoint,onSave});
+let bridge=null;
+try{if(parent!==window&&parent.orbitaRoomBridge?.room===launch.id)bridge=parent.orbitaRoomBridge;}catch{}
+const reveal=flightReveal({needsEntry:!!bridge,show:entry=>requestAnimationFrame(()=>{
+ document.documentElement.dataset.flightReveal='ready';
+ bridge?.ready?.(entry);
+})});
+if(!bridge&&!launch.local&&!launch.lab&&!playableCells)reveal.resolveEntry({blocked:true});
+const pairing=launch.lab||playableCells?null:pairPanel({
+ initial:launch,callsign:ownCallsign,bridge,onInitial:result=>reveal.resolveEntry(result),
+ onPlay({host:isHost,channel,onEnd,checkpoint,onSave,handoff,isAuthority,preserve}){
+  if(preserve)room?.close();else swapRoom();inNetwork=true;continuing=false;$('join').hidden=true;
+  const networkRoom=connectRtcRoom({id,host:isHost,channel,onState:receiveState,onEnd,checkpoint,onSave,handoff,isAuthority});
   room=networkRoom;started=true;
-  return ()=>networkRoom.save();
+  return {save:()=>networkRoom.save(),transfer:lease=>networkRoom.transfer(lease)};
  },
- onLeave(message){swapRoom();localRoom();hint(message);}
+ onSolo({checkpoint,onSave,isAuthority,preserve}){
+  if(preserve)room?.close();else swapRoom();inNetwork=true;continuing=true;$('join').hidden=true;
+  room=connectSoloRoom({id,checkpoint,onSave,isAuthority,onState:receiveState});
+  started=!!room;
+  const solo=room;
+  return started?()=>solo.save():null;
+ },
+ onTransition(message){
+  if(!recovering){frozenAt=room?.now?.()??Date.now();cancelInputs();resetAim();room?.close();room=null;}
+  recovering=message;
+  started=true;
+ },
+ onLeave(message){swapRoom();if(launch.local)localRoom();else{setText('status','Fuera del vuelo');setText('role','Sin conexión');}hint(message);}
 });
-addEventListener('pagehide',()=>{room?.close();pairing.close();});
+addEventListener('pagehide',()=>{room?.close();pairing?.close();});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
-localRoom();
+if(launch.local)localRoom();
+if(nativeCells){
+ $('network').hidden=true;$('labFlag').hidden=playableCells;$('cellLive').hidden=false;
+ $('labHudCredits').hidden=true;document.documentElement.dataset.cellLab=playableCells?'playable':'native';
+ continuing=true;started=true;
+ if(playableCells){
+  for(const key of ['join'])$(key).hidden=true;
+  document.title='Órbita Cero · Vuelo por Celdas';
+  $('matchStatsLabel').textContent='Combate';
+  $('score').hidden=true;
+  for(const selector of ['.personalStats','.sharedStats'])document.querySelector(selector).hidden=true;
+ }
+ queueMicrotask(()=>{room=cellsModule.connectNativeCells({by:$,onState:receiveState,playable:playableCells,callsign:ownCallsign,
+  onPilot(next){if(next!==id){id=next;resetAim();resetVisual();}}});});
+}else if(launch.lab){
+ $('network').hidden=true;$('labOpen').hidden=false;$('labFlag').hidden=false;
+ const dialog=$('labDialog');
+ const startPreset=preset=>{
+  cancelInputs();resetAim();resetVisual();
+  if(room.reset(preset)){
+   if(preset==='crossing')room.network('delay',Number($('flightDelay').value));
+   $('labPreset').value=preset;
+   if(dialog.open)dialog.close();
+   paintFlightDemo(room.snapshot().demo);
+  }
+ };
+ $('labOpen').onclick=()=>{cancelInputs();dialog.showModal();};
+ $('labBack').onclick=()=>dialog.close();
+ $('labReset').onclick=()=>startPreset($('labPreset').value);
+ $('flightDemoPause').onclick=()=>{room.togglePause();paintFlightDemo(room.snapshot().demo);};
+ $('flightDemoReplay').onclick=()=>startPreset(room.snapshot().preset);
+ $('flightDemoExit').onclick=()=>startPreset('combat');
+ $('flightDelay').onchange=()=>{room.network('delay',Number($('flightDelay').value));paintFlightDemo(room.snapshot().demo);};
+ $('flightLink').onclick=()=>{room.network('link');paintFlightDemo(room.snapshot().demo);};
+ $('flightRetry').onclick=()=>{room.network('retry');paintFlightDemo(room.snapshot().demo);};
+ $('labAdd').onclick=()=>room.addCredits();
+ continuing=true;started=true;
+ room=labModule.connectLab({id,onState:receiveState,onCredits:n=>{
+  $('labCredits').textContent=n+' créditos de prueba';
+  $('labHudCredits').textContent='· '+n+' créditos de prueba';
+ }});
+ const scenario={'#simulaciones':'world','#mundo-vivo':'world','#cruce-bajo-fuego':'crossing'}[url.hash];
+ if(scenario)queueMicrotask(()=>startPreset(scenario));
+}
+function paintFlightDemo(demo){
+ $('flightDemo').hidden=!demo;
+ $('labAdd').disabled=Boolean(demo);
+ if(!demo)return;
+ const crossing=demo.preset==='crossing';
+ $('crossingRoster').hidden=!crossing;
+ $('flightNetwork').hidden=!crossing;
+ if(crossing){
+  setText('crossingA','P02 · Simulador A'+(demo.cell==='A'?' · al mando':''));
+  setText('crossingB','P03 · Simulador B'+(demo.cell==='B'?' · al mando':''));
+  const net=demo.net;
+  setText('flightLink',net.link?'Cortar enlace':'Reconectar enlace');
+  $('flightLink').setAttribute('aria-pressed',String(!net.link));
+  $('flightRetry').disabled=!net.attempts;
+  const pending=net.pending+' en cola';
+  const dedup=net.duplicates?' · Reenvíos descartados: '+net.duplicates:'';
+  setText('flightNetStatus',(net.link?'Enlace activo':'Enlace cortado')+' · '+pending+(net.early?' · Impacto a la espera del mando':'')+dedup);
+  const list=$('flightNetLog'),key=JSON.stringify(net.events);
+  if(list.dataset.events!==key){
+   list.dataset.events=key;
+   const names={prepare:'Preparar',ready:'Listo',commit:'Transferir estado',confirmed:'Confirmar relevo',impact:'Impacto I-01'};
+   list.replaceChildren(...net.events.map(m=>{
+    const li=document.createElement('li');
+    li.textContent=(m.kind==='sent'?'Envío ':'Recibo ')+m.from+' → '+m.to+' · '+names[m.type];
+    return li;
+   }));
+  }
+ }
+ setText('flightDemoTitle',crossing?'Cruce bajo fuego':'Mundo vivo · vuelo automático');
+ const status=crossing
+  ?(demo.cell?'Celda '+demo.cell:'Mando en tránsito')+' · '+(demo.handoffs?'P02 → P03 · '+demo.hits+' impacto'+(demo.hits===1?'':'s'):demo.phase==='approach'?'P01 se acerca al borde; P04 se prepara':'Esperando confirmación del relevo')
+  :({approach:'Azul se acerca al dron',combat:'Azul combate al dron',collect:'Azul va por el núcleo',dock:'Azul lleva el núcleo a la estación',escort:'Ámbar lleva el núcleo a la estación',wait:'Esperando al siguiente dron',respawn:'Azul vuelve a desplegarse'}[demo.phase])+' · '+demo.deliveries+' entregas de prueba';
+ setText('flightDemoStatus',status);
+ setText('flightDemoPause',demo.paused?'Reanudar':'Pausar');
+ $('flightDemoPause').setAttribute('aria-pressed',String(demo.paused));
+}
+let leavingForHangar=false;
+for(const name of ['backToHangar','pairHome']){
+ const el=$(name);el.href=launch.lab?'./creator.html':homeURL(location.href).href;
+ el.addEventListener('click',async e=>{
+  if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  e.preventDefault();
+  if(leavingForHangar)return;
+  leavingForHangar=true;el.setAttribute('aria-busy','true');bridge?.depart?.();
+  try{await pairing?.leave();}finally{if(bridge)bridge.back();else location.assign(el.href);}
+ });
+}
 function resetAim(){
  selected=null;selectedLife=null;selectedByLife=null;autoTarget=null;held=false;
 }
 function reconcileTarget(){
  if(selected&&!currentTarget()){
   const isDrone=selected===DRONE;
+  const isEnemy=Object.hasOwn(state.enemies??{},selected);
   resetAim();
-  if(state.pilots[id]?.hp)hint(isDrone?'Dron destruido. Blanco liberado.':'Blanco liberado.');
+  if(state.pilots[id]?.hp)hint(isDrone||isEnemy?'Blanco liberado. Fija otro dron.':'Blanco liberado.');
  }
 }
+const enemyNames={scout:'Explorador',guard:'Guardia',interceptor:'Interceptor'};
+const enemyBriefs={
+ scout:'Reconocimiento · Cartografiaba rutas para convoyes. Escanea y llama refuerzos.',
+ guard:'Defensa · Protegía depósitos. Patrulla cerca de su puesto.',
+ interceptor:'Respuesta rápida · Acude a las coordenadas que transmite el Explorador.'
+};
+function findTarget(key){return state.enemies?.[key]??targetOf(state,key);}
 function currentTarget(){
- const p=state.pilots[id],q=targetOf(state,selected);
+ const p=state.pilots[id],q=findTarget(selected);
  return p?.hp&&p.life===selectedByLife&&q?.hp&&q.life===selectedLife?selected:null;
 }
 function clearAim(){
@@ -157,10 +288,11 @@ function clearAim(){
 }
 function shoot(){
  const p=state.pilots[id];if(!started||!p?.hp)return;
- const target=currentTarget(),q=targetOf(state,target);
+ const target=currentTarget(),q=findTarget(target);
  if(!q?.hp){ hint('Fija al dron o a la otra nave antes de disparar.');return; }
  if(docked(p,state.sector)||(q!==state.drone&&docked(q,state.sector))){hint('No se puede disparar dentro del área segura.');return;}
- if(Math.hypot(p.x-q.x,p.y-q.y)>RANGE){hint('Fuera de alcance. Acércate a la nave rival.');return;}
+ if(Math.hypot(p.x-q.x,p.y-q.y)>RANGE){hint('Fuera de alcance. Acércate al blanco.');return;}
+ if(playableCells&&(p.x<LAB_CELL.w)!==(q.x<LAB_CELL.w)){hint('Cruza a la celda del dron para atacarlo.');return;}
  if(obstruction(p,q,state.sector))hint('Un asteroide corta el tiro. Busca otro ángulo.');
  post({kind:'fire',target,life:q.life});
 }
@@ -170,19 +302,26 @@ const touchHint='Toca el mapa para trazar una ruta. Mantén pulsado y arrastra p
 if(touchMode)$('hint').textContent=touchHint;
 $('fire').onclick=shoot;
 function lock(i){
- const q=targetOf(state,i),own=state.pilots[id];if(!q?.hp||!own?.hp)return;
+ const q=findTarget(i),own=state.pilots[id];if(!q?.hp||!own?.hp)return;
  if(autoTarget!==i)autoTarget=null;
  if(currentTarget()!==i)sfx.play('fijado',.46);
  selected=i;selectedLife=q.life;selectedByLife=own.life;
  post({kind:'target',target:i,life:q.life});
  hint(touchMode?'Blanco fijado. Tócalo para soltarlo o pulsa Láser.':'Blanco fijado. Clic para soltar; doble clic o Ctrl para atacar.');
 }
-$('lockdrone').onclick=e=>{if(started&&state.pilots[id]?.hp&&state.drone.hp)lock(DRONE);if(e.detail>0)$('lockdrone').blur();};
+const localDrone=()=>{
+ const p=state.pilots[id];if(!p)return null;
+ const cell=p.x<LAB_CELL.w?'A':'B';
+ return Object.entries(state.enemies??{}).filter(([,d])=>d.hp&&d.cell===cell)
+  .sort(([,a],[,b])=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]?.[0]??null;
+};
+$('lockdrone').onclick=e=>{if(started&&state.pilots[id]?.hp)lock(playableCells?localDrone():DRONE);if(e.detail>0)$('lockdrone').blur();};
 $('dock').onclick=()=>{if(started&&state.pilots[id]?.hp){post({kind:'dock'});hint('Trazando una ruta a la estación. Mantén pulsado el mapa para retomar el mando.');}};
 
 function gate(){
  const p=state.pilots[id];if(!started||!p?.hp)return;
  const {gate}=sectorOf(state.sector);
+ if(!gate)return;
  if(Math.hypot(p.x-gate.x,p.y-gate.y)>gate.r){post({kind:'gate'});hint('Trazando una ruta al portal.');return;}
  if(!portalReady(state,p,id)){hint('Entrega el núcleo en la estación antes de cruzar.');return;}
  endGesture(null,true);resetAim();post({kind:'jump'});
@@ -222,14 +361,14 @@ function toggleLaser(){
  startLaser();
 }
 addEventListener('keydown',e=>{
- if($('pairDialog').open)return;
+ if((nativeCells&&!playableCells)||$('cellDialog').open||$('pairDialog').open||$('labDialog').open)return;
  if(e.key==='Control'){if(!e.repeat)ctrlTap=true;}else ctrlTap=false;
  if(e.code==='Space'&&!e.target.closest?.('button,a,input,textarea')){
   e.preventDefault();if(!held){held=true;shoot();nextHeld=Date.now()+550;}
  }
 });
 addEventListener('keyup',e=>{
- if($('pairDialog').open)return;
+ if((nativeCells&&!playableCells)||$('cellDialog').open||$('pairDialog').open||$('labDialog').open)return;
  if(e.code==='Space')held=false;
  if(e.key==='Control'&&ctrlTap){ctrlTap=false;toggleLaser();}
 });
@@ -251,10 +390,11 @@ function setWaypoint({x,y}){
   hint('Destino marcado. Mantén pulsado el mapa para pilotar manualmente.');
 }
 const cancelRadar=bindRadarInput(radarSlot,{
- canUse:()=>started&&!!state.pilots[id]?.hp&&!$('pairDialog').open,
+ canUse:()=>(!nativeCells||playableCells)&&started&&!$('cellDialog').open&&!!state.pilots[id]?.hp&&!$('pairDialog').open,
  onTouch:noteTouch,
  onWaypoint:({x,y})=>{
-  endGesture(null,true);setWaypoint({x:x*W,y:y*H});
+  const {w,h}=sectorOf(state.sector);
+  endGesture(null,true);setWaypoint({x:x*w,y:y*h});
  }
 });
 function cancelInputs(){cancelRadar();laserFinger=null;held=false;ctrlTap=false;autoTarget=null;aimPointer=null;previousAim=null;previousTap=null;endGesture(null,true);}
@@ -266,15 +406,15 @@ surface.addEventListener('pointerdown',e=>{
  const isTouch=e.pointerType==='touch';
  if(isTouch)noteTouch();
  if(!isTouch&&e.button===0)skipTouchClickUntil=0;
- if(!started||!state.pilots[id]?.hp||(!isTouch&&e.button!==0)||e.isPrimary===false||gesture)return;
+ if((nativeCells&&!playableCells)||$('cellDialog').open||!started||!state.pilots[id]?.hp||(!isTouch&&e.button!==0)||e.isPrimary===false||gesture)return;
  aimPointer=null;
  const px=e.clientX,py=e.clientY;
  const {x,y}=worldPoint(px,py);
  const portal=sectorOf(state.sector).gate;
- if(Math.hypot(x-portal.x,y-portal.y)<=portal.r){gate();return;}
+ if(portal&&Math.hypot(x-portal.x,y-portal.y)<=portal.r){gate();return;}
  const radius=(isTouch?49:36)/Math.min(1,scale);
  let hit=null,best=radius;
- for(const [i,p] of [...Object.entries(state.pilots),[DRONE,state.drone]]){
+ for(const [i,p] of playableCells?Object.entries(state.enemies??{}):[...Object.entries(state.pilots),[DRONE,state.drone]]){
   const d=Math.hypot(motion[i]?.x-x,motion[i]?.y-y);
   if(i!==id&&p.hp&&d<best){hit=[i,p];best=d;}
  }
@@ -306,7 +446,7 @@ surface.addEventListener('pointerup',e=>{
  skipTouchClickUntil=performance.now()+650;
  const pick=aimPointer;aimPointer=null;
  if(!pick||pick.pointerId!==e.pointerId)return;
- const q=targetOf(state,pick.id);
+ const q=findTarget(pick.id);
  if(!q?.hp||q.life!==pick.life){previousTap=null;return;}
  const result=touchAim(previousTap,pick,{x:e.clientX,y:e.clientY,at:performance.now()},currentTarget()===pick.id);
  previousTap=result.previous;applyAim(result.kind,pick.id);
@@ -323,7 +463,7 @@ surface.addEventListener('click',e=>{
  if(!pick||e.button!==0||Math.hypot(e.clientX-pick.x,e.clientY-pick.y)>10){
   previousAim=null;return;
  }
- const q=targetOf(state,pick.id);
+ const q=findTarget(pick.id);
  if(!q?.hp||q.life!==pick.life){previousAim=null;return;}
  const key=pick.id+':'+pick.life;
  const result=targetClick(previousAim,{key,count:e.detail||1},currentTarget()===pick.id);
@@ -332,7 +472,7 @@ surface.addEventListener('click',e=>{
 });
 surface.addEventListener('lostpointercapture',e=>endGesture(e,true));
 function steer(ts){
- if(!gesture||ts-gesture.start<HOLD_MS||ts<nextSteer)return;
+ if(!gesture||!shouldSteerFlightPress(gesture,ts)||ts<nextSteer)return;
  const own=state.pilots[id],at=motion[id];if(!own?.hp||own.life!==gesture.life||!at||$('pairDialog').open){endGesture(null,true);return;}
  gesture.steering=true;nextSteer=ts+55;
  const {x,y}=worldPoint(gesture.px,gesture.py);
@@ -374,7 +514,10 @@ function scoreAudio(own,now,dt){
   const self=shot.slot===own.slot;
   const vol=self?.46:Math.max(.04,.39*(1-dist/710));
   const pan=self?0:clamp((shot.x-own.x)/450,-.84,.84);
-  sfx.play(shot.slot==='drone'?'ion':'laser',vol,pan,shot.slot==='b'?.91:1);
+  const enemy=playableCells&&shot.slot==='drone';
+  // Raise only nearby hostile beams; the master slider and limiter still apply.
+  const level=enemy?Math.min(.70,vol*(shot.kind==='scout'?1.53:1.82)):vol;
+  sfx.play(shot.slot==='drone'?'ion':'laser',level,pan,enemy?(shot.kind==='scout'?1.16:.80):shot.slot==='b'?.91:1);
   if(shot.blocked)sfx.play('roca',vol*.85,clamp((shot.x2-own.x)/460,-.8,.8));
  }
  const event=state.lastEvent;
@@ -387,48 +530,60 @@ function scoreAudio(own,now,dt){
 }
 function makeView(canvas,width,height){
  const perf=monitor,startedAt=perf?performance.now():0;
- const ts=performance.now(),localTime=Date.now(),now=room?.now?.()??localTime,dt=Math.min(.06,(ts-lastFrame)/1000);lastFrame=ts;
+ const ts=performance.now(),localTime=Date.now(),now=frozenAt??room?.now?.()??localTime,dt=Math.min(.06,(ts-lastFrame)/1000);lastFrame=ts;
  reconcileTarget();
  if((held||autoTarget)&&localTime>=nextHeld){shoot();nextHeld=localTime+550;}
  viewW=width;viewH=height;
  const dpr=width?canvas.width/width:1;
- const own=state.pilots[id],count=state.pilotCount??0,measurement=droneDistance(own,state.drone);
+ const own=state.pilots[id],count=state.pilotCount??0,measurement=droneDistance(own,playableCells?findTarget(currentTarget()):state.drone);
+ const demo=launch.lab||playableCells?room?.snapshot().demo:null;
  scoreAudio(own,now,dt);
  const mix=1-Math.exp(-dt*12);
- for(const [i,p] of [...Object.entries(state.pilots),[DRONE,state.drone]]){
+ for(const [i,p] of [...Object.entries(state.pilots),...Object.entries(state.enemies??{}),[DRONE,state.drone]]){
   const v=motion[i]??={x:p.x,y:p.y};
   if(i===id&&host&&localFlight.sample(ts,v))continue;
   v.a=p.a;
   if(Math.hypot(p.x-v.x,p.y-v.y)>510){v.x=p.x;v.y=p.y;}
   else{v.x+=(p.x-v.x)*mix;v.y+=(p.y-v.y)*mix;}
  }
- if(own){
+ if(demo?.border!=null&&!playableCells){
+  // Tactical camera keeps every participant framed instead of following P01.
+  cam.x=demo.border-25;cam.y=200+LAB_OFFSET.y;
+ }else if(own){
   const at=motion[id];
   // Use the same pose for the host's ship and camera. Smoothing the camera
   // a second time makes the ship drift relative to the pointer and the view.
   if(host){cam.x=at.x;cam.y=at.y;}
   else{cam.x+=(at.x-cam.x)*mix;cam.y+=(at.y-cam.y)*mix;}
  }
- scale=clamp(viewW/1150,.53,1.22);
+ const sector=sectorOf(state.sector);
+ const inCellLab=sector.id===LAB_SECTOR;
+ const visibleView=labViewport(width,height,inCellLab&&!playableCells?$('flightAspect').value:touchMode?'tablet':'wide');
+ scale=visibleView.zoom;
+ cam.x=clamp(cam.x,visibleView.w/2,sector.w-visibleView.w/2);
+ cam.y=clamp(cam.y,visibleView.h/2,sector.h-visibleView.h/2);
  steer(ts);
  for(const key of Object.keys(motion)){
-  if(key!==DRONE&&!Object.hasOwn(state.pilots,key))delete motion[key];
+  if(key!==DRONE&&!Object.hasOwn(state.pilots,key)&&!Object.hasOwn(state.enemies??{},key))delete motion[key];
  }
  if(localTime-last>120){last=localTime;sfx.readLevel();if(started){
-  const stat=count+' / 2 pilotos';if($('status').textContent!==stat)$('status').textContent=stat;
-  const role=inNetwork?(host?(count===2?'Anfitrión · invitado conectado':'Anfitrión · esperando invitado'):(own?'Invitado · conectado':'Esperando al anfitrión')):host?'Simulación en esta pestaña':(own?'Sincronizado':count===2?'Solo observación':'Conectando a la partida');
+  const stat=playableCells?'Celdas · Beta':launch.lab?'En laboratorio':count+' / 2 pilotos';if($('status').textContent!==stat)$('status').textContent=stat;
+  const role=recovering??(playableCells?'Vuelo en red · 2 plazas':launch.lab?'Simulación aislada':continuing?'Al mando · sala abierta':inNetwork?(host?(count===2?'Anfitrión · invitado conectado':'Anfitrión · esperando invitado'):(own?'Invitado · conectado':'Esperando al anfitrión')):host?'Simulación en esta pestaña':(own?'Sincronizado':count===2?'Solo observación':'Conectando a la partida'));
   if($('role').textContent!==role)$('role').textContent=role;
-  setText('self',own?'Piloto '+(own.slot==='a'?'Azul':'Ámbar')+' · '+Math.ceil(own.hp)+'%':'Sin nave asignada');
-  const sector=sectorOf(state.sector);
-  const banner=sectorTitle(sector.id)+' · '+sector.name;
+  if(launch.lab&&!nativeCells)paintFlightDemo(demo);
+  $('labDimensions').hidden=!inCellLab;
+  setText('mapScale','Mapa '+sector.w+' × '+sector.h);
+  if(inCellLab)setText('labDimensions','Mapa '+sector.w+' × '+sector.h+' · Celda '+LAB_CELL.w+' × '+LAB_CELL.h+' · Vista visible '+Math.round(visibleView.w)+' × '+Math.round(visibleView.h));
+  setText('self',own?(demo&&!playableCells?'Azul · piloto automático':ownCallsign)+' · '+Math.ceil(own.hp)+'%':'Sin nave asignada');
+  const banner=playableCells?'Sector 03 · Vuelo por Celdas':sectorTitle(sector.id)+' · '+sector.name;
   setText('sectorLabel',banner);
   const surfaceSector=String(state.sector);
   if(surface.dataset.sector!==surfaceSector)surface.dataset.sector=surfaceSector;
   const partner=state.partnerSector;
-  $('partnerSector').hidden=partner==null;
-  if(partner!=null)setText('partnerSector','Compañero · '+sectorTitle(partner));
+  $('partnerSector').hidden=nativeCells||partner==null;
+  if(partner!=null)setText('partnerSector',inCellLab?'Compañero · mismo mapa':'Compañero · '+sectorTitle(partner));
   const nextGate=portalReady(state,own,id)?'Cruzar al '+sectorTitle(sector.gate.to).toLowerCase():'Ir al portal';
-  const portal=$('portal');
+  const portal=$('portal');portal.hidden=!sector.gate;
   if(portal.getAttribute('aria-label')!==nextGate)portal.setAttribute('aria-label',nextGate);
   const gateReady=String(nextGate!=='Ir al portal');
   if(portal.dataset.ready!==gateReady)portal.dataset.ready=gateReady;
@@ -452,36 +607,61 @@ function makeView(canvas,width,height){
   const active=String(Boolean(autoTarget));
   if(laser.getAttribute('aria-pressed')!==active)laser.setAttribute('aria-pressed',active);
   laser.disabled=!own?.hp||(!targetId&&!autoTarget);
-  setText('targetStatus',targetId?'Blanco: '+(targetId===DRONE?'Dron hostil':'Piloto '+(state.pilots[targetId].slot==='a'?'Azul':'Ámbar')):'Sin blanco');
-  $('rangeLegend').hidden=!state.drone.hp;
+  setText('targetStatus',targetId?'Blanco: '+(playableCells?(enemyNames[findTarget(targetId).kind]??'Dron')+' · '+findTarget(targetId).hp+'/'+findTarget(targetId).maxHP:targetId===DRONE?'Dron hostil':'Piloto '+(state.pilots[targetId].slot==='a'?'Azul':'Ámbar')):'Sin blanco');
+  const observedDrone=playableCells?findTarget(targetId):state.drone;
+  const brief=playableCells&&observedDrone?.hp?enemyBriefs[observedDrone.kind]:null;
+  $('enemyBrief').hidden=!brief;
+  if(brief)setText('enemyBrief',brief);
+  $('rangeLegend').hidden=!observedDrone?.hp;
+  if(playableCells&&observedDrone){
+   const territory=observedDrone.kind==='guard';
+   $('detectRadius').parentElement.hidden=!territory;
+   setText('detectText','Zona');
+   setText('detectRadius',String(observedDrone.detect));setText('fireRadius',String(observedDrone.range));
+  }
   $('distanceReadout').hidden=!measurement;
   if(measurement){
    if($('distanceReadout').dataset.zone!==measurement.zone)$('distanceReadout').dataset.zone=measurement.zone;
    if($('droneDistance').textContent!==measurement.text)$('droneDistance').textContent=measurement.text;
-   const zoneLabel={outside:'Fuera de detección',detect:'Zona de detección',fire:'Zona de disparo'}[measurement.zone];
+   const zoneLabel=playableCells?(measurement.zone==='fire'?'Al alcance de su disparo':'Fuera del alcance de su disparo'):{outside:'Fuera de detección',detect:'Zona de detección',fire:'Zona de disparo'}[measurement.zone];
    if($('distanceZone').textContent!==zoneLabel)$('distanceZone').textContent=zoneLabel;
-   const alert=state.drone.alert?.id===id&&state.drone.alert?.until>now;
-   const awareness=alert?'En alerta por tu disparo':state.drone.tracking===id?'Te está siguiendo':state.drone.tracking?'Sigue al otro piloto':'Sin contacto';
+   const alert=playableCells?observedDrone.alert===id&&observedDrone.alertUntil>now:observedDrone.alert?.id===id&&observedDrone.alert?.until>now;
+   const disposition=observedDrone.kind==='scout'?'No dispara salvo que lo provoques':observedDrone.kind==='interceptor'?'Responde a la baliza':'Vigila su territorio';
+   const awareness=observedDrone.mode==='scan'?'Escaneando: interrumpe la señal':observedDrone.mode==='investigate'?'Investiga la última posición conocida':observedDrone.mode==='withdraw'?'Vuelve a su base':observedDrone.mode==='retreat'?'Casco crítico: se está retirando':observedDrone.mode==='return'?'Regresa a su zona':observedDrone.aim?.id===id?'Está apuntando: esquiva':alert?'En alerta por tu disparo':observedDrone.tracking===id?'Te está siguiendo':observedDrone.tracking?'Sigue al otro piloto':playableCells?disposition:'Sin contacto';
    if($('droneAwareness').dataset.alert!==String(alert))$('droneAwareness').dataset.alert=String(alert);
    if($('droneAwareness').textContent!==awareness)$('droneAwareness').textContent=awareness;
   }
-  setText('droneState',state.drone.hp?'Dron · '+state.drone.hp+'/160':'Dron destruido');
-  setText('droneScore','Bajas del dron: '+state.droneKills);
-  setText('deliveries','Núcleos entregados: '+state.deliveries);
-  const mission=missionText(now);if($('mission').textContent!==mission)$('mission').textContent=mission;
-  $('dock').disabled=!own?.hp;$('lockdrone').disabled=!own?.hp||!state.drone.hp;
+  const hostiles=Object.values(state.enemies??{}),enemyCount=hostiles.filter(d=>d.hp>0).length;
+  if(playableCells){
+   const cell=own?.x<LAB_CELL.w?'A':'B';
+   const down=own?.hp?hostiles.filter(d=>!d.hp&&d.kind!=='interceptor'&&d.cell===cell):[];
+   $('enemyReinforcements').hidden=!down.length;
+   if(down.length){
+    const left=Math.ceil((Math.min(...down.map(d=>d.back))-now)/1000);
+    setText('enemyReinforcements',left>0?'Refuerzos en tu celda: ~'+left+' s':'Refuerzos: buscando un punto seguro');
+   }
+  }
+  setText('droneState',playableCells?(enemyCount===1?'1 dron activo':enemyCount+' drones activos'):demo?.border!=null?'Sin NPC en este escenario':state.drone.hp?'Dron · '+state.drone.hp+'/160':'Dron destruido');
+  setText('myDroneKills',String(state.selfStats?.droneKills??0));
+  setText('myAssists',String(state.selfStats?.assists??0));
+  setText('myDeliveries',String(state.selfStats?.deliveries??0));
+  setText('droneScore',String(state.droneKills));
+  setText('deliveries',String(state.deliveries));
+  const mission=playableCells?'Fija y derriba los drones de tu celda':demo?.border!=null?'Cruce de celda en laboratorio':missionText(now);if($('mission').textContent!==mission)$('mission').textContent=mission;
+  $('dock').disabled=!own?.hp;$('lockdrone').disabled=!own?.hp||!(playableCells?findTarget(localDrone())?.hp:state.drone.hp);
   $('respawn').disabled=!own||own.hp>0||own.back>now;
-  $('fire').disabled=!own?.hp;
+  $('fire').disabled=!own?.hp||(playableCells&&!targetId);
   if(localTime>tx){
    const down=Boolean(own&&!own.hp);
-   setText('hint',down?'Nave destruida. Pulsa Reaparecer.':(touchMode?touchHint:dflt));
+   setText('hint',down?'Nave destruida. Pulsa Reaparecer.':(playableCells?'Toca un dron para fijarlo y pulsa Láser. Doble clic para ataque continuo.':touchMode?touchHint:dflt));
    $('hint').parentElement.classList.toggle('hint-active',down);
   }
  }}
  return {state,sector:sectorOf(state.sector),id,own,motion,camera:cam,zoom:scale,width,height,radar:radarRect,
-  target:currentTarget(),now,canvas,dpr,perf,startedAt,ts,measurement};
+  target:currentTarget(),playableCells,now,canvas,dpr,perf,startedAt,ts,measurement,demo,inCellLab,visibleView};
 }
 function finishFrame(v){
+ reveal.frame(Boolean(v.own));
  if(!v.perf)return;
  const end=performance.now();
  v.perf.frame(v.ts,end-v.startedAt);
@@ -492,12 +672,14 @@ function phaseError(){
  $('status').textContent='Motor no disponible';
  $('role').textContent='Recarga para volver a intentar';
  started=false;room?.close();
+ document.documentElement.dataset.flightReveal='failed';
+ bridge?.back?.('No se pudo iniciar el motor de vuelo. Intenta entrar de nuevo.');
 }
 try{
  if(!window.Phaser)phaseError();
  else startArena(window.Phaser,surface,makeView,(mode,version)=>{
   $('edition').textContent='Phaser '+version+' · '+mode;setText('debugRenderer',mode);
- },finishFrame);
+ },finishFrame,{withLab:launch.lab||playableCells});
 }catch(error){
  console.error('No se pudo iniciar la arena Phaser',error);phaseError();
 }

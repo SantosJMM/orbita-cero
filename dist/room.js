@@ -1,7 +1,9 @@
-import {DRONE} from './sim.js?v=waypoint1';
-import {newWorld,joinWorld,leaveWorld,actWorld,tickWorld,pilotFor,worldSnapshot} from './world.js?v=2';
+import {DRONE} from './sim.js?v=waypoint1-v40';
+import {newWorld,joinWorld,leaveWorld,actWorld,tickWorld,pilotFor,worldSnapshot} from './world.js?v=4-v40';
 
-const VERSION=12;
+import {MAP_REVISION} from './lab-geometry.js?v=2-v40';
+
+const VERSION=13;
 const FRAME_MS=50;
 const HEARTBEAT_MS=1000;
 const RETIRE_MS=20000;
@@ -21,7 +23,7 @@ export function validInput(input){
  }
 }
 function validSnapshot(m){
- return counter(m.term)&&counter(m.revision)&&worldSnapshot(m.state);
+ return counter(m.term)&&counter(m.revision)&&m.state?.mapRevision===MAP_REVISION&&worldSnapshot(m.state);
 }
 
 // Only the holder of the room's exclusive Web Lock advances the simulation.

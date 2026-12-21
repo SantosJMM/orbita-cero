@@ -60,3 +60,89 @@ test('validates request origin and signed-in identity; rejection grants no trust
  assert.equal((await call('request',{...guest,attempt:b})).code,200);
  assert.equal((await call('heartbeat',host)).result.request.status,'pending');
 });
+test('confirmed guest can take the same lobby lease; old host cannot revive its copy',async()=>{
+ const {call,db,time}=environment();
+ const nextHost={key:guest.key,lease:b};
+ await call('open',host);
+ await call('request',guest);
+ await call('decide',{...host,attempt:a,accept:true});
+ assert.equal((await call('transfer',{...host,nextLease:b})).code,409);
+ await call('offer',{...host,attempt:a,code:offer});await call('answer',{...guest,code:answer});
+ await call('complete',{...host,attempt:a});
+ assert.equal((await call('transfer-status',nextHost)).result.accepted,false);
+ assert.equal((await call('transfer',{...host,nextLease:b},'other-user')).code,409);
+ assert.equal((await call('transfer',{...host,nextLease:b})).result.accepted,true);
+ assert.equal((await call('transfer',{...host,nextLease:b})).result.accepted,true);
+ assert.equal(db.prepare('SELECT count(*) AS n FROM lobby_requests').get().n,0);
+ assert.equal((await call('transfer-status',nextHost)).result.accepted,true);
+ assert.equal((await call('transfer-status',{...nextHost,key:host.key})).result.accepted,false);
+ assert.equal((await call('heartbeat',host)).code,409);
+ assert.equal((await call('close',host)).code,409);
+ assert.equal((await call('heartbeat',nextHost)).code,200);
+ time(25000);
+ assert.equal((await call('open',host)).code,409);
+ assert.equal((await call('transfer-status',nextHost)).result.accepted,true);
+ assert.equal((await call('open',nextHost)).code,200);
+ const returning={key:host.key,attempt:a};
+ assert.equal((await call('request',returning)).code,200);
+ assert.equal((await call('heartbeat',nextHost)).result.request.status,'approved');
+});
+
+test('either enrolled node can be first after departure, but never while a different lease is live',async()=>{
+ const {call,time,db}=environment(),next={key:guest.key,lease:b};
+ await call('open',host);await call('request',guest);
+ await call('decide',{...host,attempt:a,accept:true});
+ await call('offer',{...host,attempt:a,code:offer});await call('answer',{...guest,code:answer});
+ assert.equal((await call('claim',next)).code,409);
+ await call('complete',{...host,attempt:a});
+ assert.equal((await call('claim',next)).code,409);
+ assert.equal((await call('request',{key:'d'.repeat(64),attempt:b})).code,409);
+ time(24001);
+ assert.equal((await call('claim',next,'other-account')).code,409);
+ const [started,other]=await Promise.all([
+  call('claim',next),call('claim',{...next,lease:a})
+ ]);
+ assert.deepEqual([started.code,other.code].sort(),[200,409]);
+ const winner=started.code===200?next:{...next,lease:a};
+ assert.equal((await call('claim',winner)).code,200);
+ assert.equal(db.prepare('SELECT count(*) AS n FROM lobby_requests').get().n,0);
+ assert.equal((await call('heartbeat',host)).code,409);
+ assert.equal((await call('request',{key:host.key,attempt:a})).code,200);
+ assert.equal((await call('heartbeat',winner)).result.request.status,'approved');
+ await call('close',winner);
+ assert.equal((await call('claim',{...host,lease:crypto.randomUUID()})).code,200);
+});
+
+test('one managed entry returns a role without conflicts or lease changes for a returning guest',async()=>{
+ const {call,db,time}=environment();
+ assert.deepEqual(await call('enter',{...host,hasCopy:true}),{code:200,result:{mode:'wait'}});
+ await call('open',host);
+ await call('request',guest);await call('decide',{...host,attempt:a,accept:true});
+ await call('offer',{...host,attempt:a,code:offer});await call('answer',{...guest,code:answer});
+ await call('complete',{...host,attempt:a});
+ const contender={key:guest.key,lease:b,hasCopy:true};
+ const r=await call('enter',contender);
+ assert.deepEqual(r,{code:200,result:{mode:'join'}});
+ assert.equal(db.prepare('SELECT lease FROM lobby_rooms').get().lease,lease);
+ assert.equal((await call('enter',{...host,lease:a,hasCopy:true})).result.mode,'busy');
+ assert.equal((await call('enter',{...contender,key:'d'.repeat(64)})).code,403);
+ db.prepare('INSERT INTO creator_room_controls(room_id,account,paused,changed) VALUES(?,?,1,1)').run(room,'owner');
+ assert.equal((await call('enter',contender)).result.mode,'paused');
+ db.prepare('UPDATE creator_room_controls SET paused=0 WHERE room_id=?').run(room);
+ time(24001);
+ assert.equal((await call('enter',{...contender,hasCopy:false})).result.mode,'wait');
+ const results=await Promise.all([
+  call('enter',{...host,lease:a,hasCopy:true}),call('enter',contender)
+ ]);
+ assert.ok(results.every(x=>x.code===200));
+ assert.deepEqual(results.map(x=>x.result.mode).sort(),['host','join']);
+ assert.ok([a,b].includes(db.prepare('SELECT lease FROM lobby_rooms').get().lease));
+});
+
+test('enter leaves a deleted room retired and a role cannot be claimed from another account',async()=>{
+ const {call,db}=environment();
+ await call('open',host);
+ assert.equal((await call('enter',{...host,hasCopy:true},'other')).result.mode,'wait');
+ db.prepare('UPDATE lobby_rooms SET deleted_ms=1,until_ms=0 WHERE id=?').run(room);
+ assert.equal((await call('enter',{...host,hasCopy:true})).code,410);
+});

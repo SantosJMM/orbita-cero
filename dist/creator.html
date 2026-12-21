@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Órbita Cero · Panel del creador</title>
+<link rel="stylesheet" href="./hangar.css?v=7"><link rel="stylesheet" href="./creator.css?v=2">
+<link rel="stylesheet" href="./hangar-navigation.css?v=2-v48">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg"></head><body>
+<header class="mast">
+ <a href="./" class="mark"><span class="sigil" aria-hidden="true">◎</span> ÓRBITA CERO</a>
+ <a href="./" class="quiet">Volver al hangar</a>
+</header>
+<main id="creatorMain">
+ <section class="creator-title">
+  <div class="eyebrow">Control de misión / Acceso restringido</div>
+  <h1>Panel del creador</h1>
+  <p>Administra el acceso a los servidores y prueba cambios en un laboratorio separado.</p>
+ </section>
+ <p id="creatorStatus" role="status">Comprobando acceso…</p>
+ <section class="panel profile-panel" id="creatorEnrollment" hidden aria-labelledby="creatorLoginTitle">
+  <h2 id="creatorLoginTitle">Verificación del creador</h2>
+  <p>No uses tu contraseña de ChatGPT. Este acceso requiere la clave propia de Órbita Cero.</p>
+  <form id="creatorLogin">
+   <label for="creatorKey">Clave del creador</label>
+   <div class="inline">
+    <input type="password" id="creatorKey" autocomplete="current-password" spellcheck="false" minlength="64" maxlength="64" required>
+    <button class="primary" type="submit">Desbloquear</button>
+   </div>
+  </form>
+ </section>
+ <div id="creatorDashboard" hidden>
+  <section class="actions creator-top" aria-label="Herramientas">
+   <article class="panel action primary-card">
+    <div class="tag">01 / Simulación aislada</div><h2>Laboratorio de vuelo</h2>
+    <p>Prueba combate, rescate y extracción. Repite escenarios y usa créditos de prueba sin alterar tu piloto ni ninguna partida real.</p>
+    <a class="primary" href="./arena.html?modo=laboratorio">Abrir laboratorio de vuelo <span aria-hidden="true">↗</span></a>
+   </article>
+   <article class="panel action">
+    <div class="tag">02 / Simulación de red</div><h2>Topologías, relevo y NPC</h2>
+    <p>Compara redes, sigue un disparo durante el relevo y prueba patrullas y entregas por celda. No toca tus partidas, pilotos ni créditos.</p>
+    <a class="secondary" href="./arena.html?modo=laboratorio#mundo-vivo">Ver simulaciones en vuelo</a>
+    <a class="quiet" href="./creator-lab/index.html">Ver diagramas de red</a>
+    <a class="secondary" href="./arena.html?modo=laboratorio#celdas-webrtc">Celdas · WebRTC real</a>
+   </article>
+   <article class="panel action">
+    <div class="tag">03 / Acceso del creador</div><h2>Sesiones</h2>
+    <p>Este permiso vive en este navegador hasta que cierres sesión o pasen ocho horas.</p>
+    <div class="creator-buttons"><button type="button" class="secondary" id="creatorLogout">Cerrar sesión</button>
+    <button type="button" class="quiet" id="creatorLogoutAll">Cerrar todas las sesiones</button></div>
+   </article>
+  </section>
+  <section class="panel creator-rooms" aria-labelledby="creatorRoomsTitle">
+   <div class="section-title"><h2 id="creatorRoomsTitle">Diagnóstico y moderación</h2>
+    <div class="creator-buttons"><button type="button" class="quiet" id="refreshCreator">Actualizar</button>
+    <button type="button" class="danger" id="cleanupAll" disabled>Limpiar todos los servidores</button></div></div>
+   <p>Permite pausar nuevas solicitudes de entrada sin expulsar a quienes ya están jugando. No ves datos guardados en otros dispositivos.</p>
+   <ul id="creatorRooms" class="creator-list"></ul>
+  </section>
+  <section class="panel creator-audit" aria-labelledby="creatorAuditTitle">
+   <div class="section-title"><h2 id="creatorAuditTitle">Registro del panel</h2>
+    <button type="button" class="quiet" id="exportCreator">Exportar diagnóstico</button></div>
+   <ul id="creatorAudit" class="creator-list"></ul>
+  </section>
+ </div>
+</main>
+<footer>Órbita Cero · Administración independiente del piloto</footer>
+<dialog id="cleanupDialog" aria-labelledby="cleanupTitle">
+ <h2 id="cleanupTitle">Confirmar eliminación</h2>
+ <p id="cleanupScope"></p>
+ <p>No se borrarán tu perfil, la clave del creador, las copias locales de otros dispositivos ni el registro de acciones. Los enlaces retirados ya no se podrán reutilizar.</p>
+ <form id="cleanupForm">
+  <label for="cleanupPhrase" id="cleanupLabel">Escribe la palabra de confirmación</label>
+  <input id="cleanupPhrase" name="confirmation" spellcheck="false" autocomplete="off" autocapitalize="characters" maxlength="16" required>
+  <p id="cleanupError" role="alert" class="error"></p>
+  <div class="creator-buttons"><button type="button" id="cleanupCancel" class="quiet">Cancelar</button>
+   <button type="submit" id="cleanupConfirm" class="danger" disabled>Confirmar eliminación</button></div>
+ </form>
+</dialog>
+<script type="module" src="./creator.js?v=2"></script>
+</body></html>

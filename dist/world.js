@@ -1,7 +1,10 @@
-import {fresh,join,leave,action,tick,DRONE,distance} from './sim.js?v=waypoint1';
-import {sectorOf,SECTOR_IDS} from './sectors.js?v=1';
+import {readPilotStats,validStatsState} from './pilot-stats.js?v=1';
+import {fresh,join,leave,action,tick,DRONE,distance} from './sim.js?v=waypoint1-v40';
+import {sectorOf,SECTOR_IDS} from './sectors.js?v=3-v40';
 
-export const newWorld=()=>({sectors:{1:fresh(1),2:fresh(2)},transits:0});
+import {MAP_REVISION} from './lab-geometry.js?v=2-v40';
+
+export const newWorld=()=>({mapRevision:MAP_REVISION,sectors:{1:fresh(1),2:fresh(2)},transits:0});
 export const pilotFor=(world,id)=>world.sectors[1].pilots[id]??world.sectors[2].pilots[id];
 export const sectorFor=(world,id)=>Object.hasOwn(world.sectors[2].pilots,id)?2:1;
 export const allPilots=world=>({...world.sectors[1].pilots,...world.sectors[2].pilots});
@@ -15,6 +18,7 @@ export function viewOf(world,id){
   score:{a:here.score.a+other.score.a,b:here.score.b+other.score.b},
   deliveries:here.deliveries+other.deliveries,
   droneKills:here.droneKills+other.droneKills,
+  selfStats:readPilotStats([here,other],pilots[id]?.slot),
  };
 }
 export function worldSnapshot(s){
@@ -22,7 +26,7 @@ export function worldSnapshot(s){
  for(const id of SECTOR_IDS){
   const zone=s.sectors?.[id];
   if(zone?.sector!==id||!zone.pilots||!zone.drone||!Array.isArray(zone.shots)||
-    !zone.score||!Number.isSafeInteger(zone.deliveries)||!Number.isSafeInteger(zone.droneKills))return false;
+    !zone.score||!Number.isSafeInteger(zone.deliveries)||!Number.isSafeInteger(zone.droneKills)||!validStatsState(zone))return false;
  }
  const first=Object.keys(s.sectors[1].pilots),second=Object.keys(s.sectors[2].pilots);
  return first.length+second.length<=2&&first.every(id=>!Object.hasOwn(s.sectors[2].pilots,id));
@@ -42,7 +46,8 @@ export function leaveWorld(world,id,t){
  if(s.drone.chase?.id===id)s.drone.chase=null;
 }
 export function portalReady(s,p,id){
- return Boolean(p?.hp&&s.core?.carrier!==id&&distance(p,sectorOf(s.sector).gate)<=sectorOf(s.sector).gate.r);
+ const gate=sectorOf(s.sector).gate;
+ return Boolean(gate&&p?.hp&&s.core?.carrier!==id&&distance(p,gate)<=gate.r);
 }
 export function actWorld(world,id,input,t){
  const from=sectorFor(world,id),s=world.sectors[from],p=s.pilots[id];

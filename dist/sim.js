@@ -1,10 +1,12 @@
+import {blankPilotStats,recordDroneHit,recordCoreDelivery} from './pilot-stats.js?v=1';
 import {clearLeg,routeTo,planWaypoint} from './nav.js?v=7';
-import {W,H,DOCK,ROCKS,sectorOf} from './sectors.js?v=1';
+import {LAB_SECTOR} from './lab-geometry.js?v=2-v40';
+import {W,H,DOCK,ROCKS,sectorOf} from './sectors.js?v=3-v40';
 export {W,H,DOCK,ROCKS};
 export const RANGE=430;
 export const DRONE='drone', DRONE_HP=160, DRONE_FIRE_RANGE=285, DRONE_DETECT_RANGE=405, DRONE_ALERT_MS=7000, DRONE_RETURN=4500, CORE_TTL=55000;
-const droneStart=(t=0,id=1)=>({...sectorOf(id).drone,a:0,life:t,hp:DRONE_HP,cool:t+1200,hurt:0,back:0,alert:null,tracking:null,chase:null});
-export const fresh=(sector=1)=>({sector,pilots:{},shots:[],score:{a:0,b:0},drone:droneStart(0,sector),droneKills:0,core:null,deliveries:0,lastEvent:null,soundSeq:0});
+const droneStart=(t=0,id=1)=>({...sectorOf(id).drone,a:0,life:t,hp:DRONE_HP,cool:t+1200,hurt:0,back:0,alert:null,tracking:null,chase:null,hitMask:0});
+export const fresh=(sector=1)=>({sector,pilots:{},shots:[],score:{a:0,b:0},pilotStats:blankPilotStats(),drone:droneStart(0,sector),droneKills:0,core:null,deliveries:0,lastEvent:null,soundSeq:0});
 export const targetOf=(s,id)=>id===DRONE?s.drone:s.pilots[id];
 export const clamp=(n,l,h)=>Math.max(l,Math.min(n,h));
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -66,12 +68,12 @@ function startRoute(s,p,kind='dock',retry=1,point=null){
  const sector=sectorOf(s.sector);
  p.steerUntil=0;p.routeKind=kind;
  if(kind==='waypoint'&&point){
-  const plan=planWaypoint(p,point,sector.rocks,W,H);
+  const plan=planWaypoint(p,point,sector.rocks,sector.w,sector.h);
   p.routeGoal=plan?.goal??null;p.route=plan?.legs??null;
  }else{
   if(kind!=='waypoint')p.routeGoal=null;
   const goal=kind==='waypoint'?p.routeGoal:sector[kind];
-  p.route=goal?routeTo(p,goal,sector.rocks,W,H):null;
+  p.route=goal?routeTo(p,goal,sector.rocks,sector.w,sector.h):null;
  }
  p.detourRetry=retry;p.dockStatus=p.route?'routing':'blocked';
  setDockLeg(p);
@@ -85,7 +87,8 @@ export function action(s,id,m,t){
  if(m.kind==='stop'){clearRoute(p);p.x2=null;p.y2=null;p.steerUntil=0;return;}
  if((m.kind==='move'||m.kind==='steer')&&Number.isFinite(m.x)&&Number.isFinite(m.y)){
   clearRoute(p);
-  p.x2=clamp(m.x,34,W-34);p.y2=clamp(m.y,34,H-34);
+  const {w,h}=sectorOf(s.sector);
+  p.x2=clamp(m.x,34,w-34);p.y2=clamp(m.y,34,h-34);
   p.steerUntil=m.kind==='steer'?t+550:0;
  }
  if(m.kind==='clear-target'){
@@ -103,7 +106,10 @@ export function action(s,id,m,t){
  const blocked=obstruction(p,q,s.sector);
  if(blocked){trace(s,p,blocked,t,p.slot,true);return;}
  laser(s,p,q,t,p.slot,20);
- if(p.target===DRONE&&q.hp)q.alert={id,life:p.life,until:t+DRONE_ALERT_MS};
+ if(p.target===DRONE){
+  recordDroneHit(s,p.slot,!q.hp);
+  if(q.hp)q.alert={id,life:p.life,until:t+DRONE_ALERT_MS};
+ }
  if(!q.hp){
   if(p.target===DRONE){
    releaseTarget(s,DRONE);q.alert=null;q.tracking=null;q.chase=null;q.back=t+DRONE_RETURN;s.droneKills++;
@@ -116,7 +122,8 @@ function canMove(x,y,id){
  return sectorOf(id).rocks.every(r=>Math.hypot(x-r.x,y-r.y)>r.r+11);
 }
 function step(p,a,d,id){
- const x=clamp(p.x+Math.cos(a)*d,34,W-34),y=clamp(p.y+Math.sin(a)*d,34,H-34);
+ const {w,h}=sectorOf(id);
+ const x=clamp(p.x+Math.cos(a)*d,34,w-34),y=clamp(p.y+Math.sin(a)*d,34,h-34);
  if(canMove(x,y,id)){p.x=x;p.y=y;return true;}
  if(Math.abs(x-p.x)>.05&&canMove(x,p.y,id)){p.x=x;return true;}
  if(Math.abs(y-p.y)>.05&&canMove(p.x,y,id)){p.y=y;return true;}
@@ -155,7 +162,7 @@ function updateCore(s,t){
   const p=s.pilots[c.carrier];
   if(!p?.hp){Object.assign(c,{carrier:null,dropped:t,expires:t+CORE_TTL});return;}
   c.x=p.x;c.y=p.y;
-  if(docked(p,s.sector)){s.deliveries++;s.core=null;s.drone.back=t+DRONE_RETURN;notify(s,'delivered',t,p.slot);}
+  if(docked(p,s.sector)){s.deliveries++;recordCoreDelivery(s,p.slot);s.core=null;s.drone.back=t+DRONE_RETURN;notify(s,'delivered',t,p.slot);}
  }else if(t>=c.expires){
   s.core=null;s.drone.back=t+DRONE_RETURN;notify(s,'lost',t);
  }else if(t-c.dropped>=240){
@@ -181,10 +188,10 @@ function droneTarget(s,d,t){
  return [id,q];
 }
 function pursuitWaypoint(s,d,q,id,t){
- const rocks=sectorOf(s.sector).rocks;
+ const {rocks,w,h}=sectorOf(s.sector);
  if(clearLeg(d,q,rocks)){d.chase=null;return q;}
  if(!d.chase||d.chase.id!==id||d.chase.until<=t){
-  d.chase={id,until:t+375,legs:routeTo(d,q,rocks,W,H)??[]};
+  d.chase={id,until:t+375,legs:routeTo(d,q,rocks,w,h)??[]};
  }
  const legs=d.chase.legs;
  while(legs.length&&distance(d,legs[0])<3)legs.shift();
@@ -196,7 +203,7 @@ function updateDrone(s,dt,t){
  const [id,q]=droneTarget(s,d,t);
  d.tracking=id;
  if(!q){d.chase=null;return;}
- const dist=distance(d,q),blocked=obstruction(d,q);
+ const dist=distance(d,q),blocked=obstruction(d,q,s.sector===LAB_SECTOR?LAB_SECTOR:1);
  const move=dist>224||Boolean(blocked);
  const waypoint=move?pursuitWaypoint(s,d,q,id,t):q;
  const a=Math.atan2(waypoint.y-d.y,waypoint.x-d.x);

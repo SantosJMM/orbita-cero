@@ -1,8 +1,10 @@
-import {W,H,RANGE,DRONE_HP,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,clamp} from './sim.js?v=waypoint1';
+import {DRONE,RANGE,DRONE_HP,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,clamp} from './sim.js?v=waypoint1-v40';
 
-import {sectorOf,SECTOR_IDS,sectorTitle} from './sectors.js?v=1';
+import {sectorOf,SECTOR_IDS,sectorTitle} from './sectors.js?v=3-v40';
 
-const C={a:0x69e4ff,b:0xffad68,drone:0xff658b,core:0x7affcd};
+import {LAB_CELL,LAB_SECTOR} from './lab-geometry.js?v=2-v40';
+
+const C={a:0x69e4ff,b:0xffad68,labA:0x80edbc,labB:0x9eafff,drone:0xff658b,core:0x7affcd};
 const TAU=Math.PI*2;
 const FIGHTER=[[27,0],[-14,-18],[-9,-6],[-22,-8],[-22,8],[-9,6],[-14,18]];
 const DRONE_HULL=[[16,0],[-12,-22],[-26,-17],[-20,-4],[-12,0],[-20,4],[-26,17],[-12,22]];
@@ -37,7 +39,7 @@ function bake(scene,g,key,width,height){
  g.destroy();
 }
 function terrain(scene,sector){
- const g=scene.add.graphics(),violet=sector.id===2;
+ const g=scene.add.graphics(),violet=sector.id===2,{w:W,h:H}=sector;
  g.lineStyle(2,violet?0x655081:0x2d5672,.9).strokeRect(1,1,W-2,H-2);
  for(let x=0;x<W;x+=100)line(g,x,0,x,H,violet?0x583c73:0x294566,1,.24);
  for(let y=0;y<H;y+=100)line(g,0,y,W,y,violet?0x583c73:0x294566,1,.24);
@@ -63,17 +65,23 @@ function terrain(scene,sector){
  }
  disk(g,x,y,74,0x0a192b);ring(g,x,y,74,0x3e6882,5);ring(g,x,y,50,0x21415c,12);ring(g,x,y,23,0x6495ac,2);
  const gate=sector.gate;
+ if(gate){
  disk(g,gate.x,gate.y,gate.r,sector.tint,.16);
  ring(g,gate.x,gate.y,gate.r-1,sector.tint,2,.9);
  ring(g,gate.x,gate.y,gate.r*.70,sector.tint,5,.55);
  dashedRing(g,gate.x,gate.y,gate.r+9,sector.tint,.85,.40);
  polygon(g,gate.x,gate.y,[[24,0],[-10,-14],[-4,0],[-10,14]],sector.tint,gate.to===2?0:Math.PI,.95);
+ }
  const key='arena-terrain-'+sector.id;
- bake(scene,g,key,W,H);
- const ground=scene.add.image(0,0,key).setOrigin(0);
+ let ground=g;
+ // Keep the large lab map as graphics: no 3200 px texture allocation on tablets.
+ if(W<=2048&&H<=2048){
+  bake(scene,g,key,W,H);
+  ground=scene.add.image(0,0,key).setOrigin(0);
+ }
  const dockLabel=scene.add.text(x,y+205,'ESTACIÓN '+String(sector.id).padStart(2,'0')+' · ÁREA SEGURA',{...font,color:'#a4bdd7'}).setOrigin(.5,0);
- const gateLabel=scene.add.text(gate.x,gate.y+gate.r+16,'PORTAL · '+sectorTitle(gate.to).toUpperCase(),{...font,color:violet?'#eed3ff':'#abedff'}).setOrigin(.5,0);
- return visible=>{ground.setVisible(visible);dockLabel.setVisible(visible);gateLabel.setVisible(visible);};
+ const gateLabel=gate?scene.add.text(gate.x,gate.y+gate.r+16,'PORTAL · '+sectorTitle(gate.to).toUpperCase(),{...font,color:violet?'#eed3ff':'#abedff'}).setOrigin(.5,0):null;
+ return visible=>{ground.setVisible(visible);dockLabel.setVisible(visible);gateLabel?.setVisible(visible);};
 }
 
 function starfield(scene){
@@ -116,6 +124,7 @@ function ship(g,v,id,p){
  if(!p.hp){ring(g,x,y,25,0xcb6b52,2,.38);return;}
  if(id===v.target){ring(g,x,y,32,color,2,.92);line(g,x-42,y,x-31,y,color,2);line(g,x+31,y,x+42,y,color,2);}
  if(id===v.id)ring(g,x,y,31,0xe7f6ff,1,.42);
+ if(id===v.demo?.authority)ring(g,x,y,34,0xffdc90,2,.95);
  if(p.x2!==null)polygon(g,x,y,[[-16,-6],[-38-Math.sin(v.now/36)*5,0],[-16,6]],color,angle,.58);
  disk(g,x,y,23,color,.10);
  polygon(g,x,y,FIGHTER,p.hurt>v.now?0xfff5d2:color,angle,1,0xd9f4ff);
@@ -123,11 +132,13 @@ function ship(g,v,id,p){
  polygon(g,x,y,[[15,0],[2,-4],[-3,0],[2,4]],0x102d49,angle);
  health(g,x,y,p.hp,100,color);
 }
-function paintDistance(g,v,label,readout){
- const m=v.measurement;
+export function paintDistance(g,v,label,readout){
+ // The HUD can still show awareness/range, but the canvas line tracks only the selected drone.
+ const key=v.playableCells?v.target:DRONE;
+ const m=v.target===key&&v.motion[key]?v.measurement:null;
  label.setVisible(Boolean(m));
  if(!m){readout.zone=null;return;}
- const a=v.motion[v.id],b=v.motion.drone;
+ const a=v.motion[v.id],b=v.motion[key];
  const color={outside:0xa0d8ff,detect:0xf4be65,fire:0xff7f9b}[m.zone];
  line(g,a.x,a.y,b.x,b.y,0x06101e,3,.7);
  line(g,a.x,a.y,b.x,b.y,color,1.45,.75);
@@ -142,14 +153,26 @@ function paintDistance(g,v,label,readout){
   if(label.style.color!==textColor)label.setColor(textColor);
  }
 }
-function drone(g,v){
- const d=v.state.drone,{x,y}=v.motion.drone;
+const droneName={scout:'EXPLORADOR',guard:'GUARDIA',interceptor:'INTERCEPTOR'};
+const droneColor={scout:0xffa34d,interceptor:0xc18bff};
+function drone(g,v,key=DRONE,d=v.state.drone){
+ const {x,y}=v.motion[key];
  if(!d.hp)return;
- if(v.target==='drone')ring(g,x,y,39,C.drone,2);
- disk(g,x,y,26,C.drone,.10);
- polygon(g,x,y,DRONE_HULL,d.hurt>v.now?0xffe2e8:C.drone,d.a,1,0xffa1ad);
+ const scout=d.kind==='scout',color=droneColor[d.kind]??C.drone;
+ if(v.target===key)ring(g,x,y,39,color,2);
+ if(d.aim&&d.aim.at>=v.now){
+  line(g,x,y,d.aim.x,d.aim.y,0xffc06b,2,.65);
+  ring(g,d.aim.x,d.aim.y,21,0xffc06b,2,.85);
+ }
+ if(d.scan&&d.scan.at>=v.now){
+  const r=29+Math.max(0,1-(d.scan.at-v.now)/1450)*20;
+  ring(g,x,y,r,0xffd279,2,.75);
+  line(g,x,y,d.scan.x,d.scan.y,0xffd279,1,.35);
+ }
+ disk(g,x,y,26,color,.10);
+ polygon(g,x,y,d.kind==='interceptor'?[[30,0],[-14,20],[-7,5],[-19,0],[-7,-5],[-14,-20]]:DRONE_HULL,d.hurt>v.now?0xffe2e8:color,d.a,scout?.78:1,scout?0xffcd8a:0xffa1ad);
  polygon(g,x,y,[[9,0],[-9,-8],[-15,0],[-9,8]],0x35102c,d.a);
- health(g,x,y,d.hp,DRONE_HP,C.drone);
+ health(g,x,y,d.hp,d.maxHP??DRONE_HP,color);
 }
 function core(g,v,label){
  const c=v.state.core;
@@ -173,12 +196,21 @@ function shots(g,v){
 function radar(g,v){
  g.clear();
  if(!v.radar)return;
- const {w,h,x,y}=v.radar,s=v.state,{dock,gate,rocks,tint}=v.sector;
+ const {w,h,x,y}=v.radar,s=v.state,{dock,gate,rocks,tint,w:W,h:H}=v.sector;
  const sx=px=>x+px/W*w,sy=py=>y+py/H*h;
  g.fillStyle(0x0a1528,.93).fillRect(x,y,w,h);
  g.lineStyle(1,0x355370,1).strokeRect(x,y,w,h);
  ring(g,sx(dock.x),sy(dock.y),10,0x80ffd1,1,.8);
- ring(g,sx(gate.x),sy(gate.y),5,tint,2,.95);
+ if(gate)ring(g,sx(gate.x),sy(gate.y),5,tint,2,.95);
+ if(v.inCellLab){
+  line(g,sx(LAB_CELL.w),y,sx(LAB_CELL.w),y+h,0xffd38d,1,.66);
+  line(g,x,sy(LAB_CELL.h),x+w,sy(LAB_CELL.h),0xffd38d,1,.66);
+ }
+ if(v.visibleView){
+  const left=Math.max(0,v.camera.x-v.visibleView.w/2),top=Math.max(0,v.camera.y-v.visibleView.h/2);
+  const right=Math.min(W,v.camera.x+v.visibleView.w/2),bottom=Math.min(H,v.camera.y+v.visibleView.h/2);
+  g.lineStyle(1,0x89eaff,.9).strokeRect(sx(left),sy(top),sx(right)-sx(left),sy(bottom)-sy(top));
+ }
  for(const r of rocks)disk(g,sx(r.x),sy(r.y),r.r/W*w,0x5e718a);
  if(s.core)g.fillStyle(C.core).fillRect(sx(s.core.x)-3,sy(s.core.y)-3,6,6);
  for(const p of Object.values(s.pilots))if(p.hp)disk(g,sx(p.x),sy(p.y),3.5,C[p.slot]);
@@ -193,11 +225,13 @@ function radar(g,v){
   const goal=v.own.routeGoal;
   waypointMarker(g,sx(goal.x),sy(goal.y),goal.adjusted?0xf4ca8f:0x9ef4dd,4);
  }
+ for(const d of Object.values(s.enemies??{}))if(d.hp)g.fillStyle(droneColor[d.kind]??C.drone).fillRect(sx(d.x)-3,sy(d.y)-3,6,6);
  if(s.drone.hp)g.fillStyle(C.drone).fillRect(sx(s.drone.x)-3,sy(s.drone.y)-3,6,6);
 }
 
-export function startArena(Phaser,parent,makeView,onRenderer,onFrameEnd){
+export function startArena(Phaser,parent,makeView,onRenderer,onFrameEnd,{withLab=false}={}){
  let stars=null,radarGraphics=null;
+ const sectors=withLab?[...SECTOR_IDS,LAB_SECTOR]:SECTOR_IDS;
  class Sky extends Phaser.Scene{
   constructor(){super('sky');}
   create(){stars=starfield(this);this.scene.launch('arena');this.scene.launch('radar');}
@@ -209,12 +243,12 @@ export function startArena(Phaser,parent,makeView,onRenderer,onFrameEnd){
  class Arena extends Phaser.Scene{
   constructor(){super('arena');}
   create(){
-   this.terrains=SECTOR_IDS.map(id=>terrain(this,sectorOf(id)));this.currentSector=null;
+   this.terrains=sectors.map(id=>terrain(this,sectorOf(id)));this.currentSector=null;
    this.droneRanges=droneRanges(this);
    this.range=this.add.graphics();
    this.readout={next:0,zone:null};this.radarAt=0;this.radarSize=null;
    this.draw=this.add.graphics();
-   this.labels=new Map();
+   this.labels=new Map();this.enemyLabels=new Map();
    this.droneLabel=this.add.text(0,0,'DRON HOSTIL',{...font,color:'#ffd5df'}).setOrigin(.5,0);
    this.coreLabel=this.add.text(0,0,'NÚCLEO',{...font,color:'#bfffe6',fontStyle:'bold'}).setOrigin(.5,0);
    this.distanceLabel=this.add.text(0,0,'',{...font,backgroundColor:'#081427',padding:{x:5,y:2},fontStyle:'bold'}).setOrigin(.5).setDepth(5).setVisible(false);
@@ -226,7 +260,7 @@ export function startArena(Phaser,parent,makeView,onRenderer,onFrameEnd){
    const v=makeView(this.game.canvas,screen.width,screen.height);
    if(this.currentSector!==v.sector.id){
     this.currentSector=v.sector.id;
-    for(const [index,show] of this.terrains.entries())show(SECTOR_IDS[index]===this.currentSector);
+    for(const [index,show] of this.terrains.entries())show(sectors[index]===this.currentSector);
     this.readout.zone=null;
     this.radarSize=null;
    }
@@ -244,10 +278,22 @@ export function startArena(Phaser,parent,makeView,onRenderer,onFrameEnd){
    }
    this.range.clear();
    const d=v.motion.drone,droneAlive=Boolean(v.state.drone.hp);
-   this.droneRanges.setVisible(droneAlive).setPosition(d.x,d.y);
-   if(!droneAlive)ring(this.range,d.x,d.y,29,C.drone,2,.40);
+   const enemy=v.playableCells&&v.state.enemies?.[v.target];
+   const at=enemy?v.motion[v.target]:d;
+   this.droneRanges.setVisible(droneAlive).setPosition(at.x,at.y);
+   if(enemy?.hp){
+    disk(this.range,at.x,at.y,enemy.range,0xff658b,.045);
+    if(enemy.kind==='guard'&&enemy.home)dashedRing(this.range,enemy.home.x,enemy.home.y,enemy.detect,0xf4be65,.88,.40);
+    dashedRing(this.range,at.x,at.y,enemy.range,0xff7f9b,.90);
+   }
+   if(!droneAlive&&v.demo?.border==null)ring(this.range,d.x,d.y,29,C.drone,2,.40);
    paintDistance(this.range,v,this.distanceLabel,this.readout);
    const g=this.draw;g.clear();
+   if(v.inCellLab){
+    const {w,h}=v.sector;
+    for(let y=0;y<h;y+=28)line(g,LAB_CELL.w,y,LAB_CELL.w,Math.min(h,y+14),0xffd38d,2,.60);
+    for(let x=0;x<w;x+=28)line(g,x,LAB_CELL.h,Math.min(w,x+14),LAB_CELL.h,0xffd38d,2,.48);
+   }
    if(v.own?.hp){
     const at=v.motion[v.id];ring(g,at.x,at.y,RANGE,0x78c6fb,1,.20);
     if(v.own.x2!==null)route(g,at,v.own.route??[{x:v.own.x2,y:v.own.y2}],v.own.route?0x6cf5be:0x78dcff);
@@ -258,11 +304,24 @@ export function startArena(Phaser,parent,makeView,onRenderer,onFrameEnd){
    for(const [id,p] of entries){
     ship(g,v,id,p);
     if(!this.labels.has(id))this.labels.set(id,this.add.text(0,0,id===v.id?'TÚ':p.slot==='a'?'AZUL':'ÁMBAR',font).setOrigin(.5,0));
-    this.labels.get(id).setVisible(Boolean(p.hp)).setPosition(v.motion[id].x,v.motion[id].y+40);
+    const label=this.labels.get(id),callsign=v.playableCells?(v.demo?.roles?.[id]?.label??'Piloto'):(v.demo?.roles?.[id]?.label??(id===v.id?(v.demo?'AZUL · AUTO':'TÚ'):p.slot==='a'?'AZUL':'ÁMBAR'));
+    if(label.text!==callsign)label.setText(callsign);
+    label.setVisible(Boolean(p.hp)).setPosition(v.motion[id].x,v.motion[id].y+(v.demo?.roles?.[id]?.cell?-65:40));
    }
    for(const [id,label] of this.labels)if(!Object.hasOwn(v.state.pilots,id)){label.destroy();this.labels.delete(id);}
    this.droneLabel.setVisible(Boolean(v.state.drone.hp)).setPosition(v.motion.drone.x,v.motion.drone.y+32);
-   drone(g,v);core(g,v,this.coreLabel);shots(g,v);
+   drone(g,v);
+   for(const [key,enemy] of Object.entries(v.state.enemies??{})){
+    if(!this.enemyLabels.has(key))this.enemyLabels.set(key,this.add.text(0,0,(droneName[enemy.kind]??'DRON')+' · '+enemy.cell,{...font,color:'#ffd5df'}).setOrigin(.5,0));
+    const pos=v.motion[key];
+    const label=this.enemyLabels.get(key);
+    const name=(droneName[enemy.kind]??'DRON')+' · '+enemy.cell+({retreat:' · RETIRADA',scan:' · ESCANEANDO',investigate:' · INVESTIGANDO',withdraw:' · VUELVE A BASE'}[enemy.mode]??'');
+    if(label.text!==name)label.setText(name);
+    label.setVisible(Boolean(enemy.hp)).setPosition(pos.x,pos.y+34);
+    drone(g,v,key,enemy);
+   }
+   for(const [key,label] of this.enemyLabels)if(!Object.hasOwn(v.state.enemies??{},key)){label.destroy();this.enemyLabels.delete(key);}
+   core(g,v,this.coreLabel);shots(g,v);
    onFrameEnd(v);
   }
  }

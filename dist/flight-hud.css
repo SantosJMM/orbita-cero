@@ -59,8 +59,8 @@ button:disabled{cursor:default}
 .rangeLegend{margin-top:8px;padding-top:6px;border-top:1px solid var(--edge)}
 .rangeKey,.rangeDistance{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:.73rem}
 .rangeDetect{color:#f3ce90}.rangeFire{color:#ffa7ba}
-.rangeKey span{display:inline-block;width:11px;margin-right:3px;vertical-align:middle}
-.rangeDetect span{border-top:2px dotted}.rangeFire span{border-top:2px dashed}
+.rangeKey span[aria-hidden]{display:inline-block;width:11px;margin-right:3px;vertical-align:middle}
+.rangeDetect span[aria-hidden]{border-top:2px dotted}.rangeFire span[aria-hidden]{border-top:2px dashed}
 .distanceReadout{margin-top:4px;color:#bfdeef;font-variant-numeric:tabular-nums}
 .distanceReadout[data-zone="detect"]{color:#f3ce90}.distanceReadout[data-zone="fire"]{color:#ffa7ba}
 .rangeDistance span{text-align:right}
@@ -117,7 +117,7 @@ button:disabled{cursor:default}
  .flightKey,.touch-mode .flightKey{min-height:48px;font-size:.73rem;padding:4px;gap:2px}.flightKey .icon{width:18px;height:18px}
  .flightKey.primaryKey{min-width:0;font-size:.85rem}.deckLabel{font-size:.6rem}
 }
-@media(max-width:390px){.brandMark{display:none}.brand h1{font-size:.93rem}.tactical{width:132px}.rangeKey span{width:7px}.rangeDistance{font-size:.68rem}#partnerSector{font-size:.67rem}}
+@media(max-width:390px){.brandMark{display:none}.brand h1{font-size:.93rem}.tactical{width:132px}.rangeKey span[aria-hidden]{width:7px}.rangeDistance{font-size:.68rem}#partnerSector{font-size:.67rem}}
 @media(max-height:545px){
  .tactical{top:max(62px,calc(env(safe-area-inset-top) + 49px));width:147px}.tactical .tally,.rangeKey,.rangeDistance span{display:none}.tacStats{padding-bottom:5px}
  #radarSlot{height:57px}
@@ -144,3 +144,83 @@ button:disabled{cursor:default}
 #pairDialog textarea{width:100%;background:#081325;color:#d5eeff;border:1px solid #366486;border-radius:8px;padding:9px;font:1rem ui-monospace,monospace;resize:vertical}
 #pairDialog p{line-height:1.45;margin:8px 0;color:#bed2e9}#pairDialog button{min-height:44px;margin:4px 4px 4px 0}
 #pairCleanupCommit{background:#581f32;border-color:#b26a83}#pairCleanupCommit:hover{background:#762a44}#pairRecent a{display:inline-block;margin:4px 4px 4px 0}#pairStatus:not(:empty){color:#ffda9f}#network{border-color:#4793b4}
+
+#pairHome{display:inline-flex;min-height:44px;align-items:center;margin-inline-start:10px;color:#b7d9f0;text-decoration:underline}
+#self{overflow-wrap:anywhere}
+
+#labOpen{min-height:44px;padding:0 12px;border:1px solid #aa8cd0;background:#261f3d;color:#f2e5ff;border-radius:9px;pointer-events:auto}
+#labFlag{position:fixed;z-index:5;left:50%;top:max(84px,calc(env(safe-area-inset-top) + 78px));transform:translateX(-50%);pointer-events:none;padding:6px 12px;background:#2b2146;border:1px solid #997ac2;border-radius:6px;color:#f1ddff;letter-spacing:.08em;font-size:.68rem;font-weight:750;text-align:center}
+#labDialog{width:min(420px,calc(100% - 24px));padding:0;color:#f1f6ff}
+#labDialog .pairContent{display:grid;gap:8px}#labDialog :is(button,select){min-height:44px}#labDialog select{color:inherit;background:#162435;border:1px solid #6984a2;border-radius:8px;padding:6px}#labDialog a{min-height:44px;display:flex;align-items:center;text-decoration:underline}
+
+/* Menus stay native dialogs (focus trap, Escape, touch controls). The
+   discrete properties keep their surface/backdrop around for the fade out. */
+dialog.plate{opacity:0;translate:0 7px;transition:opacity 145ms ease,translate 175ms ease,display 175ms allow-discrete,overlay 175ms allow-discrete}
+dialog.plate[open]{opacity:1;translate:0 0}
+dialog.plate::backdrop{opacity:0;transition:opacity 175ms ease,display 175ms allow-discrete,overlay 175ms allow-discrete}
+dialog.plate[open]::backdrop{opacity:1}
+@starting-style{
+ dialog.plate[open]{opacity:0;translate:0 7px}
+ dialog.plate[open]::backdrop{opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+ dialog.plate,dialog.plate::backdrop{transition:none;translate:none}
+}
+
+/* The painted starfield and ship lead the reveal; instruments follow.
+   This only composites existing elements, and runs once per entry. */
+:root[data-flight-reveal=waiting] :is(.hud,.tactical,.bottom){opacity:0;visibility:hidden}
+:root[data-flight-reveal=ready] .hud{animation:instruments 360ms 75ms cubic-bezier(.16,1,.3,1) both}
+:root[data-flight-reveal=ready] .tactical{animation:instruments 390ms 145ms cubic-bezier(.16,1,.3,1) both}
+:root[data-flight-reveal=ready] .bottom{animation:instruments 420ms 195ms cubic-bezier(.16,1,.3,1) both}
+@keyframes instruments{from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
+@media(prefers-reduced-motion:reduce){
+ :root[data-flight-reveal=ready] :is(.hud,.tactical,.bottom){animation:none}
+}
+
+.flightStats{margin-top:6px;padding:6px 10px 0;border-top:1px solid var(--edge);color:#b9cfe0}
+.flightStats h2{margin:0 0 3px;font-size:.71rem;font-weight:750;line-height:1.2}
+.personalStats h2,.personalStats dd{color:#a0f0da}
+.sharedStats h2,.sharedStats dd{color:#c9dceb}
+.flightStats dl{margin:0;line-height:1.25;font-size:.73rem}
+.flightStats dl div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.4em;margin:2px 0}
+.flightStats dd{margin:0;font:700 .74rem/1.24 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+@media(max-width:660px),(max-height:545px){
+ .flightStats{padding-inline:6px}
+ .flightStats dl{font-size:.69rem}
+ .flightStats dl div{gap:.25em}
+}
+@media(max-height:545px){
+ .flightStats{margin-top:3px;padding-top:4px}
+ .flightStats dl div{margin:0}
+}
+
+#flightDemo{position:fixed;z-index:6;left:var(--gutter);top:calc(max(14px,env(safe-area-inset-top)) + 62px);width:min(360px,calc(100% - 2 * var(--gutter)));padding:10px 12px}
+#flightDemoTitle{color:#9cefd8}#flightDemoStatus{font-size:.875rem;margin:5px 0 7px}
+.flightDemoActions{display:flex;flex-wrap:wrap;gap:6px}
+.flightDemoActions button{min-height:44px;padding:0 9px;background:#183149;border:1px solid #567b9e;border-radius:7px}
+@media(max-width:670px){#flightDemo{top:calc(max(8px,env(safe-area-inset-top)) + 59px);width:min(320px,calc(100% - 2 * var(--gutter)));padding:8px}}
+#crossingRoster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px;margin:0 0 8px;padding:0;list-style:none;font-size:.75rem;color:#bed7eb}
+#crossingA{color:#9cefd8}#crossingB{color:#b6c2ff}
+#flightNetwork{margin:8px 0 10px;padding:7px 0;border-block:1px solid #304863;font-size:.8rem}
+#flightNetwork select{min-height:44px;background:#13263b;color:#e7f1fb;border:1px solid #567b9e;border-radius:7px;margin:0 0 5px 5px;font:inherit}
+#flightNetStatus{margin:5px 0;color:#bcd3e6}
+#flightNetwork summary{display:list-item;min-height:32px;align-content:center}
+#flightNetLog{margin:4px 0;padding-left:23px;max-height:90px;overflow:auto;color:#b9d7f5}
+@media(pointer:coarse){#flightNetwork summary{min-height:44px}}
+#labDimensions{color:#acd9ee;font-size:.75rem;margin:4px 0}
+.flightAspect{display:block;margin:0 0 7px;font-size:.8rem}
+#flightAspect{min-height:44px;margin-left:5px;padding:0 5px;color:#e7f1fb;background:#13263b;border:1px solid #567b9e;border-radius:7px;font:inherit}
+
+#cellLive{position:fixed;z-index:6;top:max(76px,calc(env(safe-area-inset-top) + 64px));left:var(--gutter);width:min(360px,calc(100% - 2 * var(--gutter)));padding:10px 12px;font-size:.84rem}
+#cellLive p{margin:.28rem 0;color:#c1d6e8}
+#cellLive strong{color:#90e8cd}
+#cellLive summary,#cellLive a{display:flex;align-items:center;min-height:44px}
+#cellLive a{color:#b2ddff;text-decoration:underline}
+#cellEvents{white-space:pre-wrap;overflow:auto;max-height:105px;margin:0}
+#cellDropAtCommit[aria-pressed=true]{color:#fff0ca;border-color:#ffc268;background:#5b4629}
+#cellDialog{width:min(550px,calc(100% - 24px));padding:0;max-height:calc(100dvh - 24px);overflow:auto}
+#cellDialog :is(button,textarea){min-height:44px}
+#cellDialog textarea{width:100%;margin:5px 0 10px;background:#0b1727;color:inherit;border:1px solid #385875;border-radius:8px;font:1rem ui-monospace,monospace}
+#cellDialog #cellCopy{background:#183149;border:1px solid #567b9e;color:inherit;border-radius:7px;padding:0 10px}
+:root[data-cell-lab=native] .flightDeck{display:none}

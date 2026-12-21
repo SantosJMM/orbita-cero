@@ -3,6 +3,8 @@ import {decodeCode,isPilotId} from './rtc-peer.js?v=4';
 export function matchLink(href,id,mode=null,code=null){
  if(!isPilotId(id))throw TypeError('Invalid match id');
  const url=new URL(href);
+ if(url.pathname.endsWith('/arena.html'))url.pathname=url.pathname.slice(0,-'arena.html'.length);
+ url.searchParams.delete('modo');
  url.searchParams.delete('sala');
  url.searchParams.set('sala',id);
  url.hash=mode?new URLSearchParams({[mode]:code}).toString():'';
