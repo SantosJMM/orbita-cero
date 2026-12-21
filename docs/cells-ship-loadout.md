@@ -31,3 +31,9 @@ Validation: node --test tests/cells-ship-loadout.mjs tests/cells-node.mjs.
 `dist/render/ship-view.mjs` owns the local Phaser Container for the hull, exhaust, and shield. The shield fades with charge. An absorbed PvE hit lights an arc on the shooter's side, including the hit that consumes the last point. The charge bar and recharge status remain outside the rotating Container.
 
 The simulator derives the hit direction from its actual NPC and victim positions and includes the optional `shieldBearing` only while the flash is active. Existing checkpoints and older clients without a bearing stay compatible: the effect falls back to a whole-ring flash. Rendering cannot spend, recharge, or equip a shield. Shield strength, recharge and hull damage are unchanged; this is the fitted shield in Celdas, not a new mechanic in the original practice mode.
+
+### Resuming older flights
+
+A legacy saved seat with no fitting is upgraded when its simulator resumes it or takes authority. It receives the standard Vigía shield and the quick laser, which matches the unfitted weapon's prior behavior. This does not move, heal, resurrect, or reset the pilot; a defeated seat still waits for normal respawn. A valid saved fit is never replaced or refilled. Reopen both tabs to load the current simulator if a flight is running with earlier code.
+
+A fully absorbed NPC shot renders to the shield rim; a hit that also damages hull can reach the hull. This changes the beam endpoint for presentation, not the collision or damage rule.

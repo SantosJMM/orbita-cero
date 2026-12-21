@@ -1,6 +1,6 @@
-import {fitFields,newFit,readFit,stepFit} from './ships/loadout.mjs?v=3-v74';
-import {guestCrossing} from './guest-crossing.mjs?v=5-v74';
-import {cellCombat,combatCommand} from './cells-pve.mjs?v=6-v74';
+import {fitFields,fitLegacySeat,newFit,readFit,stepFit} from './ships/loadout.mjs?v=4-v75';
+import {guestCrossing} from './guest-crossing.mjs?v=6-v75';
+import {cellCombat,combatCommand} from './cells-pve.mjs?v=7-v75';
 import {action,docked,fresh,join,tick} from '../sim.js?v=waypoint1-v40';
 import {LAB_CELL,LAB_SECTOR,labPoint} from '../lab-geometry.js?v=2-v40';
 import {isPilotId} from '../rtc-peer.js?v=4';
@@ -50,6 +50,8 @@ export function createCellNode({side,session,instance,clock=Date.now,playable=fa
  for(const id of (a?(combat?[P01]:sideA):[P03]))seed(local,id,clock());
  const initialFit=combat&&newFit(loadout);
  if(initialFit)local.pilots[a?P01:P03].fit=initialFit;
+ const upgrade=(ship,t)=>initialFit?fitLegacySeat(ship,t):ship;
+ const equipAuthority=(id,t,state)=>local.pilots[id]=upgrade(Object.assign(seed(local,id,t),state),t);
  const remote={}; let peerId=null,transport=null,connected=false,ready=false,inSeq=-1,outSeq=0;
  let stage=a?'A':'waiting',run=false,nonce=null,previous=clock(),nextPoll=0,nextView=0,nextPing=0,latency=null,peerSeen=0;
  let lastInput=null,heldInput=null,inputSeq=0,receivedInput=0,peerPrepared=false;
@@ -63,7 +65,7 @@ export function createCellNode({side,session,instance,clock=Date.now,playable=fa
  if(playable&&restore?.v===1){
   ({stage,run,nonce,lastInput,heldInput,inputSeq,receivedInput,epoch,transfer,confirmedSide,
    freeze,lastP01,commit,impact,shotAck,commitAck,duplicates,hits,early,remoteHits,peerId,inSeq,outSeq}=restore);
-  local.pilots=restore.pilots;
+  local.pilots=Object.fromEntries(Object.entries(restore.pilots).map(([id,ship])=>[id,upgrade(ship,clock())]));
   Object.assign(remote,restore.remote);
   outSeq+=256;
  }
@@ -74,7 +76,7 @@ export function createCellNode({side,session,instance,clock=Date.now,playable=fa
  const pveCells=()=>solo?(solo.side===side?['A','B']:[]):[side];
  const validPlayer=id=>id===P01||id===P03;
  const events=[];
- const guest=playable?guestCrossing({side,id:P03,pilots:local.pilots,seed:t=>seed(local,P03,t),
+ const guest=playable?guestCrossing({side,id:P03,pilots:local.pilots,seed:(t,state)=>equipAuthority(P03,t,state),
   apply:(cmd,t)=>action(local,P03,cmd,t),pose,validPose,movement,emit,log,boundary,runId:()=>nonce,restore:restore?.guest,combat}):null;
  function log(t){events.unshift(t);if(events.length>8)events.pop();}
  function emit(type,data={},quiet=false){
@@ -137,8 +139,7 @@ export function createCellNode({side,session,instance,clock=Date.now,playable=fa
    for(const key of Object.keys(local.pilots))delete local.pilots[key];
    for(const [id,p] of Object.entries(previous)){
     if(!Object.hasOwn(starting,id)||!validPose(p))continue;
-    const ship=seed(local,id,clock());
-    Object.assign(ship,{x:p.x,y:p.y,a:p.a,hp:p.hp,life:p.life,back:p.hp?0:clock()+2500,...fitFields(p.fit)});
+    equipAuthority(id,clock(),{x:p.x,y:p.y,a:p.a,hp:p.hp,life:p.life,back:p.hp?0:clock()+2500,...fitFields(p.fit)});
    }
    const cmd=movement(queued??(validPoint(own?.routeGoal)?{kind:'waypoint',...own.routeGoal}:
     validPoint({x:own?.x2,y:own?.y2})?{kind:'move',x:own.x2,y:own.y2}:null));
@@ -276,7 +277,7 @@ export function createCellNode({side,session,instance,clock=Date.now,playable=fa
    // The only healing in this preset takes place at the station.
    if(!combat&&lastP01&&d.ship.hp>lastP01.hp+2&&!docked(lastP01,LAB_SECTOR)&&!docked(d.ship,LAB_SECTOR))return;
    epoch=d.epoch;transfer=null;confirmedSide=side;stage=side;hits=Math.max(hits,d.hits);
-   Object.assign(seed(local,P01,t),{x:d.ship.x,y:d.ship.y,a:d.ship.a,hp:d.ship.hp,life:d.ship.life,...fitFields(d.ship.fit)});
+   equipAuthority(P01,t,{x:d.ship.x,y:d.ship.y,a:d.ship.a,hp:d.ship.hp,life:d.ship.life,...fitFields(d.ship.fit)});
    const wanted=a?(heldInput??(inputSeq>d.seenInput?lastInput:d.resume)):d.resume;
    lastInput=movement(wanted);
    if(lastInput)action(local,P01,lastInput,t);
@@ -365,7 +366,7 @@ export function createCellNode({side,session,instance,clock=Date.now,playable=fa
   if(!a&&m.type==='commit'&&(!playable||epoch<=1)&&(stage==='prepared'||stage==='B')&&validPose(d.ship)&&(combat||d.ship.life===initial.life)&&
    (combat||d.ship.hp===initial.hp)&&d.ship.x>=boundary&&d.ship.x<=boundary+45){
    if(stage==='prepared'){
-    Object.assign(seed(local,P01,t),{x:d.ship.x,y:d.ship.y,a:d.ship.a,hp:d.ship.hp,life:d.ship.life,...fitFields(d.ship.fit)});
+    equipAuthority(P01,t,{x:d.ship.x,y:d.ship.y,a:d.ship.a,hp:d.ship.hp,life:d.ship.life,...fitFields(d.ship.fit)});
     stage='B';if(playable){epoch=1;confirmedSide='B';}
     if(!playable)route(P01,point(...ends[P01]),t);
     else{lastInput=movement(d.resume);if(lastInput)action(local,P01,lastInput,t);}

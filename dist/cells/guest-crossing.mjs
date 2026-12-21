@@ -1,4 +1,4 @@
-import {fitFields} from './ships/loadout.mjs?v=3-v74';
+import {fitFields} from './ships/loadout.mjs?v=4-v75';
 
 // The invitation controls which pilot receives input, not which cell runs it.
 // This handoff owns only the guest ship; its epoch is independent of P01.
@@ -62,7 +62,7 @@ export function guestCrossing({side,id,pilots,seed,apply,pose,validPose,movement
   if(side==='A'?(x>boundary-8||x<boundary-54):(x<boundary+8||x>boundary+54))return;
   if(!pilots[id]&&d.epoch===epoch+1){
    epoch=d.epoch;outgoing=null;owner=side;projected=null;eligibleAt=t+170;
-   const ship=seed(t);Object.assign(ship,{x:d.ship.x,y:d.ship.y,a:d.ship.a,hp:d.ship.hp,life:d.ship.life,...fitFields(d.ship.fit)});
+   seed(t,{x:d.ship.x,y:d.ship.y,a:d.ship.a,hp:d.ship.hp,life:d.ship.life,...fitFields(d.ship.fit)});
    const newer=controller&&(queued??(sentSeq>d.seen?lastIntent:null));
    lastIntent=movement(newer||d.resume);
    if(lastIntent)apply(lastIntent,t);
