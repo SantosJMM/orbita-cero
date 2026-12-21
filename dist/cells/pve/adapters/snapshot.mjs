@@ -1,8 +1,8 @@
 // Celdas PvE wire codec. Relative deadlines permit takeover on another clock.
-import {WAVE_DELAY,SPAWN_GAP,MAX_DOWN,ALERT_MS,ESCAPE_REPLAN,SCAN_MS,SEARCH_MS,SCAN_COOLDOWN,MODES,slots,cell,stats} from '../domain/profiles.mjs?v=1';
-import {bounds,positions,rangeCell,copyPoint} from '../domain/arena.mjs?v=1';
+import {WAVE_DELAY,SPAWN_GAP,MAX_DOWN,ALERT_MS,ESCAPE_REPLAN,SCAN_MS,SEARCH_MS,SCAN_COOLDOWN,MODES,slots,cell,stats,slotFor,enemyProfiles} from '../domain/profiles.mjs?v=2';
+import {bounds,positions,rangeCell,copyPoint} from '../domain/arena.mjs?v=2';
 
-import {mobile,otherCell,scoutBounds,seam,transferAge,unitCell} from '../domain/scout-transfer.mjs?v=1';
+import {mobile,otherCell,scoutBounds,seam,transferAge,unitCell} from '../domain/scout-transfer.mjs?v=2';
 
 const number=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
 const pos=p=>p&&number(p.x,0,3200)&&number(p.y,0,2000);
@@ -59,7 +59,7 @@ export function receiveCombatSnapshot({replica,remoteWaves,remoteGates,remoteSho
   replica[k]={x,y,a,hp,life,scan,
    ...(versioned?{owner,handoff:epoch,offered}:{}),...(moving&&d.travel===true?{travel:true}:{}),patrol:number(d.patrol,0,3)&&Number.isInteger(d.patrol)?d.patrol:0,
    scanAfter:number(d.scanAfter,0,SCAN_COOLDOWN)?t+d.scanAfter:0,retired:d.retired===true,
-   ...(pursuit?{report:{...copyPoint(d.report),id:d.report.id,life:d.report.life},searchUntil:t+d.search}:{}),mode:MODES.includes(d.mode)?d.mode:'patrol',home:pos(d.home)&&rangeCell(d.home,owner)?copyPoint(d.home):positions[moving?owner+'2':k][0],
+   ...(pursuit?{report:{...copyPoint(d.report),id:d.report.id,life:d.report.life},searchUntil:t+d.search}:{}),mode:MODES.includes(d.mode)?d.mode:'patrol',home:pos(d.home)&&rangeCell(d.home,owner)?copyPoint(d.home):positions[moving?slotFor(owner,stats(k).kind):k][0],
    returning:d.returning===true,aim,tracking:idCheck(d.tracking)?d.tracking:null,back:t+d.wait,cool:t+d.cooldown,hurt:d.flashing===true?t+170:0,
    ...(!hp&&number(d.downFor,0,MAX_DOWN)?{downAt:t-d.downFor}:{}),
    ...(wasHit?{alert:provoked.id,alertLife:provoked.life,alertUntil:t+provoked.wait}:{}),
@@ -69,7 +69,7 @@ export function receiveCombatSnapshot({replica,remoteWaves,remoteGates,remoteSho
   if(!s||!allowed.includes(s.cell)||typeof s.seq!=='string'||!/^[-a-f0-9]+:[0-9]+$/.test(s.seq)||s.seq.length>56||
     !['a','b','labB','drone'].includes(s.slot)||!['x','y','x2','y2'].every(k=>number(s[k],0,3200)))continue;
   if(!Object.hasOwn(remoteShots,s.seq))remoteShots[s.seq]={seq:s.seq,x:s.x,y:s.y,x2:s.x2,y2:s.y2,slot:s.slot,
-   kind:['scout','guard','interceptor'].includes(s.kind)?s.kind:undefined,blocked:s.blocked===true,until:t+230};
+   kind:Object.hasOwn(enemyProfiles,s.kind)?s.kind:undefined,blocked:s.blocked===true,until:t+230};
  }
  for(const [id,s] of Object.entries(remoteShots))if(s.until<t-500)delete remoteShots[id];
 }

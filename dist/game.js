@@ -72,7 +72,7 @@ const launch=parseFlight(url.href);let ownCallsign='Piloto';
 const playableCells=launch.cells;
 const nativeCells=playableCells||(launch.lab&&url.hash==='#celdas-webrtc');
 const labModule=launch.lab&&!nativeCells?await import('./lab-room.js?v=6-v40'):null;
-const cellsModule=nativeCells?await import('./cells/cells-flight-ui.mjs?v=22-v68'):null;
+const cellsModule=nativeCells?await import('./cells/cells-flight-ui.mjs?v=22-v70'):null;
 try{ownCallsign=readPilot(localStorage)?.name??ownCallsign;}catch{}
 if(launch.offer!==null||launch.answer!==null){url.hash='';history.replaceState(null,'',url);}
 const coarsePointer=matchMedia('(pointer: coarse)');

@@ -2,10 +2,10 @@
 // pacing. Network I/O, message validation, and rendering stay outside this module.
 import {RANGE,docked,distance,obstruction} from '../../../sim.js?v=waypoint1-v40';
 import {LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
-import {WAVE_DELAY,SPAWN_GAP,ALERT_MS,SEARCH_MS,SCAN_COOLDOWN,ENEMIES,slots,cell,stats} from './profiles.mjs?v=1';
-import {positions,pilotReturn,near,rangeCell,pickSpawn} from './arena.mjs?v=1';
-import {adoptScout,mobile,newest,offerScout,otherCell,unitCell} from './scout-transfer.mjs?v=1';
-import {updateEnemy} from './behaviors.mjs?v=1';
+import {WAVE_DELAY,SPAWN_GAP,ALERT_MS,SEARCH_MS,SCAN_COOLDOWN,ENEMIES,slots,stats,spawnSlots,slotFor,slotsForSimulation} from './profiles.mjs?v=2';
+import {positions,pilotReturn,near,rangeCell,pickSpawn} from './arena.mjs?v=2';
+import {adoptScout,mobile,newest,offerScout,otherCell,unitCell} from './scout-transfer.mjs?v=2';
+import {enemyStrategies} from './behaviors/index.mjs?v=1';
 
 export const combatCommand=m=>m?.kind==='respawn'?{kind:'respawn'}:
  m?.kind==='fire'&&ENEMIES.includes(m.target)&&Number.isSafeInteger(m.life)&&m.life>0?
@@ -44,7 +44,7 @@ export function createCombat({army,waves,gates,readReplica,onBeam}){
    if(d.scan){d.scan=null;d.scanAfter=t+1200;}
    d.hp=Math.max(0,d.hp-20);d.hurt=t+230;
    if(d.hp){d.alert=id;d.alertLife=p.life;d.alertUntil=t+ALERT_MS;}
-   else{d.downAt=t;d.back=k.endsWith('3')?0:t+returnDelay(k,owns);d.scan=null;d.tracking=null;d.alert=null;d.route=null;d.aim=null;d.escape=null;}
+   else{d.downAt=t;d.back=spawnSlots[k].arrival==='dispatch'?0:t+returnDelay(k,owns);d.scan=null;d.tracking=null;d.alert=null;d.route=null;d.aim=null;d.escape=null;}
   }
   return true;
  }
@@ -52,32 +52,32 @@ export function createCombat({army,waves,gates,readReplica,onBeam}){
   const moved=new Set();
   for(const base of owns){
    const live=Object.entries(pilots).filter(([id,p])=>id!==exclude&&p.hp&&rangeCell(p,base)&&!docked(p,LAB_SECTOR));
-   if(live.length&&army[base])waves[base]??=t+WAVE_DELAY;
-   for(const k of [base,...slots.filter(mobile),base+'3']){
+   if(live.length&&army[slotFor(base,'guard')])waves[base]??=t+WAVE_DELAY;
+   for(const k of slotsForSimulation(base)){
     let d=army[k];
     if(unitCell(k,d)!==base||d?.offered||moved.has(k))continue;
     if(mobile(k)&&!d&&readReplica(k))continue;
-    const spec=stats(k);
-    if(k.endsWith('3')&&!d?.hp)continue;
+    const spec=stats(k),{arrival}=spawnSlots[k];
+    if(arrival==='dispatch'&&!d?.hp)continue;
     if(d&&!d.hp){
      // Preserve time already spent down, but recalculate as the map fills/empties.
      d.downAt??=Math.min(t,(d.back??t)-spec.previousReturn);
      d.back=Math.max(d.downAt+returnDelay(k,owns),gates[base]??0);
     }
-    if((!d||(!d.hp&&t>=d.back))&&live.length&&t>=(gates[base]??0)&&(k===base||t>=waves[base])){
-     const life=(d?.life??0)+1,spawn=pickSpawn(mobile(k)?base+'2':k,life,pilots,army);
+    if((!d||(!d.hp&&t>=d.back))&&live.length&&t>=(gates[base]??0)&&(arrival==='initial'||t>=waves[base])){
+     const life=(d?.life??0)+1,spawn=pickSpawn(mobile(k)?slotFor(base,spec.kind):k,life,pilots,army);
      if(spawn){
       d=army[k]={...spawn,home:spawn,a:base==='A'?0:Math.PI,hp:spec.maxHP,life,cool:t+925,back:0,hurt:0,patrol:0,
        ...(mobile(k)&&d?.owner?{owner:base,handoff:d.handoff??0}:{})};
       gates[base]=t+SPAWN_GAP;
-      if(k===base)waves[base]??=t+WAVE_DELAY;
+      if(arrival==='initial')waves[base]??=t+WAVE_DELAY;
      }
     }
     if(!d?.hp)continue;
     d.home??=positions[k][0];
     const mates=Object.entries(army).filter(([other,p])=>other!==k&&unitCell(other,p)===base&&p.hp).map(([,p])=>p);
-    const reportSlot=base+'3',reinforcement=army[reportSlot];
-    updateEnemy({d,k,base,spec,live,dt,t,mates,reinforcementActive:Boolean(reinforcement?.hp),onBeam,onCross(){
+    const reportSlot=slotFor(base,'interceptor'),reinforcement=army[reportSlot];
+    enemyStrategies[spec.kind]({d,k,base,spec,live,dt,t,mates,reinforcementActive:Boolean(reinforcement?.hp),onBeam,onCross(){
      offerScout(d);
      if(owns.includes(otherCell(base))){Object.assign(d,adoptScout(k,d));moved.add(k);}
     },onReport(report){

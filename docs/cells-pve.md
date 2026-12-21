@@ -20,7 +20,12 @@ dist/cells/
     domain/
       profiles.mjs            # drone profiles, stable slot IDs and tuning
       arena.mjs               # spawn sites, collision clearance and movement
-      behaviors.mjs           # scout, guard and interceptor state transitions
+      behaviors/
+        index.mjs             # explicit type-to-strategy registry
+        guard.mjs             # territory, engagement and return to post
+        scout.mjs             # survey, scan, report, retreat and crossing
+        interceptor.mjs       # investigations and withdrawal
+        shared.mjs            # shared aiming, firing and evasive movement
       combat.mjs              # tick, damage, respawns and reinforcement dispatch
     adapters/
       snapshot.mjs            # PvE payload validation and relative deadlines
@@ -61,3 +66,18 @@ state or in-transit offer. A frame never received before disconnection
 cannot be recovered. Once a survivor owns both cells it can adopt a
 scout locally without waiting for a second browser. No additional
 pilots, equipment, currencies or cross-cell firing were added.
+
+
+## Strategy dispatch (v70)
+
+The spawn roster in profiles.mjs explicitly maps each persistent slot ID to
+its type, birth cell and spawn policy. For each active unit, combat.mjs
+looks up that type once in the enemyStrategies registry and delegates the
+tick. Each role owns its decisions. Shared mechanics (aim cancellation,
+validating a charged shot, starting pursuit and evasive movement) do not
+branch on role. Strategies don't know how network snapshots are encoded.
+
+The ScoutReported event is still resolved synchronously by the cell's
+authority. The receiving cell restores the same stable ID from a snapshot
+and uses the same registry to choose its strategy. Rules-11 packets and
+existing checkpoint formats did not change in this version.

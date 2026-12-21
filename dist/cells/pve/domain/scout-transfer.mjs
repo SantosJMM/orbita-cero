@@ -1,9 +1,9 @@
 // A scout's callsign belongs to its birth slot, but its simulation belongs to
 // its current cell. An offered scout is frozen until the destination adopts it.
 import {LAB_CELL} from '../../../lab-geometry.js?v=2-v40';
-import {cell,stats} from './profiles.mjs?v=1';
+import {cell,stats} from './profiles.mjs?v=2';
 
-export const mobile=k=>stats(k).kind==='scout';
+export const mobile=k=>stats(k)?.mobile===true;
 export const unitCell=(k,d)=>mobile(k)?d?.owner??cell(k):cell(k);
 export const otherCell=c=>c==='A'?'B':'A';
 export const transferAge=d=>(d?.handoff??0)*2+(d?.offered?0:1);

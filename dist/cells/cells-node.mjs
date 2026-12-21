@@ -1,5 +1,5 @@
 import {guestCrossing} from './guest-crossing.mjs?v=3-v59';
-import {cellCombat,combatCommand} from './cells-pve.mjs?v=4-v68';
+import {cellCombat,combatCommand} from './cells-pve.mjs?v=4-v70';
 import {action,docked,fresh,join,tick} from '../sim.js?v=waypoint1-v40';
 import {LAB_CELL,LAB_SECTOR,labPoint} from '../lab-geometry.js?v=2-v40';
 import {isPilotId} from '../rtc-peer.js?v=4';

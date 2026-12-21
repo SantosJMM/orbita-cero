@@ -31,3 +31,17 @@ test('stationary scan payload remains backward compatible and restores relative 
  assert.equal(replica.remoteGates.A,27150);
  assert.equal(state.army.A2.scan.at,2450);
 });
+
+test('each declared spawn profile selects a distinct strategy, not a suffix from its ID',async()=>{
+ const {enemyProfiles,spawnSlots,stats,slotsForSimulation}=await import('../dist/cells/pve/domain/profiles.mjs');
+ const {enemyStrategies}=await import('../dist/cells/pve/domain/behaviors/index.mjs');
+ assert.deepEqual(Object.keys(enemyStrategies).sort(),Object.keys(enemyProfiles).sort());
+ assert.equal(new Set(Object.values(enemyStrategies)).size,3);
+ for(const [id,record] of Object.entries(spawnSlots)){
+  assert.equal(stats(id),enemyProfiles[record.type]);
+  assert.equal(typeof enemyStrategies[record.type],'function');
+ }
+ assert.equal(stats('not-a-slot3'),undefined);
+ assert.deepEqual(slotsForSimulation('A'),['A','A2','B2','A3']);
+ assert.deepEqual(slotsForSimulation('B'),['B','A2','B2','B3']);
+});
