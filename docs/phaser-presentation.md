@@ -33,3 +33,7 @@ Verification:
 The hull remains an Image. Destruction is a temporary Phaser Sprite with a transparent 12-frame sheet, played once at 24 FPS. Its position is the last rendered position of the ship; unlike the hull, it stays there. The sequence moves from a compact flash through an expanding halo to fading fragments. The renderer reuses up to eight effect objects and respects reduced motion.
 
 The renderer observes the same ship ID and life go from live to zero hull. A repeated snapshot, a spectator arriving after the kill, a vanished pilot, or an Interceptor retiring does not trigger another explosion. A respawn gets a new life, so the next actual loss can play normally. Combat and replication do not depend on the effect. Regenerate the asset with `python tools/render-explosion-sheet.py` (Pillow).
+
+## Station and obstacle art
+
+`map-art.mjs` preloads four small textures, draws them as persistent Phaser Images at the original coordinates, and toggles them with the active sector. The station is smaller than the safe-zone radius; rings, portal, grid, and radar remain separate from the art. The three asteroid designs never change pathfinding, obstruction, or collision rules. See [art/terrain](../art/terrain/README.md).

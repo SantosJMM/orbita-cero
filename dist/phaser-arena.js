@@ -1,3 +1,4 @@
+import {mapPaint,preloadMapArt} from './render/map-art.mjs?v=1';
 import {preloadVigiaEffects} from './render/ship-view.mjs?v=3-v76';
 import {preloadDestruction} from './render/ship-explosion.mjs?v=1';
 import {DRONE,RANGE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE} from './sim.js?v=waypoint1-v40';
@@ -15,10 +16,12 @@ const STAR_W=578,STAR_H=448;
 const STARS=Array.from({length:72},(_,i)=>({x:((i*1579+73)%2671)/2671,y:((i*i*179+19)%2711)/2711,r:i%8===0?1.7:.7,l:(i%3+1)/3}));
 function terrain(scene,sector){
  const g=scene.add.graphics(),violet=sector.id===2,{w:W,h:H}=sector;
+ const painted=mapPaint(scene,sector);
  g.lineStyle(2,violet?0x655081:0x2d5672,.9).strokeRect(1,1,W-2,H-2);
  for(let x=0;x<W;x+=100)line(g,x,0,x,H,violet?0x583c73:0x294566,1,.24);
  for(let y=0;y<H;y+=100)line(g,0,y,W,y,violet?0x583c73:0x294566,1,.24);
  for(const [i,r] of sector.rocks.entries()){
+  if(painted.asteroid(r,i))continue;
   const points=Array.from({length:10},(_,j)=>{
    const a=j*Math.PI/5,q=r.r*(.8+.2*Math.sin((j+1)*(i+3)*1.11)**2);
    return[Math.cos(a)*q,Math.sin(a)*q];
@@ -31,14 +34,19 @@ function terrain(scene,sector){
   }
  }
  const {x,y,r}=sector.dock;
- disk(g,x,y,r,0x5ceab2,.12);ring(g,x,y,r,0x6cf5be,2,.78);
- ring(g,x,y,164,0x23485a,2);ring(g,x,y,185,0x1b3249);
- for(let i=0;i<8;i++){
+ disk(g,x,y,r,0x5ceab2,.10);ring(g,x,y,r,0x6cf5be,2,.80);
+ if(painted.station()){
+  // Safety still reads as a thin navigation overlay outside the artwork.
+  dashedRing(g,x,y,r+12,0x72cdb5,.30,.45);
+ }else{
+  ring(g,x,y,164,0x23485a,2);ring(g,x,y,185,0x1b3249);
+  for(let i=0;i<8;i++){
   const a=i*TAU/8;
   line(g,x+76*Math.cos(a),y+76*Math.sin(a),x+160*Math.cos(a),y+160*Math.sin(a),0x1d4760,4);
   polygon(g,x+125*Math.cos(a),y+125*Math.sin(a),[[-13,-7],[13,-7],[13,7],[-13,7]],0x294052,a);
  }
- disk(g,x,y,74,0x0a192b);ring(g,x,y,74,0x3e6882,5);ring(g,x,y,50,0x21415c,12);ring(g,x,y,23,0x6495ac,2);
+  disk(g,x,y,74,0x0a192b);ring(g,x,y,74,0x3e6882,5);ring(g,x,y,50,0x21415c,12);ring(g,x,y,23,0x6495ac,2);
+ }
  const gate=sector.gate;
  if(gate){
  disk(g,gate.x,gate.y,gate.r,sector.tint,.16);
@@ -54,9 +62,9 @@ function terrain(scene,sector){
   bake(scene,g,key,W,H);
   ground=scene.add.image(0,0,key).setOrigin(0);
  }
- const dockLabel=scene.add.text(x,y+205,'ESTACIÓN '+String(sector.id).padStart(2,'0')+' · ÁREA SEGURA',{...font,color:'#a4bdd7'}).setOrigin(.5,0);
+ const dockLabel=scene.add.text(x,y+r+24,'ESTACIÓN '+String(sector.id).padStart(2,'0')+' · ÁREA SEGURA',{...font,color:'#a4bdd7'}).setOrigin(.5,0).setDepth(.5);
  const gateLabel=gate?scene.add.text(gate.x,gate.y+gate.r+16,'PORTAL · '+sectorTitle(gate.to).toUpperCase(),{...font,color:violet?'#eed3ff':'#abedff'}).setOrigin(.5,0):null;
- return visible=>{ground.setVisible(visible);dockLabel.setVisible(visible);gateLabel?.setVisible(visible);};
+ return visible=>{ground.setVisible(visible);painted.setVisible(visible);dockLabel.setVisible(visible);gateLabel?.setVisible(visible);};
 }
 
 function starfield(scene){
@@ -168,7 +176,7 @@ export function startArena(Phaser,parent,makeView,onRenderer,onFrameEnd,{withLab
  }
  class Arena extends Phaser.Scene{
   constructor(){super('arena');}
-  preload(){preloadShipArt(this.load);preloadDestruction(this.load);preloadVigiaEffects(this.load);}
+  preload(){preloadShipArt(this.load);preloadDestruction(this.load);preloadVigiaEffects(this.load);preloadMapArt(this.load);}
   create(){
    this.terrains=sectors.map(id=>terrain(this,sectorOf(id)));this.currentSector=null;
    this.droneRanges=droneRanges(this);
