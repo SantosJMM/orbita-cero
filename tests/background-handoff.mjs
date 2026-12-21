@@ -11,6 +11,7 @@ import {createHash} from 'node:crypto';
 import {localDatabase} from './lobby-db.mjs';
 
 class Control extends EventTarget {
+ nodeType=1;isConnected=true;
  open=false;opens=0;hidden=false;
  showModal(){this.open=true;this.opens++;}
  close(){this.open=false;}

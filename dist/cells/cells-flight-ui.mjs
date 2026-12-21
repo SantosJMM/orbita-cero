@@ -1,3 +1,4 @@
+import {mountCellsView} from '../ui/cells-view.mjs?v=1';
 import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from './ships/loadout.mjs?v=4-v75';
 import {flightRecovery,recoveryRef,recoveryURL} from './recovery.mjs?v=2-v64';
 import {cellInvite,cellRelay} from './cells-relay.mjs?v=9-v64';
@@ -8,7 +9,8 @@ import {LAB_SECTOR} from '../lab-geometry.js?v=2-v40';
 
 export {P01};
 export function connectNativeCells({by,onState,playable=false,callsign=null,onPilot=()=>{}}){
- const dialog=by('cellDialog'),input=by('cellCodeIn'),output=by('cellCodeOut'),note=by('cellPairStatus');
+ const dialog=by('cellDialog'),input=by('cellCodeIn'),output=by('cellCodeOut');
+ const {model:ui}=mountCellsView(document);
  const preview=fresh(LAB_SECTOR);
  Object.assign(preview.drone,{hp:0,back:Infinity});
  preview.pilots[P01]={slot:'a',x:1365,y:582,a:0,hp:100,life:1,x2:null,y2:null};
@@ -20,18 +22,18 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
  let lastSaved=0,request=null;
 
  let notice='',path='internet';
- const text=(id,value)=>{const el=by(id);if(el.textContent!==value)el.textContent=value;};
+ const text=(id,value)=>{ui.text[id]=value;};
  if(playable){
-  by('cellLiveTitle').textContent='Vuelo por Celdas';
-  by('cellPairTitle').textContent='Invitación a Celdas';
-  by('cellStart').hidden=true;
-  by('cellPairOpen').textContent='Invitación';
-  by('cellOnlineSetup').hidden=false;by('cellManualSetup').hidden=true;
+  ui.text.cellLiveTitle='Vuelo por Celdas';
+  ui.text.cellPairTitle='Invitación a Celdas';
+  ui.hidden.cellStart=true;
+  ui.text.cellPairOpen='Invitación';
+  ui.hidden.cellOnlineSetup=false;ui.hidden.cellManualSetup=true;
   const home=by('cellHome'),exit=by('cellLeaveFlight');
-  home.hidden=true;exit.hidden=false;
+  ui.hidden.cellHome=true;ui.hidden.cellLeaveFlight=false;
   exit.onclick=async()=>{
    if(leaving)return;
-   leaving=true;exit.disabled=true;exit.textContent='Volviendo al hangar…';
+   leaving=true;ui.disabled.cellLeaveFlight=true;ui.text.cellLeaveFlight='Volviendo al hangar…';
    text('cellLabStatus','Guardando tu plaza y cediendo el mando…');
    let timer;
    try{
@@ -42,12 +44,12 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
    }
   };
   home.href='./';
-  for(const key of ['cellDropAtCommit','cellDisconnect','cellResend','cellRetries'])by(key).hidden=true;
+  for(const key of ['cellDropAtCommit','cellDisconnect','cellResend','cellRetries'])ui.hidden[key]=true;
   if(invite){
-   by('cellCreateLink').hidden=true;by('cellJoinArmed').hidden=false;
-   by('cellOnlineHelp').textContent='Elige tu arma antes de entrar al vuelo invitado.';
+   ui.hidden.cellCreateLink=true;ui.hidden.cellJoinArmed=false;
+   ui.text.cellOnlineHelp='Elige tu arma antes de entrar al vuelo invitado.';
   }
-  if(recovery)by('cellFitting').hidden=true;
+  if(recovery)ui.hidden.cellFitting=true;
   const select=by('cellWeapon'),pilot=SHIP_PROFILES[DEFAULT_SHIP];
   for(const [id,weapon] of Object.entries(WEAPONS))select.append(new Option(weapon.name,id));
   let previous;try{previous=localStorage.getItem('orbita.cells.weapon');}catch{}
@@ -59,9 +61,9 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
   }
   select.onchange=()=>{try{localStorage.setItem('orbita.cells.weapon',select.value);}catch{}updateWeapon();};
   updateWeapon();
-  by('cellLabStatus').textContent='Sin conexión';
-  by('cellFlightHint').hidden=false;
-  by('cellFlightHint').textContent='Conecta dos navegadores para empezar.';
+  ui.text.cellLabStatus='Sin conexión';
+  ui.hidden.cellFlightHint=false;
+  ui.text.cellFlightHint='Conecta dos navegadores para empezar.';
  }
  const hooks={
   checkpoint(seat){
@@ -76,33 +78,33 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
   },
   onAdmission(pending){
    if(request?.id===pending?.id)return;
-   request=pending;by('cellAdmission').hidden=!pending;
+   request=pending;ui.hidden.cellAdmission=!pending;
    if(pending)text('cellAdmissionText','Una cuenta autorizada por el sitio solicita entrar (…'+pending.accountHint+').');
   },
-  onOpen(send){node?.attach(send);note.textContent='Canal abierto. Esperando al otro piloto…';},
+  onOpen(send){node?.attach(send);ui.text.cellPairStatus='Canal abierto. Esperando al otro piloto…';},
   onMessage(m){
    node?.receive(m);
    // Data-channel callbacks still arrive between timer ticks. Let them
    // advance the simulation when the other window is not being rendered.
    if(playable&&node)pulse();
   },
-  onClose(){node?.detach();if(!busy)note.textContent='Canal cerrado. Reintentando conexión…';},
+  onClose(){node?.detach();if(!busy)ui.text.cellPairStatus='Canal cerrado. Reintentando conexión…';},
   onPath(next){path=next;},
-  onStatus(message){notice=message;note.textContent=message;},
+  onStatus(message){notice=message;ui.text.cellPairStatus=message;},
   onExpired({id,role,message}){
    store.remove(id,role);
    node=null;session=null;side=null;wasReady=false;path='internet';request=null;
    instance=crypto.randomUUID();notice=message;
    history.replaceState(null,'',location.pathname+location.search);
-   by('cellCreateLink').hidden=false;by('cellCreateLink').disabled=false;
-   by('cellInviteBox').hidden=true;by('cellInviteLink').value='';
-   by('cellFitting').hidden=false;by('cellJoinArmed').hidden=true;
-   by('cellAdmission').hidden=true;
+   ui.hidden.cellCreateLink=false;ui.disabled.cellCreateLink=false;
+   ui.hidden.cellInviteBox=true;by('cellInviteLink').value='';
+   ui.hidden.cellFitting=false;ui.hidden.cellJoinArmed=true;
+   ui.hidden.cellAdmission=true;
    text('cellLabStatus','Vuelo vencido');text('cellLabNode','Sin vuelo activo');
    text('cellAuthority','');text('cellEvents','');
    text('cellFlightHint','Crea un vuelo nuevo para volver a la cabina.');
    text('cellOnlineHelp','Crea un vuelo y comparte su enlace.');
-   note.textContent=message;
+   ui.text.cellPairStatus=message;
    renderRecovery();
    onPilot(P01);onState({sectors:{1:preview,2:fresh(2)},transits:0},false);
    if(!dialog.open)dialog.showModal();
@@ -118,7 +120,7 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
   if(playable)onPilot(side==='A'?P01:P03);
   const weapon=by('cellWeapon').value;
   const loadout=playable?{profile:DEFAULT_SHIP,weapon:isWeapon(weapon)?weapon:DEFAULT_WEAPON}:null;
-  if(playable){by('cellFitting').hidden=true;by('cellJoinArmed').hidden=true;}
+  if(playable){ui.hidden.cellFitting=true;ui.hidden.cellJoinArmed=true;}
   node=createCellNode({side,session,instance,playable,managed:playable,combat:playable,callsign,loadout,restore:saved,onCut:()=>playable?peer.pause():peer.close()});
  }
  function sync(){
@@ -140,24 +142,24 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
    :ownCell==='A'?'Celda A · Cruza el borde hacia la derecha para entrar en B.':'Celda B · Cruza el borde hacia la izquierda para entrar en A.');
   text('cellRetries','Reenvíos descartados aquí: '+s.duplicates);
   text('cellEvents',s.events.join('\n'));
-  by('cellStart').disabled=s.side!=='A'||!s.ready||s.run;
-  by('cellDropAtCommit').disabled=s.side!=='A'||['transit','remote'].includes(s.stage);
+  ui.disabled.cellStart=s.side!=='A'||!s.ready||s.run;
+  ui.disabled.cellDropAtCommit=s.side!=='A'||['transit','remote'].includes(s.stage);
   by('cellDropAtCommit').setAttribute('aria-pressed',String(s.cut));
-  by('cellDisconnect').disabled=!s.connected;
-  by('cellResend').disabled=!s.canRetry;
-  by('cellOffer').disabled=busy||side==='B';
-  by('cellAnswer').disabled=busy||side==='A';
-  by('cellAccept').disabled=busy||side!=='A';
-  if(s.ready&&!wasReady&&dialog.open){dialog.close();note.textContent='Enlace verificado.';}
+  ui.disabled.cellDisconnect=!s.connected;
+  ui.disabled.cellResend=!s.canRetry;
+  ui.disabled.cellOffer=busy||side==='B';
+  ui.disabled.cellAnswer=busy||side==='A';
+  ui.disabled.cellAccept=busy||side!=='A';
+  if(s.ready&&!wasReady&&dialog.open){dialog.close();ui.text.cellPairStatus='Enlace verificado.';}
   wasReady=s.ready;
  }
  async function run(message,operation){
   if(busy||closed)return;
-  busy=true;note.textContent=message;sync();
-  for(const id of ['cellOffer','cellAnswer','cellAccept','cellCreateLink','cellJoinArmed','cellWeapon'])by(id).disabled=true;
+  busy=true;ui.text.cellPairStatus=message;sync();
+  for(const id of ['cellOffer','cellAnswer','cellAccept','cellCreateLink','cellJoinArmed','cellWeapon'])ui.disabled[id]=true;
   try{await operation();}
-  catch(error){note.textContent=error.message;}
-  finally{busy=false;sync();by('cellJoinArmed').disabled=!!node;by('cellWeapon').disabled=!!node;by('cellCreateLink').disabled=!!node;if(!node)for(const id of ['cellOffer','cellAnswer','cellAccept'])by(id).disabled=false;}
+  catch(error){ui.text.cellPairStatus=error.message;}
+  finally{busy=false;sync();ui.disabled.cellJoinArmed=!!node;ui.disabled.cellWeapon=!!node;ui.disabled.cellCreateLink=!!node;if(!node)for(const id of ['cellOffer','cellAnswer','cellAccept'])ui.disabled[id]=false;}
  }
  by('cellPairOpen').onclick=()=>{if(!dialog.open)dialog.showModal();};
  by('cellPairBack').onclick=()=>dialog.close();
@@ -165,23 +167,23 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
   if(side==='B')throw Error('En esta pestaña ya eres la celda B.');
   newNode('A',session??crypto.randomUUID());
   output.value='';output.value=await peer.offer(session);
-  note.textContent='Copia la oferta en el navegador de la celda B.';
+  ui.text.cellPairStatus='Copia la oferta en el navegador de la celda B.';
  });
  by('cellAnswer').onclick=()=>run('Preparando respuesta local…',async()=>{
   const code=peer.inspectOffer(input.value);
   newNode('B',code.match);
   output.value='';output.value=await peer.answer(input.value);
-  note.textContent='Copia la respuesta de vuelta a la celda A.';
+  ui.text.cellPairStatus='Copia la respuesta de vuelta a la celda A.';
  });
  by('cellAccept').onclick=()=>run('Abriendo el canal…',async()=>{
   if(side!=='A')throw Error('Solo la celda A aplica la respuesta.');
   await peer.accept(input.value);
-  note.textContent='Esperando conexión directa…';
+  ui.text.cellPairStatus='Esperando conexión directa…';
  });
  by('cellCopy').onclick=async()=>{
   if(!output.value)return;
-  try{await navigator.clipboard.writeText(output.value);note.textContent='Código copiado.';}
-  catch{output.focus();output.select();note.textContent='Código seleccionado. Cópialo y pégalo en el otro navegador.';}
+  try{await navigator.clipboard.writeText(output.value);ui.text.cellPairStatus='Código copiado.';}
+  catch{output.focus();output.select();ui.text.cellPairStatus='Código seleccionado. Cópialo y pégalo en el otro navegador.';}
  };
  function renderRecovery(){
    by('cellResumeList').replaceChildren();
@@ -191,7 +193,7 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
     link.textContent='Reanudar · '+r.seat.id.slice(0,6)+(r.seat.role==='A'?' · plaza A':' · plaza B');
     row.append(link);by('cellResumeList').append(row);
    }
-   by('cellResumeFlights').hidden=!by('cellResumeList').children.length;
+   ui.hidden.cellResumeFlights=!by('cellResumeList').children.length;
  }
  if(playable){
   if(!invite&&!recovery)renderRecovery();
@@ -200,13 +202,13 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
   });
   by('cellCreateLink').onclick=()=>run('Creando invitación…',async()=>{
    const entry=await peer.create(location.href);
-   newNode('A',entry.id);by('cellInviteLink').value=entry.href;by('cellInviteBox').hidden=false;
-   note.textContent='Comparte el enlace y deja esta pestaña abierta.';entry.begin();
+   newNode('A',entry.id);by('cellInviteLink').value=entry.href;ui.hidden.cellInviteBox=false;
+   ui.text.cellPairStatus='Comparte el enlace y deja esta pestaña abierta.';entry.begin();
   });
   by('cellShareLink').onclick=async()=>{
    const link=by('cellInviteLink');
-   try{await navigator.clipboard.writeText(link.value);note.textContent='Enlace copiado.';}
-   catch{link.focus();link.select();note.textContent='Enlace seleccionado. Cópialo y compártelo.';}
+   try{await navigator.clipboard.writeText(link.value);ui.text.cellPairStatus='Enlace copiado.';}
+   catch{link.focus();link.select();ui.text.cellPairStatus='Enlace seleccionado. Cópialo y compártelo.';}
   };
  }
  by('cellStart').onclick=()=>{node?.begin();sync();};

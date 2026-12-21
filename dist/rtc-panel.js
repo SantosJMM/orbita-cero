@@ -1,3 +1,4 @@
+import {mountPairingView} from './ui/pairing-view.mjs?v=1';
 import {CHANNEL,decodeCode,localCode} from './rtc-peer.js?v=4';
 
 import {invitationLink,matchStore,replicaStore,seedCheckpoint,matchLock,scanMatchSaves,deleteMatchSaves} from './match-save.js?v=7-v40';
@@ -11,9 +12,10 @@ import {sectorFor,allPilots} from './world.js?v=4-v40';
 
 export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=()=>{},initial={},callsign='Piloto',bridge=null}){
  const by=id=>document.getElementById(id);
- const dialog=by('pairDialog'),status=by('pairStatus'),output=by('pairOutput'),entry=by('pairEntry');
- const choose=by('pairChoices'),instructions=by('pairInstructions'),out=by('pairCode'),input=by('pairInput');
- const submit=by('pairSubmit'),copy=by('pairCopy'),exit=by('pairExit'),toggle=by('network');
+ const {model:ui}=mountPairingView(document);
+ const dialog=by('pairDialog');
+ const out=by('pairCode'),input=by('pairInput');
+ const copy=by('pairCopy'),exit=by('pairExit'),toggle=by('network');
  const isManaged=s=>Boolean(s?.auto||s?.via);
  const onWire=room=>bridge?.room===room;
  let session=null,online=null,soloSave=null,checking=false,probeTimer=null,recoveryTimer=null,recoveryEpoch=0,background=null;
@@ -22,21 +24,21 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
  const saves=matchStore(storage),replicas=replicaStore(storage),recent=recentMatches(storage);
  const nodeKey=id=>lobbyKey(knownHost(id)?'host':'guest',id);
  const owns=lobby=>online===lobby&&performance.now()<lobby.deadline;
- const stable=by('pairStable'),approve=by('pairApprove'),answerLink=by('pairReplyLink');
+ const stable=by('pairStable'),answerLink=by('pairReplyLink');
  const requestButton=by('pairOnlineGuest'),manualHost=by('pairManualHost');
- const cleanup=by('pairCleanup'),confirm=by('pairCleanupConfirm'),clear=by('pairCleanupCommit');
+ const cleanup=by('pairCleanup'),clear=by('pairCleanupCommit');
  let deletionPlan=null,deleting=false,recentPlan=null;
- const recentSection=by('pairRecentSection'),recentList=by('pairRecent');
- const cleanRecent=by('pairRecentCleanup'),recentConfirm=by('pairRecentConfirm');
+ const recentList=by('pairRecent');
+ const cleanRecent=by('pairRecentCleanup');
  function closeRecentConfirm(){
-  recentPlan=null;recentConfirm.hidden=true;cleanRecent.hidden=false;
+  recentPlan=null;ui.hidden.pairRecentConfirm=true;ui.hidden.pairRecentCleanup=false;
  }
  let linkedMatch=initial.id??null,temporaryCode='',forwardAbort=null;
  const short=id=>id.slice(0,8);
  async function copyText(value,message){
   if(!value)return;
-  try{await navigator.clipboard.writeText(value);status.textContent=message;}
-  catch{output.hidden=false;out.value=value;out.focus();out.select();status.textContent='Copia el texto seleccionado.';}
+  try{await navigator.clipboard.writeText(value);ui.text.pairStatus=message;}
+  catch{ui.hidden.pairOutput=false;out.value=value;queueMicrotask(()=>{out.focus();out.select();});ui.text.pairStatus='Copia el texto seleccionado.';}
  }
  function deleted(room){
   rememberRemoved(storage,[room]);showLinked();
@@ -48,17 +50,17 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   const record=linkedMatch&&saves.read(linkedMatch);
   if(record){
    draw('bookmark','Servidor '+short(linkedMatch)+' · Este dispositivo puede retomar su copia o entrar si el otro piloto ya está jugando.');
-   requestButton.hidden=true;
-   by('pairResumeLinked').hidden=false;
+   ui.hidden.pairOnlineGuest=true;
+   ui.hidden.pairResumeLinked=false;
   }else{
    draw('bookmark','Servidor '+short(linkedMatch)+' · Abre la partida desde cualquier dispositivo que ya tenga una copia.');
   }
  }
- const savedList=by('pairSaved'),savedSection=by('pairSavedSection'),link=by('pairLink');
+ const savedList=by('pairSaved'),link=by('pairLink');
  const date=new Intl.DateTimeFormat(undefined,{dateStyle:'short',timeStyle:'short'});
  function listMatches(){
   const records=saves.list().filter(r=>!isRemoved(storage,r.id));
-  savedSection.hidden=!records.length;
+  ui.hidden.pairSavedSection=!records.length;
   savedList.replaceChildren(...records.map((record,index)=>{
    const b=document.createElement('button');
    b.type='button';b.textContent=(index===0?'Retomar última partida':'Retomar partida')+' · '+date.format(record.at)+' · '+Object.keys(allPilots(record.state)).map(id=>'S'+String(sectorFor(record.state,id)).padStart(2,'0')).sort().join(' / ')
@@ -71,8 +73,8 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   }));
   const known=new Set(records.map(r=>r.id));
   const history=recent.list().filter(r=>!isRemoved(storage,r.id)),links=history.filter(r=>!known.has(r.id));
-  recentSection.hidden=!history.length;
-  by('pairRecentEmpty').hidden=links.length!==0;
+  ui.hidden.pairRecentSection=!history.length;
+  ui.hidden.pairRecentEmpty=links.length!==0;
   recentList.replaceChildren(...links.map(r=>{
    const a=document.createElement('a');a.href=matchLink(location.href,r.id);
    a.textContent='Sala '+short(r.id)+' · Abrir servidor';
@@ -82,31 +84,30 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
  function saveStatus(ok){
   if(!session||ok===session.saved)return;
   session.saved=ok;
-  if(session.playing)status.textContent=ok?'Progreso guardado en este navegador.':'No se pudo guardar en este navegador. Revisa el espacio o el modo privado.';
+  if(session.playing)ui.text.pairStatus=ok?'Progreso guardado en este navegador.':'No se pudo guardar en este navegador. Revisa el espacio o el modo privado.';
  }
  function draw(step,message){
-  const visible=(element,on)=>{element.hidden=!on;};
-  choose.hidden=!['idle','join','bookmark'].includes(step);
-  by('pairResumeLinked').hidden=true;
-  approve.hidden=step!=='approve';
-  cleanup.hidden=step!=='idle'||!scanMatchSaves(storage).length;
-  confirm.hidden=step!=='cleanup';
-  exit.hidden=step==='cleanup'||Boolean(session?.transferring);
-  requestButton.hidden=step!=='bookmark';
-  manualHost.hidden=step!=='idle';
-  by('pairHost').hidden=step==='bookmark';
-  by('pairGuest').hidden=step==='idle'?false:step==='join';
-  stable.hidden=!((['offer','answer','active'].includes(step)&&session?.matchId)||(['bookmark','idle','lobby','guest-wait'].includes(step)&&linkedMatch));
-  answerLink.hidden=step!=='answer'||!session?.matchId;
-  if(step==='idle'||step==='bookmark')listMatches();else{savedSection.hidden=true;recentSection.hidden=true;closeRecentConfirm();}
-  link.hidden=step!=='offer';
-  visible(output,['offer','answer','handoff-missing'].includes(step));
-  visible(entry,['join','offer'].includes(step));
-  submit.disabled=step==='working';
-  submit.textContent=step==='offer'?'Conectar al invitado':initial.offer?'Solicitar unirme':'Generar respuesta';
-  by('pairInputLabel').textContent=step==='offer'?'Código de respuesta del invitado':'Código de invitación del anfitrión';
-  by('pairOutputLabel').textContent=step==='offer'?'Invitación para el invitado':'Respuesta para el anfitrión';
-  instructions.textContent=({
+  ui.hidden.pairChoices=!['idle','join','bookmark'].includes(step);
+  ui.hidden.pairResumeLinked=true;
+  ui.hidden.pairApprove=step!=='approve';
+  ui.hidden.pairCleanup=step!=='idle'||!scanMatchSaves(storage).length;
+  ui.hidden.pairCleanupConfirm=step!=='cleanup';
+  ui.hidden.pairExit=step==='cleanup'||Boolean(session?.transferring);
+  ui.hidden.pairOnlineGuest=step!=='bookmark';
+  ui.hidden.pairManualHost=step!=='idle';
+  ui.hidden.pairHost=step==='bookmark';
+  ui.hidden.pairGuest=step==='idle'?false:step==='join';
+  ui.hidden.pairStable=!((['offer','answer','active'].includes(step)&&session?.matchId)||(['bookmark','idle','lobby','guest-wait'].includes(step)&&linkedMatch));
+  ui.hidden.pairReplyLink=step!=='answer'||!session?.matchId;
+  if(step==='idle'||step==='bookmark')listMatches();else{ui.hidden.pairSavedSection=true;ui.hidden.pairRecentSection=true;closeRecentConfirm();}
+  ui.hidden.pairLink=step!=='offer';
+  ui.hidden.pairOutput=!['offer','answer','handoff-missing'].includes(step);
+  ui.hidden.pairEntry=!['join','offer'].includes(step);
+  ui.disabled.pairSubmit=step==='working';
+  ui.text.pairSubmit=step==='offer'?'Conectar al invitado':initial.offer?'Solicitar unirme':'Generar respuesta';
+  ui.text.pairInputLabel=step==='offer'?'Código de respuesta del invitado':'Código de invitación del anfitrión';
+  ui.text.pairOutputLabel=step==='offer'?'Invitación para el invitado':'Respuesta para el anfitrión';
+  ui.text.pairInstructions=({
    idle:'El creador no es dueño. Cualquiera de los dos pilotos puede continuar el servidor desde su copia. Conecta ambos al mismo Wi-Fi.',
    join:'Pega la invitación del anfitrión. Si abriste el enlace de invitación, ya está listo para generar la respuesta.',
    working:'Preparando la conexión local…',
@@ -123,25 +124,25 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
    recovering:'El vuelo sigue abierto. El juego está comprobando quién puede continuar la simulación.',
    active:'Si un piloto sale, el otro puede seguir en el mismo servidor.',
   })[step]??'';
-  status.textContent=message??(step==='active'&&session?.host&&session.saved!==undefined?(session.saved?'Progreso guardado en este navegador.':'No se pudo guardar en este navegador.'):'');
-  exit.textContent=step==='recovering'?'Salir del servidor':soloSave?'Guardar y salir':step==='active'?(session?.matchId?'Guardar y salir':'Salir de la partida'):['idle','bookmark','handoff-ok','handoff-missing'].includes(step)?'Cerrar':'Cancelar';
+  ui.text.pairStatus=message??(step==='active'&&session?.host&&session.saved!==undefined?(session.saved?'Progreso guardado en este navegador.':'No se pudo guardar en este navegador.'):'');
+  ui.text.pairExit=step==='recovering'?'Salir del servidor':soloSave?'Guardar y salir':step==='active'?(session?.matchId?'Guardar y salir':'Salir de la partida'):['idle','bookmark','handoff-ok','handoff-missing'].includes(step)?'Cerrar':'Cancelar';
  }
  cleanRecent.onclick=()=>{
   recentPlan=recent.list();
   if(!recentPlan.length){listMatches();return;}
-  cleanRecent.hidden=true;recentConfirm.hidden=false;
+  ui.hidden.pairRecentCleanup=true;ui.hidden.pairRecentConfirm=false;
   const n=recentPlan.length;
-  by('pairRecentDetails').textContent='Se olvidarán '+n+(n===1?' sala reciente':' salas recientes')+' de este navegador. Tus partidas guardadas y sus enlaces siguen funcionando.';
-  by('pairRecentCancel').focus();
+  ui.text.pairRecentDetails='Se olvidarán '+n+(n===1?' sala reciente':' salas recientes')+' de este navegador. Tus partidas guardadas y sus enlaces siguen funcionando.';
+  queueMicrotask(()=>{by('pairRecentCancel').focus();});
  };
- by('pairRecentCancel').onclick=()=>{closeRecentConfirm();cleanRecent.focus();};
+ by('pairRecentCancel').onclick=()=>{closeRecentConfirm();queueMicrotask(()=>{cleanRecent.focus();});};
  by('pairRecentForget').onclick=()=>{
   if(!recentPlan)return;
   const result=recent.clearReviewed(recentPlan);
   closeRecentConfirm();listMatches();
-  status.textContent=!result.ok?'No se pudo limpiar la lista.':result.cleared===0?'No quedaban salas de la lista anterior.':
+  ui.text.pairStatus=!result.ok?'No se pudo limpiar la lista.':result.cleared===0?'No quedaban salas de la lista anterior.':
     result.cleared===1?'Se olvidó una sala reciente.':'Se olvidaron '+result.cleared+' salas recientes.';
-  (recentSection.hidden?exit:cleanRecent).focus();
+  queueMicrotask(()=>{(ui.hidden.pairRecentSection?exit:cleanRecent).focus();});
  };
  function localSize(bytes){
   return bytes<1024?bytes+' B':new Intl.NumberFormat('es',{maximumFractionDigits:1}).format(bytes/1024)+' KB';
@@ -152,19 +153,19 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   deletionPlan=scanMatchSaves(storage);
   if(!deletionPlan.length){draw('idle','No hay partidas guardadas en este navegador.');return;}
   draw('cleanup');
-  by('pairCleanupSummary').textContent='Se borrarán '+matches(deletionPlan.length)+' de este navegador ('+localSize(deletionPlan.reduce((n,e)=>n+e.bytes,0))+' aprox.). No podrás recuperarlas.';
-  clear.textContent='Borrar '+matches(deletionPlan.length);
-  by('pairCleanupCancel').focus();
+  ui.text.pairCleanupSummary='Se borrarán '+matches(deletionPlan.length)+' de este navegador ('+localSize(deletionPlan.reduce((n,e)=>n+e.bytes,0))+' aprox.). No podrás recuperarlas.';
+  ui.text.pairCleanupCommit='Borrar '+matches(deletionPlan.length);
+  queueMicrotask(()=>{by('pairCleanupCancel').focus();});
  };
  by('pairCleanupCancel').onclick=()=>{
   if(deleting)return;
-  deletionPlan=null;draw('idle');cleanup.focus();
+  deletionPlan=null;draw('idle');queueMicrotask(()=>{cleanup.focus();});
  };
  clear.onclick=async()=>{
   if(!deletionPlan||deleting||session||online)return;
-  deleting=true;clear.disabled=true;by('pairCleanupCancel').disabled=true;
+  deleting=true;ui.disabled.pairCleanupCommit=true;ui.disabled.pairCleanupCancel=true;
   const outcome=await deleteMatchSaves(storage,deletionPlan,navigator.locks);
-  deleting=false;clear.disabled=false;by('pairCleanupCancel').disabled=false;deletionPlan=null;
+  deleting=false;ui.disabled.pairCleanupCommit=false;ui.disabled.pairCleanupCancel=false;deletionPlan=null;
   if(outcome.removed.includes(linkedMatch)){
    linkedMatch=null;
    const url=new URL(location.href);url.searchParams.delete('sala');history.replaceState(null,'',url);
@@ -177,7 +178,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
    storage:'El navegador no permitió completar el borrado.',
   }[outcome.status]??'';
   draw('idle',[summary,failure].filter(Boolean).join(' '));
-  (cleanup.hidden?exit:cleanup).focus();
+  queueMicrotask(()=>{(ui.hidden.pairCleanup?exit:cleanup).focus();});
  };
  function stopSolo(message){
   if(!soloSave)return;
@@ -209,12 +210,12 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
    if(old?.auto&&!old.playing)void onlineCall(online,'retry',{attempt:old.auto}).catch(()=>{});
    online.pending=null;
    draw('lobby',(message+saved+' Compartiendo la sala para que el invitado pueda volver.').trim());
-   toggle.textContent='Sala abierta';
+   ui.text.network='Sala abierta';
   }else{
    if(online)stopOnline(false);
-   if(linkedMatch){showLinked();if(message)status.textContent=(message+saved).trim();}
+   if(linkedMatch){showLinked();if(message)ui.text.pairStatus=(message+saved).trim();}
    else draw('idle',(message+saved).trim());
-   toggle.textContent='Jugar en red';
+   ui.text.network='Jugar en red';
   }
   if(open&&!dialog.open)dialog.showModal();
  }
@@ -230,7 +231,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
  function resumeSolo(lobby,checkpoint,{preserve=false}={}){
   if(!checkpoint||!onSolo||!owns(lobby))return false;
   soloSave=onSolo({checkpoint,preserve,onSave:next=>saves.write(lobby.room,next),isAuthority:()=>owns(lobby)});
-  if(soloSave){if(dialog.open&&!preserve)dialog.close();toggle.textContent='Partida en red';}
+  if(soloSave){if(dialog.open&&!preserve)dialog.close();ui.text.network='Partida en red';}
   return Boolean(soloSave);
  }
  function disconnected(s,message){
@@ -283,7 +284,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
     }
    }
    out.value='';input.value='';draw('active');
-   toggle.textContent='Partida en red';
+   ui.text.network='Partida en red';
    const preserve=Boolean(s.via&&(soloSave||s.reconnecting));
    if(s.host&&soloSave){soloSave();soloSave=null;s.checkpoint=saves.read(s.matchId);}
    const lobby=online;
@@ -350,7 +351,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
    if(saved&&!s.checkpoint){finish('No se pudo leer esa partida guardada.');return;}
    const code=await localCode(s.peer,'offer',s.room,s.abort.signal,s.matchId);
    if(session!==s)return;
-   s.offerCode=code;out.value=code;draw('offer');link.focus();
+   s.offerCode=code;out.value=code;draw('offer');queueMicrotask(()=>{link.focus();});
    if('BroadcastChannel' in window){
     try{s.stopListening=listenReply(s.room,(reply,id)=>{
      if(session!==s||s.playing||s.applying||(reply.match&&reply.match!==s.matchId))return 'busy';
@@ -359,7 +360,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
      s.pending={reply,id};
      draw('approve');
      if(!dialog.open)dialog.showModal();
-     by('pairAccept').focus();
+     queueMicrotask(()=>{by('pairAccept').focus();});
      return 'received';
     });}catch{}
    }
@@ -371,7 +372,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   create(candidates.find(record=>record.id===linkedMatch)??candidates[0]??null);
  };
  requestButton.onclick=()=>void enterRoom(linkedMatch);
- by('pairGuest').onclick=()=>{if(typeof RTCPeerConnection==='function'){draw('join');input.focus();}};
+ by('pairGuest').onclick=()=>{if(typeof RTCPeerConnection==='function'){draw('join');queueMicrotask(()=>{input.focus();});}};
  by('pairResumeLinked').onclick=()=>void enterRoom(linkedMatch);
  async function acceptResponse(s,code){
   if(session!==s||s.applying||s.playing)return;
@@ -393,7 +394,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
  };
  by('pairForm').onsubmit=async e=>{
   e.preventDefault();
-  if(submit.disabled)return;
+  if(ui.disabled.pairSubmit)return;
   const pending=session;
   const raw=input.value.trim();
   let code;
@@ -407,7 +408,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
    }
    code=decodeCode(payload,pending?.host?'answer':'offer',pending?.host?pending.room:null);
    if(pending?.host&&code.match&&pending.matchId!==code.match)throw Error('Esa respuesta pertenece a otra partida.');
-  }catch(error){status.textContent=error.message;input.focus();return;}
+  }catch(error){ui.text.pairStatus=error.message;queueMicrotask(()=>{input.focus();});return;}
   if(pending?.host){acceptResponse(pending,code);return;}
   draw('working');
   let s;
@@ -418,7 +419,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
    const answer=await localCode(s.peer,'answer',s.room,s.abort.signal,s.matchId);
    if(session!==s||s.playing)return;
    s.answerCode=answer;out.value=answer;draw('answer');wait(s,180000);
-   (s.matchId?answerLink:copy).focus();
+   queueMicrotask(()=>{(s.matchId?answerLink:copy).focus();});
   }catch(error){if(s)fail(error,s);else finish('No se pudo preparar la respuesta para el anfitrión.');}
  };
  copy.onclick=()=>copyText(session?.offerCode||session?.answerCode||temporaryCode||out.value,'Código copiado.');
@@ -450,8 +451,8 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   let message=active?'Saliste del servidor.':'';
   if(bridge&&active)bridge.depart?.();
   if(s?.playing&&s.transferReady&&s.transfer&&online?.host){
-   s.transferring=true;exit.hidden=true;
-   status.textContent='Guardando y dejando el servidor al otro piloto…';
+   s.transferring=true;ui.hidden.pairExit=true;
+   ui.text.pairStatus='Guardando y dejando el servidor al otro piloto…';
    const result=await s.transfer(crypto.randomUUID());
    if(session!==s)return;
    if(result!==false){
@@ -549,12 +550,12 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
    const checkpoint=saved?.state?{...saved,hostSlot:saved.hostSlot??'a',managed:true}:seedCheckpoint(crypto.randomUUID());
    if(!saves.write(room,checkpoint)||!resumeSolo(lobby,checkpoint))throw Error('No se pudo guardar la copia del servidor en este navegador.');
    draw('lobby','Servidor activo. Puedes jugar mientras se conecta el otro piloto.');
-   toggle.textContent='Partida en red';
+   ui.text.network='Partida en red';
    if(onWire(room))lobby.unregister=bridge.register('host',channel=>viaFlight(lobby,channel));
    void hostPoll(lobby);
    return true;
   }catch(error){
-   if(online===lobby){stopOnline(lobby.deadline>0);if(!quiet){showLinked();status.textContent=error.message;}}
+   if(online===lobby){stopOnline(lobby.deadline>0);if(!quiet){showLinked();ui.text.pairStatus=error.message;}}
    if(quiet)throw error;
    return false;
   }
@@ -574,7 +575,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
      busy:'Este navegador ya tiene el servidor abierto en otra pestaña.',
     };
     showLinked();
-    status.textContent=messages[outcome]??'No se pudo determinar el estado del servidor.';
+    ui.text.pairStatus=messages[outcome]??'No se pudo determinar el estado del servidor.';
     return false;
    }
    if(saved?.managed)
@@ -584,7 +585,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
    if(error.code==='room-deleted'){deleted(room);return false;}
    if(error.code==='owner-or-busy'&&!onWire(room)){await connectGuest(room);return true;}
    if(quiet)throw error;
-   showLinked();status.textContent=error.message;return false;
+   showLinked();ui.text.pairStatus=error.message;return false;
   }
  }
  function viaFlight(lobby,channel){
@@ -614,7 +615,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
    }
    bridge.watch(state=>{
     if(online!==lobby||!dialog.open)return;
-    status.textContent=state==='connected'?'Canal del hangar conectado. Esperando el canal de vuelo.':
+    ui.text.pairStatus=state==='connected'?'Canal del hangar conectado. Esperando el canal de vuelo.':
      state==='other-tab'?'El canal de este dispositivo está en otra pestaña del hangar.':
      'Buscando la conexión directa con quien está jugando. Mantengan el mismo Wi-Fi.';
    });
@@ -683,7 +684,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
     if(error.code==='room-deleted'||error.code==='forbidden'){
      cancelRecovery();
      if(error.code==='room-deleted')deleted(room);
-     draw('idle',error.message);toggle.textContent='Jugar en red';onLeave(error.message);
+     draw('idle',error.message);ui.text.network='Jugar en red';onLeave(error.message);
      return;
     }
    }
@@ -713,7 +714,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
    if(ticket!==recoveryEpoch)return;
    if(Date.now()<end)recoveryTimer=setTimeout(()=>void attempt(),1800);
    else{
-    showLinked();status.textContent='El servidor aún no está disponible. Usa «Entrar o retomar» para intentarlo de nuevo.';
+    showLinked();ui.text.pairStatus='El servidor aún no está disponible. Usa «Entrar o retomar» para intentarlo de nuevo.';
    }
   }
   void attempt();
@@ -723,13 +724,13 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   if(!lobby?.host||!attempt)return;
   lobby.pending=null;draw('lobby',accept?'Preparando la invitación…':'Solicitud rechazada.');
   try{await onlineCall(lobby,'decide',{attempt,accept});}
-  catch(error){if(online===lobby)status.textContent=error.message;}
+  catch(error){if(online===lobby)ui.text.pairStatus=error.message;}
  }
  async function decideHangarAdmission(accept){
   const lobby=online,current=lobby?.admission;
   if(!lobby?.host||!current||lobby.admissionBusy)return;
   lobby.admissionBusy=true;
-  by('pairAccept').disabled=true;by('pairReject').disabled=true;
+  ui.disabled.pairAccept=true;ui.disabled.pairReject=true;
   try{
    await signalHangar('decide',lobby.room,{request:current.id,accept},lobby.key);
    if(online===lobby){
@@ -739,7 +740,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
    if(online===lobby){
     lobby.admission=null;draw('lobby',error.message);
    }
-  }finally{lobby.admissionBusy=false;by('pairAccept').disabled=false;by('pairReject').disabled=false;}
+  }finally{lobby.admissionBusy=false;ui.disabled.pairAccept=false;ui.disabled.pairReject=false;}
  }
  function observeHangar(lobby){
   if(lobby.hangarBusy||Date.now()<(lobby.nextHangar??0))return;
@@ -749,7 +750,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
    if(incoming&&lobby.admission?.id!==incoming.id&&!lobby.pending){
     lobby.admission=incoming;draw('approve');
     if(!dialog.open)dialog.showModal();
-    by('pairAccept').focus();
+    queueMicrotask(()=>{by('pairAccept').focus();});
    }else if(!incoming&&lobby.admission){
     lobby.admission=null;if(!lobby.pending)draw('lobby','La solicitud ya se resolvió o venció.');
    }
@@ -769,7 +770,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
     lobby.pending=request.attempt;
     draw('approve');
     if(!dialog.open)dialog.showModal();
-    by('pairAccept').focus();
+    queueMicrotask(()=>{by('pairAccept').focus();});
    }
    if(!session&&request?.status==='approved'){
     const s=begin(true,crypto.randomUUID());
@@ -780,7 +781,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
      if(online===lobby&&session===s){
       await onlineCall(lobby,'offer',{attempt:s.auto,code:offer});
       if(online===lobby&&session===s){
-       status.textContent='Invitación preparada. Esperando al invitado.';
+       ui.text.pairStatus='Invitación preparada. Esperando al invitado.';
        wait(s,40000);
       }
      }
@@ -827,7 +828,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
      if(promoted)replicas.remove(room);
     }
    }
-  }catch{if(dialog.open)status.textContent='No se pudo confirmar el mando. Puedes reabrir el enlace y volver a intentar.';}
+  }catch{if(dialog.open)ui.text.pairStatus='No se pudo confirmar el mando. Puedes reabrir el enlace y volver a intentar.';}
   finally{checking=false;}
   if(promoted)return;
   if(Date.now()<until)probeTimer=setTimeout(()=>void probePromotion(room,until),1200);
@@ -846,7 +847,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
    if(online===lobby){setStanding(room);await guestPoll(lobby);}
   }catch(error){
    if(online!==lobby&&lobby)return;
-   stopOnline(false);if(error.code==='room-deleted')deleted(room);else showLinked();status.textContent=error.code==='offline'&&auto?'El anfitrión todavía no abrió la sala.':error.message;
+   stopOnline(false);if(error.code==='room-deleted')deleted(room);else showLinked();ui.text.pairStatus=error.code==='offline'&&auto?'El anfitrión todavía no abrió la sala.':error.message;
   }
  }
  async function guestPoll(lobby){
@@ -866,7 +867,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
     if(online!==lobby||session!==s)return;
     await onlineCall(lobby,'answer',{code:answer});
    }
-   if(online===lobby)status.textContent=data.status==='pending'?'Solicitud enviada. El anfitrión debe aceptarla.':'Conectando directamente con el anfitrión…';
+   if(online===lobby)ui.text.pairStatus=data.status==='pending'?'Solicitud enviada. El anfitrión debe aceptarla.':'Conectando directamente con el anfitrión…';
   }catch(error){
    if(online!==lobby)return;
    if(error.code==='room-deleted'){deleted(lobby.room);finish(error.message,{open:true});return;}
@@ -881,7 +882,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
  else if(initial.offer){
   draw('join');input.value=initial.offer;
   try{decodeCode(initial.offer,'offer');}
-  catch(error){status.textContent=error.message;}
+  catch(error){ui.text.pairStatus=error.message;}
   dialog.showModal();
  }else if(linkedMatch){
   recent.remember(linkedMatch);showLinked();

@@ -43,3 +43,24 @@ The renderer observes the same ship ID and life go from live to zero hull. A rep
 The shield, weapon, and locked target use a local VanJS component. `game.js` sends a plain presentation input at snapshot receipt and when the target changes. `combat-readout.mjs` projects it to primitive values; only changed fields update signals. `combat-hud.mjs` owns the corresponding DOM nodes and binds those signals to text and the progress bar. The arena frame loop no longer writes those nodes. The canvas, network, aiming rules, and remaining HUD panels are unchanged.
 
 The official VanJS 1.6.2 ES module is vendored in `dist/vendor/` with its MIT license and matching editor types. It loads from the game's own origin and needs no dependency install, bundling step, runtime CDN request, or EventBus. Upstream: [VanJS Getting Started](https://vanjs.org/start).
+
+## Reactive interface, without a build step
+
+The static HTML defines the initial UI and accessibility semantics. VanJS binds
+view updates to those existing elements; it does not replace buttons or inputs when
+a label or disabled state changes. VanX provides reactive view objects and keeps
+the hangar's server roster keyed by room ID. Only presentation data is reactive.
+
+- `dist/game.js` orchestrates flight. `ui/flight-readout.mjs` projects the visible
+  snapshot and local interface flags into a DOM-free HUD model. The HUD samples
+  time-dependent messages on the existing bounded cadence; combat fitting
+  also updates on snapshots and target changes.
+- Hangar, managed pairing and Celdas connection panels each own their view model.
+  Clicks still invoke explicit commands. Focus, modal operations, navigation, and
+  canvas/input effects remain native interactions.
+- Phaser still renders the map, ships, radar and effects. Simulation, combat,
+  checkpoints and WebRTC do not import VanJS or VanX.
+
+The pinned VanJS 1.6.2 and [VanX 0.6.4](https://vanjs.org/x) sources are served
+locally under `dist/vendor` with the upstream MIT license. VanX's sole package
+import is pointed at the local VanJS module. No npm install or CDN is required.

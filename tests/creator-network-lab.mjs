@@ -79,7 +79,10 @@ test('hangar exposes playable cells without granting access to the creator labor
  assert.match(hangar,/href="\.\/arena\.html\?modo=celdas">Jugar en Celdas/);
  const game=await (await site.fetch(new Request(origin+'/game.js'),{})).text();
  assert.match(game,/labFlag'\)\.hidden=playableCells/);
- assert.match(game,/Celdas · Beta/);
+ assert.match(game,/mountFlightHud/);
+ const ui=await site.fetch(new Request(origin+'/ui/flight-readout.mjs'),{});
+ assert.equal(ui.status,200);
+ assert.match(await ui.text(),/Celdas · Beta/);
  assert.doesNotMatch(game,/CELDAS EXPERIMENTAL · SIN PROGRESO/);
  const arena=await (await site.fetch(new Request(url),{})).text();
  assert.match(arena,/Este vuelo no suma al progreso del juego normal/);
