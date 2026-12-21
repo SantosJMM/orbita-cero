@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {ids,mountView} from '../dist/ui/reactive-view.mjs';
 import {projectFlightReadout} from '../dist/ui/flight-readout.mjs';
 import {sectorOf} from '../dist/sectors.js';
+import {LAB_SECTOR} from '../dist/lab-geometry.js';
 
 test('view batches presentation writes, preserves control identity and skips unchanged fields',async()=>{
  let writes=0,text='Antes';
@@ -52,4 +53,26 @@ test('Celdas HUD hides a missing target, enables fire on selection and distingui
  assert.equal(locked.parentHidden.detectRadius,true);
  assert.equal(locked.text.droneAwareness,'Escaneando: interrumpe la señal');
  assert.equal(locked.text.droneDistance,'310 u');
+});
+
+test('station shop is discoverable in playable Celdas, with the reason it cannot be used yet',()=>{
+ const sector=sectorOf(LAB_SECTOR);
+ const at={x:sector.dock.x,y:sector.dock.y};
+ const own={hp:100,fit:{},progress:{delivered:0},...at};
+ const opts={playableCells:true,nativeCells:true,own,sector,state:{...input().state,sector:sector.id}};
+ const hud=(over={})=>projectFlightReadout(input({...opts,...over}));
+ const far={...own,x:50,y:50,progress:{delivered:1}};
+ const dockedWithCredit={...own,progress:{delivered:1}};
+ assert.equal(hud().hidden.flightEconomy,false);
+ assert.equal(hud().text.buyShield,'Reforzar escudo · 50 cr.');
+ assert.equal(hud().disabled.buyShield,true);
+ assert.match(hud().text.shieldShopHint,/Entrega un núcleo/);
+ assert.equal(hud({own:far}).disabled.buyShield,true);
+ assert.match(hud({own:far}).text.shieldShopHint,/Pulsa Estación/);
+ assert.equal(hud({own:dockedWithCredit}).disabled.buyShield,false);
+ const fitted=hud({own:{...dockedWithCredit,fit:{shieldModule:'reinforced'}}});
+ assert.equal(fitted.disabled.buyShield,true);
+ assert.equal(fitted.text.buyShield,'Escudo reforzado equipado');
+ assert.equal(hud({own:{...dockedWithCredit,hp:0}}).disabled.buyShield,true);
+ assert.equal(hud({playableCells:false}).hidden.flightEconomy,true);
 });

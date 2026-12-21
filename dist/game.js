@@ -1,4 +1,4 @@
-import {mountFlightHud} from './ui/flight-hud.mjs?v=2-v80';
+import {mountFlightHud} from './ui/flight-hud.mjs?v=3-v81';
 import {mountCombatHud} from './ui/combat-hud.mjs?v=2-v80';
 import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=waypoint1-v40';
 import {connectRoom} from './room.js?v=waypoint1-v40';

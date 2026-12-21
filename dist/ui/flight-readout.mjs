@@ -85,11 +85,14 @@ export function projectFlightReadout({
   const balance=creditsOf(own),atStation=Boolean(own.hp&&docked(own,state.sector)),upgraded=Boolean(own.fit.shieldModule);
   text.salvageBalance=balance+' créditos';
   text.salvageStatus=core?.carried?'Lleva el núcleo a la estación':core?'Núcleo recuperable en el radar':
-   upgraded?'Escudo reforzado equipado':balance>=SHIELD_PRICE&&!atStation?'Vuela a la estación para comprar':'Derriba un dron para recuperar su núcleo';
+   'Derriba un dron para recuperar su núcleo';
   hidden.salvageRoute=!own.hp||!core||core.carried;
-  hidden.buyShield=!atStation||upgraded;
-  disabled.buyShield=balance<SHIELD_PRICE;
-  text.buyShield='Reforzar escudo · '+SHIELD_PRICE+' cr.';
+  const canBuy=atStation&&balance>=SHIELD_PRICE&&!upgraded;
+  disabled.buyShield=!canBuy;
+  text.buyShield=upgraded?'Escudo reforzado equipado':'Reforzar escudo · '+SHIELD_PRICE+' cr.';
+  text.shieldShopHint=upgraded?'Capacidad máxima: 60':!own.hp?'Reaparece antes de comprar.':
+   balance<SHIELD_PRICE?'Entrega un núcleo para ganar '+SHIELD_PRICE+' créditos.':
+   atStation?'Listo para comprar.':'Pulsa Estación para ir a comprar.';
  }
  text.myDroneKills=String((playableCells?progress?.kills:state.selfStats?.droneKills)??0);
  text.myAssists=String(state.selfStats?.assists??0);

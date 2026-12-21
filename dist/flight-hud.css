@@ -244,3 +244,10 @@ dialog.plate[open]::backdrop{opacity:1}
 .salvageActions{display:flex;flex-wrap:wrap;gap:.25rem}
 .salvageActions button:not([hidden]){margin-top:.25rem;min-height:36px;pointer-events:auto}
 .touch-mode .salvageActions button:not([hidden]){min-height:44px;pointer-events:auto}
+
+.shieldShop{display:grid;justify-items:start;gap:.2rem;margin-top:.35rem}
+.shieldShopLabel{color:#e3effb;font-weight:650}
+.shieldShop button{min-height:36px;pointer-events:auto}
+.touch-mode .shieldShop button{min-height:44px}
+.shieldShop button:disabled{opacity:.72;cursor:default}
+#shieldShopHint{color:#bcd3e6}
