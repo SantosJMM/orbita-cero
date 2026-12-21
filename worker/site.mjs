@@ -1,4 +1,4 @@
-const types={svg:'image/svg+xml',css:'text/css; charset=utf-8',html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',mjs:'text/javascript; charset=utf-8',wav:'audio/wav',txt:'text/plain; charset=utf-8'};
+const types={png:'image/png',svg:'image/svg+xml',css:'text/css; charset=utf-8',html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',mjs:'text/javascript; charset=utf-8',wav:'audio/wav',txt:'text/plain; charset=utf-8'};
 export const router=assets=>({
  async fetch(request,env){
   const url=new URL(request.url);

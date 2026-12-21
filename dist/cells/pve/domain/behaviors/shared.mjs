@@ -1,7 +1,7 @@
-import {impactShip} from '../../../ships/loadout.mjs?v=1';
+import {impactShip} from '../../../ships/loadout.mjs?v=2-v72';
 import {distance,obstruction} from '../../../../sim.js?v=waypoint1-v40';
 import {LAB_SECTOR} from '../../../../lab-geometry.js?v=2-v40';
-import {copyPoint,walk} from '../arena.mjs?v=2';
+import {copyPoint,walk} from '../arena.mjs?v=3-v72';
 
 export function provoked({d,live,t,spec},anchor){
  return t<d.alertUntil&&live.find(([id,p])=>id===d.alert&&

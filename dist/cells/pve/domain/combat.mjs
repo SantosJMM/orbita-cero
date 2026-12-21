@@ -1,12 +1,12 @@
-import {resetFit,startWeaponCycle,weaponOf,weaponReady} from '../../ships/loadout.mjs?v=1';
+import {DEFAULT_SHIP,SHIP_PROFILES,resetFit,startWeaponCycle,weaponOf,weaponReady} from '../../ships/loadout.mjs?v=2-v72';
 // The authoritative rules. A read-only replica lookup only informs population
 // pacing. Network I/O, message validation, and rendering stay outside this module.
 import {RANGE,docked,distance,obstruction} from '../../../sim.js?v=waypoint1-v40';
 import {LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
-import {WAVE_DELAY,SPAWN_GAP,ALERT_MS,SEARCH_MS,SCAN_COOLDOWN,ENEMIES,slots,stats,spawnSlots,slotFor,slotsForSimulation} from './profiles.mjs?v=2';
-import {positions,pilotReturn,near,rangeCell,pickSpawn} from './arena.mjs?v=2';
-import {adoptScout,mobile,newest,offerScout,otherCell,unitCell} from './scout-transfer.mjs?v=2';
-import {enemyStrategies} from './behaviors/index.mjs?v=2';
+import {WAVE_DELAY,SPAWN_GAP,ALERT_MS,ENEMIES,slots,stats,spawnSlots,slotFor,slotsForSimulation} from './profiles.mjs?v=3-v72';
+import {positions,pilotReturn,near,rangeCell,pickSpawn} from './arena.mjs?v=3-v72';
+import {adoptScout,mobile,newest,offerScout,otherCell,unitCell} from './scout-transfer.mjs?v=3-v72';
+import {enemyStrategies} from './behaviors/index.mjs?v=3-v72';
 
 export const combatCommand=m=>m?.kind==='respawn'?{kind:'respawn'}:
  m?.kind==='fire'&&ENEMIES.includes(m.target)&&Number.isSafeInteger(m.life)&&m.life>0?
@@ -32,7 +32,7 @@ export function createCombat({army,waves,gates,readReplica,onBeam}){
    const threats=Object.entries(army).filter(([s,d])=>unitCell(s,d)===k&&d.hp).map(([,d])=>d);
    const clearance=q=>Math.min(...threats.map(d=>distance(q,d)),3200);
    const spawn=[...pilotReturn[k]].filter(q=>near(q.x,q.y)).sort((a,b)=>clearance(b)-clearance(a))[0];
-   Object.assign(p,spawn,{hp:100,life:p.life+1,back:0,hurt:0,cool:t+800,x2:null,y2:null,route:null,routeGoal:null,steerUntil:0});
+   Object.assign(p,spawn,{hp:SHIP_PROFILES[p.fit?.profile??DEFAULT_SHIP].hull,life:p.life+1,back:0,hurt:0,cool:t+800,x2:null,y2:null,route:null,routeGoal:null,steerUntil:0});
    resetFit(p);
    return true;
   }
@@ -87,9 +87,9 @@ export function createCombat({army,waves,gates,readReplica,onBeam}){
      const spawn=pickSpawn(reportSlot,life,pilots,army);
      if(!spawn){d.scanAfter=t+1200;return;}
      const {id,life:targetLife,x,y}=report;
-     d.scanAfter=t+SCAN_COOLDOWN;
+     d.scanAfter=t+spec.scanCooldown;
      army[reportSlot]={...spawn,home:spawn,a:Math.atan2(y-spawn.y,x-spawn.x),hp:stats(reportSlot).maxHP,
-      life,back:0,hurt:0,cool:t+500,mode:'investigate',report:{x,y,id,life:targetLife},searchUntil:t+SEARCH_MS};
+      life,back:0,hurt:0,cool:t+500,mode:'investigate',report:{x,y,id,life:targetLife},searchUntil:t+stats(reportSlot).searchMs};
     }});
    }
   }

@@ -3,7 +3,7 @@ import {docked,distance} from '../../../sim.js?v=waypoint1-v40';
 import {LAB_CELL,LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
 import {sectorOf} from '../../../sectors.js?v=3-v40';
 import {routeTo,clearLeg} from '../../../nav.js?v=7';
-import {cell} from './profiles.mjs?v=2';
+import {cell} from './profiles.mjs?v=3-v72';
 
 export const bounds=k=>cell(k)==='A'?[36,LAB_CELL.w-16]:[LAB_CELL.w+16,3164];
 export const positions={

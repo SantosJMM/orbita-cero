@@ -1,4 +1,5 @@
-import {SHIP_PROFILES,weaponOf} from './cells/ships/loadout.mjs?v=1';
+import {enemyBrief,enemyProfiles} from './cells/pve/domain/profiles.mjs?v=3-v72';
+import {SHIP_PROFILES,weaponOf} from './cells/ships/loadout.mjs?v=2-v72';
 import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=waypoint1-v40';
 import {connectRoom} from './room.js?v=waypoint1-v40';
 import {connectRtcRoom} from './rtc-room.js?v=8-v40';
@@ -13,7 +14,7 @@ import {beginFlightPress,updateFlightPress,finishFlightPress,shouldSteerFlightPr
 import {bindRadarInput,radarBounds} from './radar-input.js?v=1';
 import {targetClick} from './target-click.js?v=9';
 import {performanceWindow} from './perf.js?v=10';
-import {startArena} from './phaser-arena.js?v=19-v71';
+import {startArena} from './phaser-arena.js?v=20-v72';
 import {droneDistance} from './drone-distance.js?v=7-v61';
 import {createAudio} from './audio.js?v=5';
 import {flightReveal} from './flight-reveal.js?v=2-v43';
@@ -73,7 +74,7 @@ const launch=parseFlight(url.href);let ownCallsign='Piloto';
 const playableCells=launch.cells;
 const nativeCells=playableCells||(launch.lab&&url.hash==='#celdas-webrtc');
 const labModule=launch.lab&&!nativeCells?await import('./lab-room.js?v=6-v40'):null;
-const cellsModule=nativeCells?await import('./cells/cells-flight-ui.mjs?v=22-v71'):null;
+const cellsModule=nativeCells?await import('./cells/cells-flight-ui.mjs?v=23-v72'):null;
 try{ownCallsign=readPilot(localStorage)?.name??ownCallsign;}catch{}
 if(launch.offer!==null||launch.answer!==null){url.hash='';history.replaceState(null,'',url);}
 const coarsePointer=matchMedia('(pointer: coarse)');
@@ -270,12 +271,6 @@ function reconcileTarget(){
   if(state.pilots[id]?.hp)hint(isDrone||isEnemy?'Blanco liberado. Fija otro dron.':'Blanco liberado.');
  }
 }
-const enemyNames={scout:'Explorador',guard:'Guardia',interceptor:'Interceptor'};
-const enemyBriefs={
- scout:'Reconocimiento · Cartografiaba rutas para convoyes. Escanea y llama refuerzos.',
- guard:'Defensa · Protegía depósitos. Patrulla cerca de su puesto.',
- interceptor:'Respuesta rápida · Acude a las coordenadas que transmite el Explorador.'
-};
 function findTarget(key){return state.enemies?.[key]??targetOf(state,key);}
 function currentTarget(){
  const p=state.pilots[id],q=findTarget(selected);
@@ -619,9 +614,9 @@ function makeView(canvas,width,height){
   const active=String(Boolean(autoTarget));
   if(laser.getAttribute('aria-pressed')!==active)laser.setAttribute('aria-pressed',active);
   laser.disabled=!own?.hp||(!targetId&&!autoTarget);
-  setText('targetStatus',targetId?'Blanco: '+(playableCells?(enemyNames[findTarget(targetId).kind]??'Dron')+' · '+findTarget(targetId).hp+'/'+findTarget(targetId).maxHP:targetId===DRONE?'Dron hostil':'Piloto '+(state.pilots[targetId].slot==='a'?'Azul':'Ámbar')):'Sin blanco');
+  setText('targetStatus',targetId?'Blanco: '+(playableCells?(enemyProfiles[findTarget(targetId).kind]?.name??'Dron')+' · '+findTarget(targetId).hp+'/'+findTarget(targetId).maxHP:targetId===DRONE?'Dron hostil':'Piloto '+(state.pilots[targetId].slot==='a'?'Azul':'Ámbar')):'Sin blanco');
   const observedDrone=playableCells?findTarget(targetId):state.drone;
-  const brief=playableCells&&observedDrone?.hp?enemyBriefs[observedDrone.kind]:null;
+  const brief=playableCells&&observedDrone?.hp?enemyBrief(observedDrone.kind):null;
   $('enemyBrief').hidden=!brief;
   if(brief)setText('enemyBrief',brief);
   $('rangeLegend').hidden=!observedDrone?.hp;

@@ -8,8 +8,8 @@ async function collect(dir){
   if(e.name.startsWith('.')||['server','drizzle'].includes(e.name))continue;
   const file=dir+'/'+e.name;
   if(e.isDirectory()){await collect(file);continue;}
-  if(!/\.(html|mjs|js|css|wav|txt|svg)$/.test(e.name)||e.name.startsWith('qa-'))continue;
-  const b=await readFile(file),binary=e.name.endsWith('.wav');
+  if(!/\.(html|mjs|js|css|wav|png|txt|svg)$/.test(e.name)||e.name.startsWith('qa-'))continue;
+  const b=await readFile(file),binary=/\.(wav|png)$/.test(e.name);
   assets[file.slice('dist'.length)]={binary,content:b.toString(binary?'base64':'utf8')};
  }
 }

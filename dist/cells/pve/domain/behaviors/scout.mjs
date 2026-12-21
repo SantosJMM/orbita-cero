@@ -1,12 +1,12 @@
 import {docked,distance,obstruction} from '../../../../sim.js?v=waypoint1-v40';
 import {LAB_SECTOR} from '../../../../lab-geometry.js?v=2-v40';
-import {copyPoint,escapePoint,near,positions,walk} from '../arena.mjs?v=2';
-import {scoutBounds,seam} from '../scout-transfer.mjs?v=2';
-import {SCAN_MS,ESCAPE_REPLAN,slotFor} from '../profiles.mjs?v=2';
+import {copyPoint,escapePoint,near,positions,walk} from '../arena.mjs?v=3-v72';
+import {scoutBounds,seam} from '../scout-transfer.mjs?v=3-v72';
+import {ESCAPE_REPLAN,slotFor} from '../profiles.mjs?v=3-v72';
 import {attack,provoked,resolveAim,sidestep} from './shared.mjs?v=2';
 
 function scanScout(d,spec,live,alert,t,reinforcementActive){
- const critical=d.hp<=spec.maxHP/4;
+ const critical=d.hp<=spec.maxHP*spec.retreatFraction;
  const contacts=critical?(alert&&!obstruction(d,alert[1],LAB_SECTOR)?[alert]:[]):live.filter(([,p])=>distance(d,p)<=spec.detect&&!obstruction(d,p,LAB_SECTOR));
  const contact=d.scan?contacts.find(([id,p])=>id===d.scan.id&&p.life===d.scan.life):
   [...contacts].sort((a,b)=>distance(d,a[1])-distance(d,b[1]))[0];
@@ -14,7 +14,7 @@ function scanScout(d,spec,live,alert,t,reinforcementActive){
  const sheltered=critical&&d.escape&&distance(d,d.escape)<24;
  if(!d.scan&&contact&&!reinforcementActive&&t>=(d.scanAfter??0)&&(!alert||sheltered)){
   const [id,p]=contact;
-  d.scan={id,life:p.life,at:t+SCAN_MS,x:p.x,y:p.y};
+  d.scan={id,life:p.life,at:t+spec.scanMs,x:p.x,y:p.y};
  }
  if(d.scan){
   d.mode='scan';d.aim=null;d.tracking=null;
@@ -28,7 +28,7 @@ function scanScout(d,spec,live,alert,t,reinforcementActive){
 
 export function stepScout(ctx){
  const {d,base,spec,live,dt,t,mates,reinforcementActive,onReport,onCross}=ctx;
- const alert=provoked(ctx,d),critical=d.hp<=spec.maxHP/4;
+ const alert=provoked(ctx,d),critical=d.hp<=spec.maxHP*spec.retreatFraction;
  const {waiting,report}=scanScout(d,spec,live,alert,t,reinforcementActive);
  if(waiting)return;
  if(report)onReport(report);

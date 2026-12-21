@@ -1,8 +1,8 @@
-import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from './ships/loadout.mjs?v=1';
+import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from './ships/loadout.mjs?v=2-v72';
 import {flightRecovery,recoveryRef,recoveryURL} from './recovery.mjs?v=2-v64';
 import {cellInvite,cellRelay} from './cells-relay.mjs?v=9-v64';
 import {cellPeer} from './cells-peer.mjs?v=2-v45';
-import {createCellNode,P01,P03} from './cells-node.mjs?v=16-v71';
+import {createCellNode,P01,P03} from './cells-node.mjs?v=17-v72';
 import {fresh} from '../sim.js?v=waypoint1-v40';
 import {LAB_SECTOR} from '../lab-geometry.js?v=2-v40';
 
@@ -52,7 +52,7 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
   for(const [id,weapon] of Object.entries(WEAPONS))select.append(new Option(weapon.name,id));
   let previous;try{previous=localStorage.getItem('orbita.cells.weapon');}catch{}
   select.value=isWeapon(previous)?previous:DEFAULT_WEAPON;
-  text('cellHullInfo',pilot.name+' · Casco '+pilot.hull+' · Escudo azul '+pilot.shield);
+  text('cellHullInfo',pilot.name+' · '+pilot.role+' · Casco '+pilot.hull+' · Escudo azul '+pilot.shield+' · '+pilot.weaponSlots+' ranura de arma');
   function updateWeapon(){
    const w=WEAPONS[select.value];
    text('cellWeaponInfo',w.damage+' de daño · '+(w.cycle/1000).toLocaleString('es')+' s entre disparos');

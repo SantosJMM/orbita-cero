@@ -1,9 +1,10 @@
-import {SHIP_PROFILES} from '../cells/ships/loadout.mjs?v=1';
+import {artFor} from './ship-art.mjs?v=1';
+import {enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=3-v72';
+import {DEFAULT_SHIP,SHIP_PROFILES} from '../cells/ships/loadout.mjs?v=2-v72';
 import {DRONE,DRONE_HP,clamp} from '../sim.js?v=waypoint1-v40';
 import {C,FIGHTER,DRONE_HULL,font,bake,disk,polygon} from './phaser-shapes.js?v=1';
 
-export const droneColor={scout:0xffa34d,interceptor:0xc18bff};
-const droneName={scout:'EXPLORADOR',guard:'GUARDIA',interceptor:'INTERCEPTOR'};
+export const droneColor={scout:0xffa34d,interceptor:0xff826d};
 const modeLabel={retreat:'RETIRADA',scan:'ESCANEANDO',investigate:'INVESTIGANDO',withdraw:'VUELVE A BASE'};
 const interceptorHull=[[30,0],[-14,20],[-7,5],[-19,0],[-7,-5],[-14,-20]];
 const IMPACT='orbita:flight-impact';
@@ -47,10 +48,14 @@ function segment(object,a,b,alpha,width=1){
   .setRotation(Math.atan2(dy,dx)).setScale(length,width).setAlpha(alpha);
 }
 
-function vehicle(scene,kind,color){
+function vehicle(scene,kind,color,art,fillTintMode){
  const isPilot=kind==='pilot';
- const normal=bodyTexture(scene,kind,color,false),hurt=bodyTexture(scene,kind,color,true);
+ const isModel=scene.textures.exists(art);
+ const normal=isModel?art:bodyTexture(scene,kind,color,false);
+ const hurt=isModel?art:bodyTexture(scene,kind,color,true);
  const body=scene.add.image(0,0,normal).setDepth(3).setVisible(false);
+ if(isModel)body.setDisplaySize(72,72);
+ let flashing=false;
  const glow=scene.add.circle(0,0,isPilot?23:26,color,.10).setDepth(2).setVisible(false);
  const target=ring(scene,isPilot?32:39,color,2,.92);
  const own=isPilot?ring(scene,31,0xe7f6ff,1,.42):null;
@@ -73,6 +78,13 @@ function vehicle(scene,kind,color){
   body.setVisible(alive).setPosition(x,y).setRotation(angle);
   const wanted=p.hurt>v.now?hurt:normal;
   if(body.texture.key!==wanted)body.setTexture(wanted);
+  if(isModel&&(p.hurt>v.now)!==flashing){
+   flashing=p.hurt>v.now;
+   if(flashing){
+    body.setTint(0xffdab8);
+    if(fillTintMode!=null)body.setTintMode(fillTintMode);
+   }else body.clearTint();
+  }
   glow.setVisible(alive).setPosition(x,y);
   target.setVisible(alive&&key===v.target).setPosition(x,y);
   own?.setVisible(alive&&key===v.id).setPosition(x,y);
@@ -86,10 +98,10 @@ function vehicle(scene,kind,color){
   if(flame)flame.setVisible(alive&&p.x2!=null).setRotation(angle).setPosition(x-28*Math.cos(angle),y-28*Math.sin(angle))
    .setScale(1+Math.sin(v.now/42)*.19,1);
   bg.setVisible(alive).setPosition(x,y-40);
-  hp.setVisible(alive).setPosition(x-25,y-40).setScale(clamp(p.hp/(isPilot?100:p.maxHP??DRONE_HP),0,1),1);
+  hp.setVisible(alive).setPosition(x-25,y-40).setScale(clamp(p.hp/(isPilot?SHIP_PROFILES[p.fit?.profile??DEFAULT_SHIP].hull:p.maxHP??DRONE_HP),0,1),1);
   const name=isPilot?(v.playableCells?v.demo?.roles?.[key]?.label??'Piloto':
    v.demo?.roles?.[key]?.label??(key===v.id?(v.demo?'AZUL · AUTO':'TÚ'):p.slot==='a'?'AZUL':'ÁMBAR')):
-   key===DRONE?'DRON HOSTIL':(droneName[p.kind]??'DRON')+(p.kind==='scout'?' '+key.slice(6):'')+' · '+p.cell+
+   key===DRONE?'DRON HOSTIL':(enemyProfiles[p.kind]?.name.toUpperCase()??'DRON')+(p.kind==='scout'?' '+key.slice(6):'')+' · '+p.cell+
     (modeLabel[p.mode]?' · '+modeLabel[p.mode]:'');
   if(label.text!==name)label.setText(name);
   label.setVisible(alive).setPosition(x,y+(isPilot?(v.demo?.roles?.[key]?.cell?-65:40):34));
@@ -103,13 +115,13 @@ function vehicle(scene,kind,color){
    const active=Boolean(alive&&p.scan&&p.scan.at>=v.now);
    scan.mark.setVisible(active);
    if(active){
-    const progress=clamp(1-(p.scan.at-v.now)/1450,0,1);
+    const progress=clamp(1-(p.scan.at-v.now)/enemyProfiles.scout.scanMs,0,1);
     scan.mark.setPosition(x,y).setScale(1+progress*20/29);
     segment(scan.line,pos,p.scan,.35);
    }else scan.line.setVisible(false);
   }
  }
- return {kind,color,draw,destroy(){
+ return {kind,color,art,draw,destroy(){
   for(const object of [body,glow,target,own,shield,shieldBar,authority,wreck,flame,bg,hp,label,aim?.line,aim?.mark,scan?.line,scan?.mark])object?.destroy();
  }};
 }
@@ -144,7 +156,7 @@ function beamObject(scene){
 
 // Presentation only. This consumes the read-only view and calls no gameplay
 // command, even when a remote snapshot is repeated or changes simulators.
-export function flightObjects(scene,{reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false}={}){
+export function flightObjects(scene,{reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false,fillTintMode}={}){
  texture(scene,EXHAUST,36,18,(g,x,y)=>polygon(g,x,y,[[12,-5],[-16,0],[12,5]],0xffffff,0,.72));
  texture(scene,CORE_PULSE,48,48,(g,x,y)=>{
   disk(g,x,y,20,C.core,.12);polygon(g,x,y,[[0,-11],[8,0],[0,11],[-8,0]],C.core);
@@ -158,23 +170,23 @@ export function flightObjects(scene,{reducedMotion=globalThis.matchMedia?.('(pre
  }).setDepth(6);
  const impact=({x,y,count})=>sparks?.explode(count,x,y);
  scene.events.on(IMPACT,impact);
- function ensure(mapKey,kind,color){
+ function ensure(mapKey,kind,color,art){
   let object=objects.get(mapKey);
-  if(object&&(object.kind!==kind||object.color!==color)){object.destroy();object=null;}
-  if(!object){object=vehicle(scene,kind,color);objects.set(mapKey,object);}
+  if(object&&(object.kind!==kind||object.color!==color||object.art!==art)){object.destroy();object=null;}
+  if(!object){object=vehicle(scene,kind,color,art,fillTintMode);objects.set(mapKey,object);}
   return object;
  }
  function draw(v){
   const active=new Set();
   for(const [id,p] of Object.entries(v.state.pilots)){
-   const key='pilot:'+id;active.add(key);ensure(key,'pilot',C[p.slot]??C.a).draw(v,id,p,v.motion[id]);
+   const key='pilot:'+id;active.add(key);ensure(key,'pilot',C[p.slot]??C.a,artFor('pilot',p.slot,p.fit?.profile)).draw(v,id,p,v.motion[id]);
   }
   const defaultDrone=v.state.drone;
   if(defaultDrone){
-   active.add(DRONE);ensure(DRONE,'drone',C.drone).draw(v,DRONE,defaultDrone,v.motion[DRONE]);
+   active.add(DRONE);ensure(DRONE,'drone',C.drone,artFor('guard')).draw(v,DRONE,defaultDrone,v.motion[DRONE]);
   }
   for(const [id,d] of Object.entries(v.state.enemies??{})){
-   active.add(id);ensure(id,d.kind??'drone',droneColor[d.kind]??C.drone).draw(v,id,d,v.motion[id]);
+   active.add(id);ensure(id,d.kind??'drone',droneColor[d.kind]??C.drone,artFor(d.kind)).draw(v,id,d,v.motion[id]);
   }
   for(const [key,object] of objects)if(!active.has(key)){object.destroy();objects.delete(key);}
   core.draw(v);

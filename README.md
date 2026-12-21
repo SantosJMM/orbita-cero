@@ -68,3 +68,8 @@ Para restaurar en ChatGPT Sites, añade el identificador de **tu** proyecto a
 `.openai/hosting.json` y aprovisiona el binding D1 `DB` antes de publicar.
 Este respaldo no contiene partidas, datos de jugadores ni la configuración
 privada de la instancia desplegada.
+
+## Ship design and capability profiles
+
+- [Concept art, turnarounds and editable 3D ships](art/ships/README.md)
+- [Ship capability profiles](docs/ship-capabilities.md)

@@ -1,7 +1,6 @@
 import {distance,obstruction} from '../../../../sim.js?v=waypoint1-v40';
 import {LAB_SECTOR} from '../../../../lab-geometry.js?v=2-v40';
-import {copyPoint,walk} from '../arena.mjs?v=2';
-import {SEARCH_MS} from '../profiles.mjs?v=2';
+import {copyPoint,walk} from '../arena.mjs?v=3-v72';
 import {attack,resolveAim,sidestep} from './shared.mjs?v=2';
 
 export function stepInterceptor(ctx){
@@ -10,7 +9,7 @@ export function stepInterceptor(ctx){
  if(t>=d.searchUntil||!d.report){
   d.mode='withdraw';d.aim=null;d.tracking=null;
   walk(d,d.home,k,spec.speed,dt,t,mates);
-  if(distance(d,d.home)<16||t>=(d.searchUntil??t)+SEARCH_MS){d.hp=0;d.back=0;d.retired=true;}
+  if(distance(d,d.home)<16||t>=(d.searchUntil??t)+spec.searchMs){d.hp=0;d.back=0;d.retired=true;}
   return;
  }
  // The report is a waypoint, not a live position feed.

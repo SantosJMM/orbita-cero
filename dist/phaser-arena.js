@@ -5,7 +5,9 @@ import {sectorOf,SECTOR_IDS,sectorTitle} from './sectors.js?v=3-v40';
 import {LAB_CELL,LAB_SECTOR} from './lab-geometry.js?v=2-v40';
 
 import {C,TAU,font,line,ring,disk,dashedRing,polygon,bake} from './render/phaser-shapes.js?v=1';
-import {flightObjects,droneColor} from './render/phaser-flight-objects.js?v=2';
+import {flightObjects,droneColor} from './render/phaser-flight-objects.js?v=3-v72';
+
+import {preloadShipArt} from './render/ship-art.mjs?v=1';
 
 const STAR_W=578,STAR_H=448;
 const STARS=Array.from({length:72},(_,i)=>({x:((i*1579+73)%2671)/2671,y:((i*i*179+19)%2711)/2711,r:i%8===0?1.7:.7,l:(i%3+1)/3}));
@@ -164,6 +166,7 @@ export function startArena(Phaser,parent,makeView,onRenderer,onFrameEnd,{withLab
  }
  class Arena extends Phaser.Scene{
   constructor(){super('arena');}
+  preload(){preloadShipArt(this.load);}
   create(){
    this.terrains=sectors.map(id=>terrain(this,sectorOf(id)));this.currentSector=null;
    this.droneRanges=droneRanges(this);
@@ -171,7 +174,7 @@ export function startArena(Phaser,parent,makeView,onRenderer,onFrameEnd,{withLab
    this.readout={next:0,zone:null};this.radarAt=0;this.radarSize=null;
    this.navigation=this.add.graphics().setDepth(1);
    this.cellLines=withLab?cellGrid(this):null;
-   this.objects=flightObjects(this);
+   this.objects=flightObjects(this,{fillTintMode:Phaser.TintModes.FILL});
    this.distanceLabel=this.add.text(0,0,'',{...font,backgroundColor:'#081427',padding:{x:5,y:2},fontStyle:'bold'}).setOrigin(.5).setDepth(5).setVisible(false);
    const renderer=this.game.renderer.type===Phaser.WEBGL?'WebGL':'Canvas';
    onRenderer(renderer,Phaser.VERSION);

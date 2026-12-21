@@ -1,7 +1,7 @@
 // Authoritative fitting and combat clocks for Celdas only. The mutable values
 // are plain data; relative timers travel with the ship, not with its simulator.
 export const SHIP_PROFILES=Object.freeze({
- vigia:Object.freeze({name:'Vigía I',hull:100,shield:40,shieldDelay:3500,shieldPerSecond:12}),
+ vigia:Object.freeze({name:'Vigía I',role:'Escolta multipropósito',art:'vigia-i',weaponSlots:1,shieldSlots:1,hull:100,shield:40,shieldDelay:3500,shieldPerSecond:12}),
 });
 export const WEAPONS=Object.freeze({
  laser:Object.freeze({name:'Láser rápido',damage:20,cycle:520}),
