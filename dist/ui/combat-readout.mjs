@@ -1,0 +1,37 @@
+import {enemyBrief,enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=3-v72';
+import {SHIP_PROFILES,WEAPONS} from '../cells/ships/loadout.mjs?v=4-v75';
+import {DRONE} from '../sim.js?v=waypoint1-v40';
+
+export const EMPTY_COMBAT_READOUT=Object.freeze({
+ fitted:false,shield:0,maxShield:40,shieldStatus:'',weapon:'',target:'Sin blanco',brief:'',
+});
+
+function targetFields(cells,key,target){
+ if(!key||!target?.hp)return {target:'Sin blanco',brief:''};
+ if(cells){
+  const name=enemyProfiles[target.kind]?.name??'Dron';
+  return {target:'Blanco: '+name+' · '+target.hp+'/'+target.maxHP,brief:enemyBrief(target.kind)};
+ }
+ return {target:'Blanco: '+(key===DRONE?'Dron hostil':'Piloto '+(target.slot==='a'?'Azul':'Ámbar')),brief:''};
+}
+
+export function projectCombatReadout({cells=false,own=null,targetId=null,target=null}={}){
+ const aim=targetFields(cells,targetId,target);
+ const fit=cells?own?.fit:null;
+ const profile=fit&&SHIP_PROFILES[fit.profile],weapon=fit&&WEAPONS[fit.weapon];
+ if(!profile||!weapon)return {...EMPTY_COMBAT_READOUT,...aim};
+
+ const maxShield=profile.shield;
+ const shieldStatus=own.hp>0&&fit.shield<maxShield?
+  fit.shieldWait>0?'Recarga en '+Math.ceil(fit.shieldWait/1000)+' s':'Recuperando escudo':'';
+ return {fitted:true,shield:Math.floor(fit.shield),maxShield,shieldStatus,
+  weapon:weapon.name+(fit.weaponWait>0?' · Recargando':''),...aim};
+}
+
+// Use primitive values only. Identical snapshots never write a signal and
+// smaller changes (e.g. a timer tick) do not dirty unrelated HUD bindings.
+export function patchCombatSignals(signals,next){
+ for(const key of Object.keys(EMPTY_COMBAT_READOUT)){
+  if(signals[key].val!==next[key])signals[key].val=next[key];
+ }
+}

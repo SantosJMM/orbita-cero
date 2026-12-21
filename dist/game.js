@@ -1,5 +1,4 @@
-import {enemyBrief,enemyProfiles} from './cells/pve/domain/profiles.mjs?v=3-v72';
-import {SHIP_PROFILES,weaponOf} from './cells/ships/loadout.mjs?v=4-v75';
+import {mountCombatHud} from './ui/combat-hud.mjs?v=1';
 import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=waypoint1-v40';
 import {connectRoom} from './room.js?v=waypoint1-v40';
 import {connectRtcRoom} from './rtc-room.js?v=8-v40';
@@ -97,6 +96,14 @@ let held=false,nextHeld=0,autoTarget=null,ctrlTap=false,gesture=null,nextSteer=0
 let inNetwork=false,continuing=false,recovering=null,frozenAt=null;
 let state=fresh(),host=false,room=null,last=Date.now(),lastFrame=0,started=false,tx=0,cam={x:W/2,y:H/2},scale=1,viewW=1,viewH=1,selected=null;
 const motion={},localFlight=hostFlight();
+const combatHud=mountCombatHud({
+ target:document.getElementById('targetStatus'),brief:document.getElementById('enemyBrief'),
+ fitting:document.getElementById('shipFitReadout'),
+});
+function syncCombatHud(){
+ const targetId=currentTarget();
+ combatHud.update({cells:playableCells,own:state.pilots[id],targetId,target:targetId?findTarget(targetId):null});
+}
 function post(input){return room?.input({...input,sector:state.sector,visit:state.pilots[id]?.visit??0});}
 function resetVisual(){
  localFlight.reset();
@@ -116,7 +123,7 @@ function receiveState(next,isHost){
  }
  if(isHost!==host)localFlight.reset();
  if(isHost)localFlight.push(performance.now(),view.pilots[id],view.sector);
- state=view;host=isHost;monitor?.sync();reconcileTarget();
+ state=view;host=isHost;monitor?.sync();reconcileTarget();syncCombatHud();
 }
 function localRoom(){
  inNetwork=false;continuing=false;$('join').hidden=false;
@@ -136,7 +143,7 @@ function localRoom(){
 function swapRoom(){
  recovering=null;frozenAt=null;
  cancelInputs();resetAim();room?.close();room=null;state=fresh();host=false;started=false;
- resetVisual();
+ syncCombatHud();resetVisual();
 }
 let bridge=null;
 try{if(parent!==window&&parent.orbitaRoomBridge?.room===launch.id)bridge=parent.orbitaRoomBridge;}catch{}
@@ -262,6 +269,7 @@ for(const name of ['backToHangar','pairHome']){
 }
 function resetAim(){
  selected=null;selectedLife=null;selectedByLife=null;autoTarget=null;held=false;
+ syncCombatHud();
 }
 function reconcileTarget(){
  if(selected&&!currentTarget()){
@@ -303,7 +311,7 @@ function lock(i){
  if(autoTarget!==i)autoTarget=null;
  if(currentTarget()!==i)sfx.play('fijado',.46);
  selected=i;selectedLife=q.life;selectedByLife=own.life;
- post({kind:'target',target:i,life:q.life});
+ syncCombatHud();post({kind:'target',target:i,life:q.life});
  hint(touchMode?'Blanco fijado. Tócalo para soltarlo o pulsa Láser.':'Blanco fijado. Clic para soltar; doble clic o Ctrl para atacar.');
 }
 const localDrone=()=>{
@@ -596,20 +604,6 @@ function makeView(canvas,width,height){
   $('navigation').hidden=!nav;
   if($('navigation').textContent!==(text??''))$('navigation').textContent=text??'';
   const hp=own?.hp??0;if($('hp').value!==hp)$('hp').value=hp;
-  const fitting=playableCells?own?.fit:null;
-  $('shipFitReadout').hidden=!fitting;
-  if(fitting){
-   const profile=SHIP_PROFILES[fitting.profile];
-   const shield=$('shipShield'),value=Math.floor(fitting.shield);
-   if(shield.max!==profile.shield)shield.max=profile.shield;
-   if(shield.value!==value)shield.value=value;
-   const shieldState=hp<=0?'':fitting.shield>=profile.shield?'':fitting.shieldWait>0?
-    'Recarga en '+Math.ceil(fitting.shieldWait/1000)+' s':'Recuperando escudo';
-   setText('shipShieldText','Escudo '+value+'/'+profile.shield);
-   $('shipShieldState').hidden=!shieldState;
-   setText('shipShieldState',shieldState);
-   setText('shipWeaponText',weaponOf(own).name+(fitting.weaponWait>0?' · Recargando':''));
-  }
   setText('score',state.score.a+' : '+state.score.b);
   const targetId=currentTarget();
   $('laserStatus').hidden=!autoTarget;
@@ -618,11 +612,7 @@ function makeView(canvas,width,height){
   const active=String(Boolean(autoTarget));
   if(laser.getAttribute('aria-pressed')!==active)laser.setAttribute('aria-pressed',active);
   laser.disabled=!own?.hp||(!targetId&&!autoTarget);
-  setText('targetStatus',targetId?'Blanco: '+(playableCells?(enemyProfiles[findTarget(targetId).kind]?.name??'Dron')+' · '+findTarget(targetId).hp+'/'+findTarget(targetId).maxHP:targetId===DRONE?'Dron hostil':'Piloto '+(state.pilots[targetId].slot==='a'?'Azul':'Ámbar')):'Sin blanco');
   const observedDrone=playableCells?findTarget(targetId):state.drone;
-  const brief=playableCells&&observedDrone?.hp?enemyBrief(observedDrone.kind):null;
-  $('enemyBrief').hidden=!brief;
-  if(brief)setText('enemyBrief',brief);
   $('rangeLegend').hidden=!observedDrone?.hp;
   if(playableCells&&observedDrone){
    const territory=observedDrone.kind==='guard';

@@ -37,3 +37,9 @@ The renderer observes the same ship ID and life go from live to zero hull. A rep
 ## Station and obstacle art
 
 `map-art.mjs` preloads four small textures, draws them as persistent Phaser Images at the original coordinates, and toggles them with the active sector. The station is smaller than the safe-zone radius; rings, portal, grid, and radar remain separate from the art. The three asteroid designs never change pathfinding, obstruction, or collision rules. See [art/terrain](../art/terrain/README.md).
+
+## Reactive combat readout
+
+The shield, weapon, and locked target use a local VanJS component. `game.js` sends a plain presentation input at snapshot receipt and when the target changes. `combat-readout.mjs` projects it to primitive values; only changed fields update signals. `combat-hud.mjs` owns the corresponding DOM nodes and binds those signals to text and the progress bar. The arena frame loop no longer writes those nodes. The canvas, network, aiming rules, and remaining HUD panels are unchanged.
+
+The official VanJS 1.6.2 ES module is vendored in `dist/vendor/` with its MIT license and matching editor types. It loads from the game's own origin and needs no dependency install, bundling step, runtime CDN request, or EventBus. Upstream: [VanJS Getting Started](https://vanjs.org/start).
