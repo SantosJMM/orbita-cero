@@ -372,7 +372,8 @@ test('an authenticated live seat extends its flight past the original deadline, 
  const stale=await (await sync(a,9)).json();
  assert.equal(stale.expires,soon,'an old poll cannot extend the idle deadline');
  const fresh=await (await sync(b,11)).json();
- assert.ok(fresh.expires>Date.now()+3500000,'one active guest can sustain the room alone');
+ assert.ok(fresh.expires>Date.now()+47*3600000,'a paired flight stays resumable overnight');
+ assert.ok(fresh.expires<=Date.now()+48*3600000,'the retention window is bounded');
  assert.equal((await (await api({op:'resume',id,key:a})).json()).expires,fresh.expires);
  assert.equal((await api({op:'leave',id,key:b,rev:12})).status,200);
  assert.equal(db.prepare('SELECT expires FROM cells_relay WHERE id=?').get(id).expires,fresh.expires,'leaving does not extend the room');

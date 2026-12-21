@@ -1,9 +1,9 @@
 import {mountCellsView} from '../ui/cells-view.mjs?v=1';
-import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from './ships/loadout.mjs?v=4-v75';
+import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from './ships/loadout.mjs?v=5-v80';
 import {flightRecovery,recoveryRef,recoveryURL} from './recovery.mjs?v=2-v64';
 import {cellInvite,cellRelay} from './cells-relay.mjs?v=9-v64';
 import {cellPeer} from './cells-peer.mjs?v=2-v45';
-import {createCellNode,P01,P03} from './cells-node.mjs?v=19-v75';
+import {createCellNode,P01,P03} from './cells-node.mjs?v=20-v80';
 import {fresh} from '../sim.js?v=waypoint1-v40';
 import {LAB_SECTOR} from '../lab-geometry.js?v=2-v40';
 

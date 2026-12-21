@@ -39,7 +39,7 @@ When both admitted pilots are tabs of the same browser profile, a room-scoped Br
 
 On separate browsers, Celdas uses the existing authenticated mailbox for the SDP offer and answer and tries a native reliable WebRTC data channel. The browser uses Cloudflare's public STUN endpoint to discover addresses; no paid TURN relay is provisioned. Once flight exchanges arrive on the data channel, **WebRTC directo** is shown and HTTPS requests carry only signaling and acknowledgments, not flight frames. If direct UDP is unavailable or the connection stops receiving traffic, **Respaldo por Internet** carries the same pending messages using the shared sequence cursor. Same-profile tabs still use their faster local option. The regular game and the manual creator experiment are unchanged.
 
-The eight-flight safety limit counts only rooms with a seat heard from in the last two minutes. Leaving or closing a tab attempts to retire only that seat immediately; a lost close notification falls back to the inactivity window. Flights with a second active pilot are not disrupted. The one-hour idle expiry is separate from the active-room count.
+The eight-flight safety limit counts only rooms with a seat heard from in the last two minutes. Leaving or closing a tab attempts to retire only that seat immediately; a lost close notification falls back to the inactivity window. Flights with a second active pilot are not disrupted. The inactivity deadline is separate from the active-room count. Unpaired flights retain a one-hour window; paired flights have 48 hours.
 
 In playable flight, Cell B prepares as the flight starts, before P01 reaches the boundary. Cell A sends the transfer immediately once it can yield. Cell B confirms with its first authoritative pose; newer movement received in transit is kept and forwarded after acceptance. Incoming packets also advance the experiment between scheduled ticks, so the transfer and continued movement do not have to wait for the off-screen renderer. This cannot keep a fully suspended browser running, and does not enable B-to-A crossing.
 
@@ -132,8 +132,8 @@ the fallback remains available; one reload does not guarantee a direct path.
 
 ### Room expiry
 
-The flight deadline is one hour after its last accepted heartbeat from an
-authenticated seat, not one hour after creation. An occupied flight stays
+The paired-flight deadline is 48 hours after its last accepted heartbeat from
+an authenticated seat. An unpaired invitation retains a one-hour inactivity window. An occupied flight stays
 available even with one pilot. The browser refreshes its recovery deadline
 from the server. Once a flight truly expires, show a new flight action and
 remove the dead recovery link; the original room is not revived.

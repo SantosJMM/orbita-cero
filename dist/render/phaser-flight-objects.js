@@ -1,8 +1,8 @@
-import {ShipView} from './ship-view.mjs?v=3-v76';
+import {ShipView} from './ship-view.mjs?v=4-v80';
 import {destructionHistory,shipExplosions} from './ship-explosion.mjs?v=1';
 import {artFor} from './ship-art.mjs?v=3-v75';
 import {enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=3-v72';
-import {DEFAULT_SHIP,SHIP_PROFILES} from '../cells/ships/loadout.mjs?v=4-v75';
+import {DEFAULT_SHIP,SHIP_PROFILES,shieldCapacity} from '../cells/ships/loadout.mjs?v=5-v80';
 import {DRONE,DRONE_HP,clamp} from '../sim.js?v=waypoint1-v40';
 import {C,FIGHTER,DRONE_HULL,font,bake,disk,polygon} from './phaser-shapes.js?v=1';
 
@@ -89,7 +89,7 @@ function vehicle(scene,kind,color,art,fillTintMode,reducedMotion){
   own?.setVisible(alive&&key===v.id).setPosition(x,y);
   if(shieldBar){
    const fit=p.fit,active=Boolean(alive&&fit?.shield>0);
-   shieldBar.setVisible(active).setPosition(x-25,y-46).setScale(fit?clamp(fit.shield/SHIP_PROFILES[fit.profile].shield,0,1):0,1);
+   shieldBar.setVisible(active).setPosition(x-25,y-46).setScale(fit?clamp(fit.shield/shieldCapacity(fit),0,1):0,1);
   }
   authority?.setVisible(alive&&key===v.demo?.authority).setPosition(x,y);
   wreck?.setVisible(!alive).setPosition(x,y);
@@ -130,7 +130,9 @@ function coreObject(scene,reducedMotion){
  const pulse=reducedMotion?null:scene.tweens.add({targets:[image,outline],scaleX:1.14,scaleY:1.14,duration:620,ease:'Sine.inOut',yoyo:true,repeat:-1,paused:true});
  let present=false;
  return {draw(v){
-  const c=v.state.core,carrier=c?.carrier&&v.motion[c.carrier];
+  const salvage=v.playableCells?v.own?.progress?.core:null;
+  const c=salvage?{...salvage,carrier:salvage.carried?v.id:null}:v.state.core;
+  const carrier=c?.carrier&&v.motion[c.carrier];
   if(present!==Boolean(c)){present=Boolean(c);if(present)pulse?.resume();else pulse?.pause();}
   image.setVisible(present);outline.setVisible(present&&!carrier);label.setVisible(present&&!carrier);
   if(!c)return;

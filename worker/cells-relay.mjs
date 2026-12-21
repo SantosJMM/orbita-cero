@@ -96,12 +96,15 @@ async function handleCellsRelay(req,db,now=Date.now()){
     x.message?.session===p.id&&x.message?.side===side.toUpperCase()&&uuid(x.message?.instance)&&
     typeof x.message.type==='string'&&x.message.type.length<24)||
    JSON.stringify(m).length>24000)return fail('invalid-mail',400);
+ // A paired flight can be resumed the next day. Invitations without a
+ // second seat still use the short deadline above, and leases stay at 6 s.
+ const pairedUntil=now+48*60*60*1000;
  if(p.rev>row[ownRev]&&now-row[ownMs]>=120){
   // Only server-selected column names are interpolated.
   const updated=await sql(`UPDATE cells_relay SET ${ownRev}=?,${ownMs}=?,${ownMail}=?,expires=MAX(expires,?)
    WHERE id=? AND account=? AND expires>? AND ${ownRev}<? AND ${ownMs}<=?`,
-   p.rev,now,JSON.stringify(m),renewUntil,p.id,owner,now,p.rev,now-120).run();
-  if(updated.meta.changes)row.expires=Math.max(row.expires,renewUntil);
+   p.rev,now,JSON.stringify(m),pairedUntil,p.id,owner,now,p.rev,now-120).run();
+  if(updated.meta.changes)row.expires=Math.max(row.expires,pairedUntil);
  }
  const remoteLive=row[remote+'_ms']>0&&now-row[remote+'_ms']<12000;
  if(p.authority!==1)return json({paired:true,rev:row[ownRev],expires:row.expires,remoteLive,mail:JSON.parse(row[opposite])});

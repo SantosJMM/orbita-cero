@@ -1,3 +1,5 @@
+import {creditsOf,SHIELD_PRICE} from '../cells/ships/economy.mjs?v=1-v80';
+import {docked} from '../sim.js?v=waypoint1-v40';
 import {sectorTitle} from '../sectors.js?v=3-v40';
 import {LAB_CELL} from '../lab-geometry.js?v=2-v40';
 
@@ -76,12 +78,25 @@ export function projectFlightReadout({
   }
  }
  text.droneState=playableCells?(enemyCount===1?'1 dron activo':enemyCount+' drones activos'):demo?.border!=null?'Sin NPC en este escenario':state.drone.hp?'Dron · '+state.drone.hp+'/160':'Dron destruido';
- text.myDroneKills=String(state.selfStats?.droneKills??0);
+ const progress=own?.progress,core=progress?.core;
+ const hasFit=playableCells&&Boolean(own?.fit);
+ hidden.flightEconomy=!hasFit;
+ if(hasFit){
+  const balance=creditsOf(own),atStation=Boolean(own.hp&&docked(own,state.sector)),upgraded=Boolean(own.fit.shieldModule);
+  text.salvageBalance=balance+' créditos';
+  text.salvageStatus=core?.carried?'Lleva el núcleo a la estación':core?'Núcleo recuperable en el radar':
+   upgraded?'Escudo reforzado equipado':balance>=SHIELD_PRICE&&!atStation?'Vuela a la estación para comprar':'Derriba un dron para recuperar su núcleo';
+  hidden.salvageRoute=!own.hp||!core||core.carried;
+  hidden.buyShield=!atStation||upgraded;
+  disabled.buyShield=balance<SHIELD_PRICE;
+  text.buyShield='Reforzar escudo · '+SHIELD_PRICE+' cr.';
+ }
+ text.myDroneKills=String((playableCells?progress?.kills:state.selfStats?.droneKills)??0);
  text.myAssists=String(state.selfStats?.assists??0);
- text.myDeliveries=String(state.selfStats?.deliveries??0);
+ text.myDeliveries=String((playableCells?progress?.delivered:state.selfStats?.deliveries)??0);
  text.droneScore=String(state.droneKills);
  text.deliveries=String(state.deliveries);
- const mission=playableCells?'Fija y derriba los drones de tu celda':demo?.border!=null?'Cruce de celda en laboratorio':localMission;text.mission=mission;
+ const mission=playableCells?(core?.carried?'Entrega el núcleo':core?'Recoge el núcleo marcado':'Fija y derriba los drones de tu celda'):demo?.border!=null?'Cruce de celda en laboratorio':localMission;text.mission=mission;
  disabled.dock=!own?.hp;disabled.lockdrone=!own?.hp||!(playableCells?preferredEnemyAlive:state.drone.hp);
  disabled.respawn=!own||own.hp>0||own.back>now;
  disabled.fire=!own?.hp||(playableCells&&!targetId);

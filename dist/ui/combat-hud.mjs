@@ -1,5 +1,5 @@
 import van from '../vendor/van-1.6.2.min.js';
-import {EMPTY_COMBAT_READOUT,patchCombatSignals,projectCombatReadout} from './combat-readout.mjs?v=1';
+import {EMPTY_COMBAT_READOUT,patchCombatSignals,projectCombatReadout} from './combat-readout.mjs?v=2-v80';
 
 const {div,span,progress}=van.tags;
 

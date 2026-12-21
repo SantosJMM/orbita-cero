@@ -1,6 +1,7 @@
-import {fitFields,fitLegacySeat,newFit,readFit,stepFit} from './ships/loadout.mjs?v=4-v75';
-import {guestCrossing} from './guest-crossing.mjs?v=6-v75';
-import {cellCombat,combatCommand} from './cells-pve.mjs?v=7-v75';
+import {economyFields,readProgress,salvage,settleSalvage} from './ships/economy.mjs?v=1-v80';
+import {fitFields,fitLegacySeat,newFit,readFit,stepFit} from './ships/loadout.mjs?v=5-v80';
+import {guestCrossing} from './guest-crossing.mjs?v=7-v80';
+import {cellCombat,combatCommand} from './cells-pve.mjs?v=8-v80';
 import {action,docked,fresh,join,tick} from '../sim.js?v=waypoint1-v40';
 import {LAB_CELL,LAB_SECTOR,labPoint} from '../lab-geometry.js?v=2-v40';
 import {isPilotId} from '../rtc-peer.js?v=4';
@@ -30,17 +31,18 @@ function pose(p){
   ...(p.route?.length?{legs:p.route.slice(0,12).map(({x,y})=>({x,y}))}:{}),
   ...(validPoint(p.routeGoal)?{goal:{x:p.routeGoal.x,y:p.routeGoal.y,adjusted:p.routeGoal.adjusted===true}}:{})
  }:null;
- return {x:p.x,y:p.y,a:p.a,hp:p.hp,life:p.life,moving:!!nav,nav,...fitFields(p.fit)};
+ return {x:p.x,y:p.y,a:p.a,hp:p.hp,life:p.life,moving:!!nav,nav,...fitFields(p.fit),...economyFields(p.progress)};
 }
 const validPose=p=>p&&Number.isFinite(p.x)&&p.x>=34&&p.x<=3166&&Number.isFinite(p.y)&&p.y>=34&&p.y<=1966&&
- Number.isFinite(p.a)&&Number.isFinite(p.hp)&&p.hp>=0&&p.hp<=100&&Number.isSafeInteger(p.life)&&p.life>0&&(p.fit===undefined||Boolean(readFit(p.fit)));
+ Number.isFinite(p.a)&&Number.isFinite(p.hp)&&p.hp>=0&&p.hp<=100&&Number.isSafeInteger(p.life)&&p.life>0&&(p.fit===undefined||Boolean(readFit(p.fit)))&&
+ (p.progress===undefined||Boolean(readProgress(p.progress)));
 const validBeam=b=>b&&['x','y','x2','y2'].every(k=>Number.isFinite(b[k])&&b[k]>=0&&b[k]<=3200);
 function drawingPose(p,id){
  const nav=p.nav,hasLeg=validPoint(nav?.next);
  const legs=hasLeg&&Array.isArray(nav.legs)&&nav.legs.length<=12&&nav.legs.every(validPoint)?nav.legs:null;
  const goal=hasLeg&&validPoint(nav.goal)?nav.goal:null;
  return {x:p.x,y:p.y,a:p.a,hp:p.hp,life:p.life,x2:hasLeg?nav.next.x:null,y2:hasLeg?nav.next.y:null,
-  route:legs,routeGoal:goal,slot:starting[id][2],target:null,hurt:0,...fitFields(p.fit)};
+  route:legs,routeGoal:goal,slot:starting[id][2],target:null,hurt:0,...fitFields(p.fit),...economyFields(p.progress)};
 }
 
 export function createCellNode({side,session,instance,clock=Date.now,playable=false,managed=false,combat=false,callsign=null,loadout=null,restore=null,onCut=()=>{}}){
@@ -72,7 +74,7 @@ export function createCellNode({side,session,instance,clock=Date.now,playable=fa
  if(combat){
   for(const id of [P02,P04]){delete local.pilots[id];delete remote[id];if(soleWorld)delete soleWorld[id];}
  }
- const pve=combat?cellCombat({side,instance,restore:restore?.pve}):null;
+ const pve=combat?cellCombat({side,instance,restore:restore?.pve,onDefeat:salvage}):null;
  const pveCells=()=>solo?(solo.side===side?['A','B']:[]):[side];
  const validPlayer=id=>id===P01||id===P03;
  const events=[];
@@ -81,7 +83,7 @@ export function createCellNode({side,session,instance,clock=Date.now,playable=fa
  function log(t){events.unshift(t);if(events.length>8)events.pop();}
  function emit(type,data={},quiet=false){
   if(!transport||(!ready&&type!=='hello'))return false;
-  const sent=transport({v:1,session,instance,side,type,data:playable&&type==='hello'?{...data,rules:combat?12:5,...(pilotName?{callsign:pilotName}:{})}:data},quiet);
+  const sent=transport({v:1,session,instance,side,type,data:playable&&type==='hello'?{...data,rules:combat?13:5,...(pilotName?{callsign:pilotName}:{})}:data},quiet);
   if(sent&&!quiet&&type!=='hello')log('Envío '+type);
   return sent;
  }
@@ -139,7 +141,7 @@ export function createCellNode({side,session,instance,clock=Date.now,playable=fa
    for(const key of Object.keys(local.pilots))delete local.pilots[key];
    for(const [id,p] of Object.entries(previous)){
     if(!Object.hasOwn(starting,id)||!validPose(p))continue;
-    equipAuthority(id,clock(),{x:p.x,y:p.y,a:p.a,hp:p.hp,life:p.life,back:p.hp?0:clock()+2500,...fitFields(p.fit)});
+    equipAuthority(id,clock(),{x:p.x,y:p.y,a:p.a,hp:p.hp,life:p.life,back:p.hp?0:clock()+2500,...fitFields(p.fit),...economyFields(p.progress)});
    }
    const cmd=movement(queued??(validPoint(own?.routeGoal)?{kind:'waypoint',...own.routeGoal}:
     validPoint({x:own?.x2,y:own?.y2})?{kind:'move',x:own.x2,y:own.y2}:null));
@@ -277,7 +279,7 @@ export function createCellNode({side,session,instance,clock=Date.now,playable=fa
    // The only healing in this preset takes place at the station.
    if(!combat&&lastP01&&d.ship.hp>lastP01.hp+2&&!docked(lastP01,LAB_SECTOR)&&!docked(d.ship,LAB_SECTOR))return;
    epoch=d.epoch;transfer=null;confirmedSide=side;stage=side;hits=Math.max(hits,d.hits);
-   equipAuthority(P01,t,{x:d.ship.x,y:d.ship.y,a:d.ship.a,hp:d.ship.hp,life:d.ship.life,...fitFields(d.ship.fit)});
+   equipAuthority(P01,t,{x:d.ship.x,y:d.ship.y,a:d.ship.a,hp:d.ship.hp,life:d.ship.life,...fitFields(d.ship.fit),...economyFields(d.ship.progress)});
    const wanted=a?(heldInput??(inputSeq>d.seenInput?lastInput:d.resume)):d.resume;
    lastInput=movement(wanted);
    if(lastInput)action(local,P01,lastInput,t);
@@ -293,7 +295,7 @@ export function createCellNode({side,session,instance,clock=Date.now,playable=fa
   if(!connected||m?.v!==1||m.session!==session||m.side!==counterpart||!isPilotId(m.instance)||!m.data)return;
   const t=clock(),d=m.data;
   if(m.type==='hello'){
-   if(playable&&d.rules!==(combat?12:5)){compatible=false;ready=false;return;}
+   if(playable&&d.rules!==(combat?13:5)){compatible=false;ready=false;return;}
    compatible=true;
    if(peerId&&peerId!==m.instance){log('Identidad distinta: se rechazó el enlace. Reinicien ambos laboratorios.');return;}
    if(!peerId)peerId=m.instance;
@@ -366,7 +368,7 @@ export function createCellNode({side,session,instance,clock=Date.now,playable=fa
   if(!a&&m.type==='commit'&&(!playable||epoch<=1)&&(stage==='prepared'||stage==='B')&&validPose(d.ship)&&(combat||d.ship.life===initial.life)&&
    (combat||d.ship.hp===initial.hp)&&d.ship.x>=boundary&&d.ship.x<=boundary+45){
    if(stage==='prepared'){
-    equipAuthority(P01,t,{x:d.ship.x,y:d.ship.y,a:d.ship.a,hp:d.ship.hp,life:d.ship.life,...fitFields(d.ship.fit)});
+    equipAuthority(P01,t,{x:d.ship.x,y:d.ship.y,a:d.ship.a,hp:d.ship.hp,life:d.ship.life,...fitFields(d.ship.fit),...economyFields(d.ship.progress)});
     stage='B';if(playable){epoch=1;confirmedSide='B';}
     if(!playable)route(P01,point(...ends[P01]),t);
     else{lastInput=movement(d.resume);if(lastInput)action(local,P01,lastInput,t);}
@@ -400,6 +402,7 @@ export function createCellNode({side,session,instance,clock=Date.now,playable=fa
     const absent=peerPresent===false?peerPilot():null;
     if(combat)for(const [id,p] of Object.entries(local.pilots))if(id!==absent)stepFit(p,dt);
     pve?.step(local.pilots,dt,t,pveCells(),absent);
+    if(combat)for(const [id,p] of Object.entries(local.pilots))if(id!==absent)settleSalvage(p);
    }
   }
   if(solo){

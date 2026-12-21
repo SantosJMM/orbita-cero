@@ -9,6 +9,8 @@ export const WEAPONS=Object.freeze({
 });
 export const DEFAULT_SHIP='vigia';
 export const DEFAULT_WEAPON='laser';
+export const REINFORCED_SHIELD='reinforced';
+export const shieldCapacity=fit=>(SHIP_PROFILES[fit?.profile]?.shield??0)+(fit?.shieldModule===REINFORCED_SHIELD?20:0);
 export const SHIELD_FLASH_MS=230;
 export const SHIELD_VISUAL_RADIUS=37;
 const within=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
@@ -37,13 +39,15 @@ export function shieldContact(ship,source){
 
 export function readFit(fit){
  if(!fit||typeof fit.profile!=='string'||!Object.hasOwn(SHIP_PROFILES,fit.profile)||!isWeapon(fit.weapon))return null;
+ if(fit.shieldModule!==undefined&&fit.shieldModule!==REINFORCED_SHIELD)return null;
  const p=SHIP_PROFILES[fit.profile],w=WEAPONS[fit.weapon];
- if(!within(fit.shield,0,p.shield)||!within(fit.shieldWait,0,p.shieldDelay)||
+ if(!within(fit.shield,0,shieldCapacity(fit))||!within(fit.shieldWait,0,p.shieldDelay)||
   !within(fit.weaponWait,0,Math.max(w.cycle,800))||!within(fit.shieldFlash,0,SHIELD_FLASH_MS))return null;
  const {profile,weapon,shield,shieldWait,weaponWait,shieldFlash}=fit;
  // Optional presentation metadata: older clients and checkpoints still work.
  const bearing=fit.shieldBearing;
  return {profile,weapon,shield,shieldWait,weaponWait,shieldFlash,
+  ...(fit.shieldModule?{shieldModule:fit.shieldModule}:{}),
   ...(shieldFlash>0&&within(bearing,-Math.PI,Math.PI)?{shieldBearing:bearing}:{})};
 }
 
@@ -59,7 +63,7 @@ export function stepFit(ship,dt){
  f.shieldFlash=Math.max(0,f.shieldFlash-ms);
  if(!f.shieldFlash)delete f.shieldBearing;
  f.shieldWait=Math.max(0,waiting-ms);
- f.shield=Math.min(p.shield,f.shield+Math.max(0,ms-waiting)*p.shieldPerSecond/1000);
+ f.shield=Math.min(shieldCapacity(f),f.shield+Math.max(0,ms-waiting)*p.shieldPerSecond/1000);
 }
 
 export function impactShip(ship,damage,t,source){
@@ -87,6 +91,8 @@ export function startWeaponCycle(ship,t){
 }
 export function resetFit(ship){
  if(!ship.fit)return;
+ const module=ship.fit.shieldModule;
  ship.fit=newFit(ship.fit);
+ if(module){ship.fit.shieldModule=module;ship.fit.shield=shieldCapacity(ship.fit);}
  ship.fit.weaponWait=800;
 }

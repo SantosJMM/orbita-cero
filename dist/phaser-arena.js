@@ -1,5 +1,5 @@
 import {mapPaint,preloadMapArt} from './render/map-art.mjs?v=1';
-import {preloadVigiaEffects} from './render/ship-view.mjs?v=3-v76';
+import {preloadVigiaEffects} from './render/ship-view.mjs?v=4-v80';
 import {preloadDestruction} from './render/ship-explosion.mjs?v=1';
 import {DRONE,RANGE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE} from './sim.js?v=waypoint1-v40';
 
@@ -8,7 +8,7 @@ import {sectorOf,SECTOR_IDS,sectorTitle} from './sectors.js?v=3-v40';
 import {LAB_CELL,LAB_SECTOR} from './lab-geometry.js?v=2-v40';
 
 import {C,TAU,font,line,ring,disk,dashedRing,polygon,bake} from './render/phaser-shapes.js?v=1';
-import {flightObjects,droneColor} from './render/phaser-flight-objects.js?v=7-v76';
+import {flightObjects,droneColor} from './render/phaser-flight-objects.js?v=8-v80';
 
 import {preloadShipArt} from './render/ship-art.mjs?v=4-v76';
 
@@ -138,7 +138,8 @@ function radar(g,v){
   g.lineStyle(1,0x89eaff,.9).strokeRect(sx(left),sy(top),sx(right)-sx(left),sy(bottom)-sy(top));
  }
  for(const r of rocks)disk(g,sx(r.x),sy(r.y),r.r/W*w,0x5e718a);
- if(s.core)g.fillStyle(C.core).fillRect(sx(s.core.x)-3,sy(s.core.y)-3,6,6);
+ const core=v.playableCells?v.own?.progress?.core:s.core;
+ if(core&&!core.carried)g.fillStyle(C.core).fillRect(sx(core.x)-3,sy(core.y)-3,6,6);
  for(const p of Object.values(s.pilots))if(p.hp)disk(g,sx(p.x),sy(p.y),3.5,C[p.slot]);
  if(v.own?.x2!=null){
   let x0=sx(v.own.x),y0=sy(v.own.y);

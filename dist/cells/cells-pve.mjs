@@ -2,17 +2,17 @@
 // the snapshot adapter handles transport representation, not game decisions.
 import {adoptScout,mobile,newest,otherCell,transferAge,unitCell} from './pve/domain/scout-transfer.mjs?v=3-v72';
 import {slots,cell,stats} from './pve/domain/profiles.mjs?v=3-v72';
-import {createCombat} from './pve/domain/combat.mjs?v=6-v75';
+import {createCombat} from './pve/domain/combat.mjs?v=7-v80';
 import {encodeCombatSnapshot,receiveCombatSnapshot} from './pve/adapters/snapshot.mjs?v=4-v72';
 
 export {WAVE_DELAY,SCAN_MS,ENEMIES} from './pve/domain/profiles.mjs?v=3-v72';
-export {combatCommand} from './pve/domain/combat.mjs?v=6-v75';
+export {combatCommand} from './pve/domain/combat.mjs?v=7-v80';
 
-export function cellCombat({side,instance,restore}){
+export function cellCombat({side,instance,restore,onDefeat}){
  const army={...restore?.army},replica={...restore?.replica},waves={...restore?.waves},remoteWaves={...restore?.remoteWaves},remoteShots={};
  const gates={...restore?.gates},remoteGates={...restore?.remoteGates};
  let shots=[],seq=restore?.seq??0;
- const rules=createCombat({army,waves,gates,readReplica:k=>replica[k],onBeam:beam});
+ const rules=createCombat({army,waves,gates,readReplica:k=>replica[k],onBeam:beam,onDefeat});
  function takeAll(t,wasFollower){
   for(const k of slots){
    if(mobile(k)){
