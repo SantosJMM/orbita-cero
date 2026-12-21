@@ -1,5 +1,5 @@
 import {enemyBrief,enemyProfiles} from './cells/pve/domain/profiles.mjs?v=3-v72';
-import {SHIP_PROFILES,weaponOf} from './cells/ships/loadout.mjs?v=2-v72';
+import {SHIP_PROFILES,weaponOf} from './cells/ships/loadout.mjs?v=3-v74';
 import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=waypoint1-v40';
 import {connectRoom} from './room.js?v=waypoint1-v40';
 import {connectRtcRoom} from './rtc-room.js?v=8-v40';
@@ -14,7 +14,7 @@ import {beginFlightPress,updateFlightPress,finishFlightPress,shouldSteerFlightPr
 import {bindRadarInput,radarBounds} from './radar-input.js?v=1';
 import {targetClick} from './target-click.js?v=9';
 import {performanceWindow} from './perf.js?v=10';
-import {startArena} from './phaser-arena.js?v=21-v73';
+import {startArena} from './phaser-arena.js?v=22-v74';
 import {droneDistance} from './drone-distance.js?v=7-v61';
 import {createAudio} from './audio.js?v=5';
 import {flightReveal} from './flight-reveal.js?v=2-v43';
@@ -74,7 +74,7 @@ const launch=parseFlight(url.href);let ownCallsign='Piloto';
 const playableCells=launch.cells;
 const nativeCells=playableCells||(launch.lab&&url.hash==='#celdas-webrtc');
 const labModule=launch.lab&&!nativeCells?await import('./lab-room.js?v=6-v40'):null;
-const cellsModule=nativeCells?await import('./cells/cells-flight-ui.mjs?v=23-v72'):null;
+const cellsModule=nativeCells?await import('./cells/cells-flight-ui.mjs?v=24-v74'):null;
 try{ownCallsign=readPilot(localStorage)?.name??ownCallsign;}catch{}
 if(launch.offer!==null||launch.answer!==null){url.hash='';history.replaceState(null,'',url);}
 const coarsePointer=matchMedia('(pointer: coarse)');
@@ -603,7 +603,11 @@ function makeView(canvas,width,height){
    const shield=$('shipShield'),value=Math.floor(fitting.shield);
    if(shield.max!==profile.shield)shield.max=profile.shield;
    if(shield.value!==value)shield.value=value;
+   const shieldState=hp<=0?'':fitting.shield>=profile.shield?'':fitting.shieldWait>0?
+    'Recarga en '+Math.ceil(fitting.shieldWait/1000)+' s':'Recuperando escudo';
    setText('shipShieldText','Escudo '+value+'/'+profile.shield);
+   $('shipShieldState').hidden=!shieldState;
+   setText('shipShieldState',shieldState);
    setText('shipWeaponText',weaponOf(own).name+(fitting.weaponWait>0?' · Recargando':''));
   }
   setText('score',state.score.a+' : '+state.score.b);

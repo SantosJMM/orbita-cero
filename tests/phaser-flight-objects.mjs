@@ -14,14 +14,15 @@ function fixture(reducedMotion=false){
    if(member==='setVisible')obj.visible=args[0];
    if(member==='setText')obj.text=args[0];
    if(member==='setPosition')obj.pos=args;
-   if(member==='destroy')obj.destroyed=true;
+   if(member==='add')obj.children=args[0];
+   if(member==='destroy'){obj.destroyed=true;for(const child of obj.children??[])child.destroy();}
    if(member==='explode')bursts.push(args);
    return obj.proxy;
   };
  },set(obj,key,val){obj[key]=val;return true;}});
  const create=(type,key)=>{const o=object(type,key);o.proxy=o;objects.push(o);return o;};
  const scene={events,textures:{exists:k=>keys.has(k)},add:{
-  graphics:()=>create('graphics'),image:(x,y,key)=>create('image',key),circle:()=>create('circle'),
+  graphics:()=>create('graphics'),container:(x,y,children)=>create('container').add(children),image:(x,y,key)=>create('image',key),circle:()=>create('circle'),
   rectangle:()=>create('rectangle'),text:()=>create('text'),particles:()=>create('particles'),
  },tweens:{add(){tweenCalls.push('add');return Object.fromEntries(['pause','resume','remove'].map(k=>[k,()=>tweenCalls.push(k)]));}}};
  return {events,objects,bursts,tweenCalls,renderer:flightObjects(scene,{reducedMotion})};

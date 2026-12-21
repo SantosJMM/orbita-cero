@@ -1,4 +1,4 @@
-import {SHIP_PROFILES,DEFAULT_SHIP} from '../cells/ships/loadout.mjs?v=2-v72';
+import {SHIP_PROFILES,DEFAULT_SHIP} from '../cells/ships/loadout.mjs?v=3-v74';
 import {enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=3-v72';
 
 const liveries=Object.freeze({a:'vigia-i',b:'vigia-ambar',labA:'vigia-menta',labB:'vigia-violeta'});

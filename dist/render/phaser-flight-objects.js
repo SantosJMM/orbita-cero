@@ -1,7 +1,8 @@
+import {ShipView} from './ship-view.mjs?v=1';
 import {destructionHistory,shipExplosions} from './ship-explosion.mjs?v=1';
-import {artFor} from './ship-art.mjs?v=1';
+import {artFor} from './ship-art.mjs?v=2-v74';
 import {enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=3-v72';
-import {DEFAULT_SHIP,SHIP_PROFILES} from '../cells/ships/loadout.mjs?v=2-v72';
+import {DEFAULT_SHIP,SHIP_PROFILES} from '../cells/ships/loadout.mjs?v=3-v74';
 import {DRONE,DRONE_HP,clamp} from '../sim.js?v=waypoint1-v40';
 import {C,FIGHTER,DRONE_HULL,font,bake,disk,polygon} from './phaser-shapes.js?v=1';
 
@@ -49,7 +50,7 @@ function segment(object,a,b,alpha,width=1){
   .setRotation(Math.atan2(dy,dx)).setScale(length,width).setAlpha(alpha);
 }
 
-function vehicle(scene,kind,color,art,fillTintMode){
+function vehicle(scene,kind,color,art,fillTintMode,reducedMotion){
  const isPilot=kind==='pilot';
  const isModel=scene.textures.exists(art);
  const normal=isModel?art:bodyTexture(scene,kind,color,false);
@@ -60,11 +61,10 @@ function vehicle(scene,kind,color,art,fillTintMode){
  const glow=scene.add.circle(0,0,isPilot?23:26,color,.10).setDepth(2).setVisible(false);
  const target=ring(scene,isPilot?32:39,color,2,.92);
  const own=isPilot?ring(scene,31,0xe7f6ff,1,.42):null;
- const shield=isPilot?scene.add.circle(0,0,37,0x579eff,.10).setStrokeStyle(1.6,0x83bbff,.72).setDepth(2).setVisible(false):null;
+ const shipView=isPilot?new ShipView(scene,{body,exhaust:EXHAUST,color,reducedMotion}):null;
  const shieldBar=isPilot?bar(scene,50,2,0x73aaff).setOrigin(0,.5):null;
  const authority=isPilot?ring(scene,34,0xffdc90,2,.95):null;
  const wreck=isPilot?ring(scene,25,0xcb6b52,2,.38):null;
- const flame=isPilot?scene.add.image(0,0,EXHAUST).setDepth(2).setTint(color).setVisible(false):null;
  const bg=bar(scene,50,4,0x0b172b).setAlpha(.92);
  const hp=bar(scene,50,4,color).setOrigin(0,.5);
  const label=scene.add.text(0,0,'',isPilot?font:{...font,color:'#ffd5df'}).setOrigin(.5,0).setDepth(4).setVisible(false);
@@ -73,7 +73,8 @@ function vehicle(scene,kind,color,art,fillTintMode){
  function draw(v,key,p,pos){
   if(!pos)return;
   const alive=p.hp>0,{x,y}=pos,angle=pos.a??p.a;
-  body.setVisible(alive).setPosition(x,y).setRotation(angle);
+  if(shipView){body.setVisible(true);shipView.draw(v.now,p,pos);}
+  else body.setVisible(alive).setPosition(x,y).setRotation(angle);
   const wanted=p.hurt>v.now?hurt:normal;
   if(body.texture.key!==wanted)body.setTexture(wanted);
   if(isModel&&(p.hurt>v.now)!==flashing){
@@ -86,15 +87,12 @@ function vehicle(scene,kind,color,art,fillTintMode){
   glow.setVisible(alive).setPosition(x,y);
   target.setVisible(alive&&key===v.target).setPosition(x,y);
   own?.setVisible(alive&&key===v.id).setPosition(x,y);
-  if(shield&&shieldBar){
+  if(shieldBar){
    const fit=p.fit,active=Boolean(alive&&fit?.shield>0);
-   shield.setVisible(active).setPosition(x,y).setAlpha(fit?.shieldFlash>0?1:.56);
    shieldBar.setVisible(active).setPosition(x-25,y-46).setScale(fit?clamp(fit.shield/SHIP_PROFILES[fit.profile].shield,0,1):0,1);
   }
   authority?.setVisible(alive&&key===v.demo?.authority).setPosition(x,y);
   wreck?.setVisible(!alive).setPosition(x,y);
-  if(flame)flame.setVisible(alive&&p.x2!=null).setRotation(angle).setPosition(x-28*Math.cos(angle),y-28*Math.sin(angle))
-   .setScale(1+Math.sin(v.now/42)*.19,1);
   bg.setVisible(alive).setPosition(x,y-40);
   hp.setVisible(alive).setPosition(x-25,y-40).setScale(clamp(p.hp/(isPilot?SHIP_PROFILES[p.fit?.profile??DEFAULT_SHIP].hull:p.maxHP??DRONE_HP),0,1),1);
   const name=isPilot?(v.playableCells?v.demo?.roles?.[key]?.label??'Piloto':
@@ -120,7 +118,8 @@ function vehicle(scene,kind,color,art,fillTintMode){
   }
  }
  return {kind,color,art,draw,destroy(){
-  for(const object of [body,glow,target,own,shield,shieldBar,authority,wreck,flame,bg,hp,label,aim?.line,aim?.mark,scan?.line,scan?.mark])object?.destroy();
+  shipView?.destroy();
+  for(const object of [shipView?null:body,glow,target,own,shieldBar,authority,wreck,bg,hp,label,aim?.line,aim?.mark,scan?.line,scan?.mark])object?.destroy();
  }};
 }
 
@@ -176,7 +175,7 @@ export function flightObjects(scene,{reducedMotion=globalThis.matchMedia?.('(pre
  function ensure(mapKey,kind,color,art){
   let object=objects.get(mapKey);
   if(object&&(object.kind!==kind||object.color!==color||object.art!==art)){object.destroy();object=null;}
-  if(!object){object=vehicle(scene,kind,color,art,fillTintMode);objects.set(mapKey,object);}
+  if(!object){object=vehicle(scene,kind,color,art,fillTintMode,reducedMotion);objects.set(mapKey,object);}
   return object;
  }
  function draw(v){

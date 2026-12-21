@@ -1,4 +1,4 @@
-import {DEFAULT_SHIP,SHIP_PROFILES,resetFit,startWeaponCycle,weaponOf,weaponReady} from '../../ships/loadout.mjs?v=2-v72';
+import {DEFAULT_SHIP,SHIP_PROFILES,resetFit,startWeaponCycle,weaponOf,weaponReady} from '../../ships/loadout.mjs?v=3-v74';
 // The authoritative rules. A read-only replica lookup only informs population
 // pacing. Network I/O, message validation, and rendering stay outside this module.
 import {RANGE,docked,distance,obstruction} from '../../../sim.js?v=waypoint1-v40';
@@ -6,7 +6,7 @@ import {LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
 import {WAVE_DELAY,SPAWN_GAP,ALERT_MS,ENEMIES,slots,stats,spawnSlots,slotFor,slotsForSimulation} from './profiles.mjs?v=3-v72';
 import {positions,pilotReturn,near,rangeCell,pickSpawn} from './arena.mjs?v=3-v72';
 import {adoptScout,mobile,newest,offerScout,otherCell,unitCell} from './scout-transfer.mjs?v=3-v72';
-import {enemyStrategies} from './behaviors/index.mjs?v=3-v72';
+import {enemyStrategies} from './behaviors/index.mjs?v=4-v74';
 
 export const combatCommand=m=>m?.kind==='respawn'?{kind:'respawn'}:
  m?.kind==='fire'&&ENEMIES.includes(m.target)&&Number.isSafeInteger(m.life)&&m.life>0?

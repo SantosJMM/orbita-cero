@@ -3,7 +3,7 @@ import {LAB_SECTOR} from '../../../../lab-geometry.js?v=2-v40';
 import {copyPoint,escapePoint,near,positions,walk} from '../arena.mjs?v=3-v72';
 import {scoutBounds,seam} from '../scout-transfer.mjs?v=3-v72';
 import {ESCAPE_REPLAN,slotFor} from '../profiles.mjs?v=3-v72';
-import {attack,provoked,resolveAim,sidestep} from './shared.mjs?v=2';
+import {attack,provoked,resolveAim,sidestep} from './shared.mjs?v=4-v74';
 
 function scanScout(d,spec,live,alert,t,reinforcementActive){
  const critical=d.hp<=spec.maxHP*spec.retreatFraction;

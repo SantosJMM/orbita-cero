@@ -9,7 +9,7 @@ export const WEAPONS=Object.freeze({
 });
 export const DEFAULT_SHIP='vigia';
 export const DEFAULT_WEAPON='laser';
-const freshShieldHit=230;
+export const SHIELD_FLASH_MS=230;
 const within=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
 export const isWeapon=id=>typeof id==='string'&&Object.hasOwn(WEAPONS,id);
 
@@ -22,9 +22,12 @@ export function readFit(fit){
  if(!fit||typeof fit.profile!=='string'||!Object.hasOwn(SHIP_PROFILES,fit.profile)||!isWeapon(fit.weapon))return null;
  const p=SHIP_PROFILES[fit.profile],w=WEAPONS[fit.weapon];
  if(!within(fit.shield,0,p.shield)||!within(fit.shieldWait,0,p.shieldDelay)||
-  !within(fit.weaponWait,0,Math.max(w.cycle,800))||!within(fit.shieldFlash,0,freshShieldHit))return null;
+  !within(fit.weaponWait,0,Math.max(w.cycle,800))||!within(fit.shieldFlash,0,SHIELD_FLASH_MS))return null;
  const {profile,weapon,shield,shieldWait,weaponWait,shieldFlash}=fit;
- return {profile,weapon,shield,shieldWait,weaponWait,shieldFlash};
+ // Optional presentation metadata: older clients and checkpoints still work.
+ const bearing=fit.shieldBearing;
+ return {profile,weapon,shield,shieldWait,weaponWait,shieldFlash,
+  ...(shieldFlash>0&&within(bearing,-Math.PI,Math.PI)?{shieldBearing:bearing}:{})};
 }
 
 export function fitFields(fit){
@@ -37,17 +40,23 @@ export function stepFit(ship,dt){
  const p=SHIP_PROFILES[f.profile],ms=dt*1000,waiting=f.shieldWait;
  f.weaponWait=Math.max(0,f.weaponWait-ms);
  f.shieldFlash=Math.max(0,f.shieldFlash-ms);
+ if(!f.shieldFlash)delete f.shieldBearing;
  f.shieldWait=Math.max(0,waiting-ms);
  f.shield=Math.min(p.shield,f.shield+Math.max(0,ms-waiting)*p.shieldPerSecond/1000);
 }
 
-export function impactShip(ship,damage,t){
+export function impactShip(ship,damage,t,source){
  const f=ship.fit;
  if(f){
   const absorbed=Math.min(f.shield,damage);
   f.shield-=absorbed;damage-=absorbed;
   f.shieldWait=SHIP_PROFILES[f.profile].shieldDelay;
-  if(absorbed)f.shieldFlash=freshShieldHit;
+  if(absorbed){
+   f.shieldFlash=SHIELD_FLASH_MS;
+   const dx=source?.x-ship.x,dy=source?.y-ship.y;
+   if(Number.isFinite(dx)&&Number.isFinite(dy)&&(dx||dy))f.shieldBearing=Math.atan2(dy,dx);
+   else delete f.shieldBearing;
+  }
  }
  if(damage){ship.hp=Math.max(0,ship.hp-damage);ship.hurt=t+230;}
 }
