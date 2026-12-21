@@ -1,3 +1,4 @@
+import {preloadDestruction} from './render/ship-explosion.mjs?v=1';
 import {DRONE,RANGE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE} from './sim.js?v=waypoint1-v40';
 
 import {sectorOf,SECTOR_IDS,sectorTitle} from './sectors.js?v=3-v40';
@@ -5,7 +6,7 @@ import {sectorOf,SECTOR_IDS,sectorTitle} from './sectors.js?v=3-v40';
 import {LAB_CELL,LAB_SECTOR} from './lab-geometry.js?v=2-v40';
 
 import {C,TAU,font,line,ring,disk,dashedRing,polygon,bake} from './render/phaser-shapes.js?v=1';
-import {flightObjects,droneColor} from './render/phaser-flight-objects.js?v=3-v72';
+import {flightObjects,droneColor} from './render/phaser-flight-objects.js?v=4-v73';
 
 import {preloadShipArt} from './render/ship-art.mjs?v=1';
 
@@ -166,7 +167,7 @@ export function startArena(Phaser,parent,makeView,onRenderer,onFrameEnd,{withLab
  }
  class Arena extends Phaser.Scene{
   constructor(){super('arena');}
-  preload(){preloadShipArt(this.load);}
+  preload(){preloadShipArt(this.load);preloadDestruction(this.load);}
   create(){
    this.terrains=sectors.map(id=>terrain(this,sectorOf(id)));this.currentSector=null;
    this.droneRanges=droneRanges(this);

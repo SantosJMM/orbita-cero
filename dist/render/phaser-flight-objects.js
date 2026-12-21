@@ -1,3 +1,4 @@
+import {destructionHistory,shipExplosions} from './ship-explosion.mjs?v=1';
 import {artFor} from './ship-art.mjs?v=1';
 import {enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=3-v72';
 import {DEFAULT_SHIP,SHIP_PROFILES} from '../cells/ships/loadout.mjs?v=2-v72';
@@ -69,12 +70,9 @@ function vehicle(scene,kind,color,art,fillTintMode){
  const label=scene.add.text(0,0,'',isPilot?font:{...font,color:'#ffd5df'}).setOrigin(.5,0).setDepth(4).setVisible(false);
  const aim=kind!=='pilot'?{line:bar(scene,1,2,0xffc06b,1),mark:ring(scene,21,0xffc06b,2,.85)}:null;
  const scan=kind==='scout'?{line:bar(scene,1,1,0xffd279,1),mark:ring(scene,29,0xffd279,2,.75)}:null;
- let aliveBefore=false,lifeBefore;
  function draw(v,key,p,pos){
   if(!pos)return;
   const alive=p.hp>0,{x,y}=pos,angle=pos.a??p.a;
-  if(aliveBefore&&!alive&&lifeBefore===p.life)scene.events.emit(IMPACT,{x,y,count:12});
-  aliveBefore=alive;lifeBefore=p.life;
   body.setVisible(alive).setPosition(x,y).setRotation(angle);
   const wanted=p.hurt>v.now?hurt:normal;
   if(body.texture.key!==wanted)body.setTexture(wanted);
@@ -168,6 +166,11 @@ export function flightObjects(scene,{reducedMotion=globalThis.matchMedia?.('(pre
   emitting:false,maxParticles:64,speed:{min:42,max:125},lifespan:{min:170,max:380},
   scale:{start:.95,end:0},alpha:{start:1,end:0},blendMode:'ADD',
  }).setDepth(6);
+ const explosions=shipExplosions(scene,reducedMotion);
+ const deaths=destructionHistory((x,y,kind)=>{
+  explosions.play(x,y,kind);
+  scene.events.emit(IMPACT,{x,y,count:12});
+ });
  const impact=({x,y,count})=>sparks?.explode(count,x,y);
  scene.events.on(IMPACT,impact);
  function ensure(mapKey,kind,color,art){
@@ -178,15 +181,16 @@ export function flightObjects(scene,{reducedMotion=globalThis.matchMedia?.('(pre
  }
  function draw(v){
   const active=new Set();
+  deaths.enter(v.sector?.id??v.state.sector??null);
   for(const [id,p] of Object.entries(v.state.pilots)){
-   const key='pilot:'+id;active.add(key);ensure(key,'pilot',C[p.slot]??C.a,artFor('pilot',p.slot,p.fit?.profile)).draw(v,id,p,v.motion[id]);
+   const key='pilot:'+id;deaths.observe(key,p,v.motion[id],'pilot');active.add(key);ensure(key,'pilot',C[p.slot]??C.a,artFor('pilot',p.slot,p.fit?.profile)).draw(v,id,p,v.motion[id]);
   }
   const defaultDrone=v.state.drone;
   if(defaultDrone){
-   active.add(DRONE);ensure(DRONE,'drone',C.drone,artFor('guard')).draw(v,DRONE,defaultDrone,v.motion[DRONE]);
+   deaths.observe(DRONE,defaultDrone,v.motion[DRONE],'guard');active.add(DRONE);ensure(DRONE,'drone',C.drone,artFor('guard')).draw(v,DRONE,defaultDrone,v.motion[DRONE]);
   }
   for(const [id,d] of Object.entries(v.state.enemies??{})){
-   active.add(id);ensure(id,d.kind??'drone',droneColor[d.kind]??C.drone,artFor(d.kind)).draw(v,id,d,v.motion[id]);
+   deaths.observe(id,d,v.motion[id],d.kind);active.add(id);ensure(id,d.kind??'drone',droneColor[d.kind]??C.drone,artFor(d.kind)).draw(v,id,d,v.motion[id]);
   }
   for(const [key,object] of objects)if(!active.has(key)){object.destroy();objects.delete(key);}
   core.draw(v);
@@ -210,7 +214,7 @@ export function flightObjects(scene,{reducedMotion=globalThis.matchMedia?.('(pre
   scene.events.off(IMPACT,impact);
   for(const o of objects.values())o.destroy();
   for(const b of beamPool)b.destroy();
-  core.destroy();sparks?.destroy();
+  core.destroy();sparks?.destroy();explosions.destroy();
   objects.clear();impacts.clear();
  });
  return {draw};
