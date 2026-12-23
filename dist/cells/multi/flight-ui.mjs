@@ -4,7 +4,7 @@ import {P01} from '../cells-node.mjs?v=84';
 import {fresh} from '../../sim.js?v=waypoint1-v40';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
 import {multiLink,multiURL,multiRecovery} from './identity.mjs?v=89';
-import {multiTransport} from './transport.mjs?v=90';
+import {multiTransport} from './transport.mjs?v=91';
 export {P01};
 export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}){
  const {model:ui}=mountCellsView(document),dialog=by('cellDialog'),select=by('cellWeapon');

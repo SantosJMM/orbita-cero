@@ -6,15 +6,20 @@ import {cellCombat,combatCommand} from '../cells-pve.mjs?v=83r1';
 import {newFit,DEFAULT_SHIP,DEFAULT_WEAPON,stepFit} from '../ships/loadout.mjs?v=82';
 import {salvage,settleSalvage} from '../ships/economy.mjs?v=83r1';
 import {pilotReturn,near} from '../pve/domain/arena.mjs?v=3-v72';
+import {createPilotCombat,pilotFireCommand} from '../pvp/domain/combat.mjs?v=91';
 import {isPilotId} from '../../rtc-peer.js?v=4';
 const safeNumber=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;
-export const multiCommand=raw=>combatCommand(raw)??(['stop','dock'].includes(raw?.kind)?{kind:raw.kind}:['waypoint','move','steer'].includes(raw?.kind)&&safeNumber(raw.x,0,3200)&&safeNumber(raw.y,0,2000)?{kind:raw.kind,x:raw.x,y:raw.y}:null);
+export const multiCommand=raw=>pilotFireCommand(raw)??combatCommand(raw)??(['stop','dock'].includes(raw?.kind)?{kind:raw.kind}:['waypoint','move','steer'].includes(raw?.kind)&&safeNumber(raw.x,0,3200)&&safeNumber(raw.y,0,2000)?{kind:raw.kind,x:raw.x,y:raw.y}:null);
 export function multiSimulation({instance,clock=Date.now,restore=null}){
  const arena=fresh(LAB_SECTOR),parked=structuredClone(restore?.parked??{}),acks={...restore?.acks};
  arena.drone.hp=0;arena.drone.back=Infinity;
  if(restore?.pilots)arena.pilots=structuredClone(restore.pilots);
  const battle=cellCombat({side:'A',instance,restore:restore?.pve,onDefeat:salvage});
- let previous=clock(),roster=[];
+ let previous=clock(),roster=[],pvpShots=structuredClone(restore?.pvpShots??[]),pvpSeq=restore?.pvpSeq??0;
+ const pvp=createPilotCombat({pilots:arena.pilots,onBeam:(a,b,t,slot,blocked,weapon,shooter,target)=>{
+  pvpShots.push({seq:instance+':pvp:'+ (++pvpSeq),x:a.x,y:a.y,x2:b.x,y2:b.y,slot,blocked,until:t+260,shooter,target,...(weapon==='heavy'?{kind:'heavy'}:{})});
+  pvpShots=pvpShots.filter(shot=>shot.until+900>t).slice(-32);
+ }});
  function seed(member,t,index){
   const cell=index%2?'B':'A',spot=pilotReturn[cell][Math.floor(index/2)%pilotReturn[cell].length];
   const offset=Math.floor(index/6)*24;
@@ -40,6 +45,7 @@ export function multiSimulation({instance,clock=Date.now,restore=null}){
   if(!cmd)return false;
   // The sequence cursor and the authoritative mutation are one checkpoint.
   acks[id]=envelope.seq;
+  if(pilotFireCommand(cmd))return pvp.fire(id,cmd,clock());
   if(combatCommand(cmd))return battle.fire(arena,id,cmd,clock(),['A','B']);
   action(arena,id,cmd,clock());return true;
  }
@@ -57,10 +63,11 @@ export function multiSimulation({instance,clock=Date.now,restore=null}){
    for(const p of Object.values(arena.pilots))settleSalvage(p);
   }
  }
- const save=()=>({pilots:structuredClone(arena.pilots),parked:structuredClone(parked),acks:{...acks},pve:battle.save()});
+ const save=()=>({pilots:structuredClone(arena.pilots),parked:structuredClone(parked),acks:{...acks},pve:battle.save(),pvpSeq,pvpShots:structuredClone(pvpShots.filter(shot=>shot.until+900>clock()))});
  function view(){
   const now=clock(),b=battle.view(now,['A','B']);
-  return {sectors:{1:{...arena,...b,pilots:structuredClone(arena.pilots)},2:fresh(2)},transits:0};
+  pvpShots=pvpShots.filter(s=>s.until+900>now);
+  return {sectors:{1:{...arena,...b,shots:[...b.shots,...pvpShots.filter(s=>s.until>now)],pilots:structuredClone(arena.pilots)},2:fresh(2)},transits:0};
  }
  return {members,input,step,save,view,cellOf:id=>arena.pilots[id]?.x<LAB_CELL.w?'A':'B'};
 }

@@ -1,8 +1,8 @@
 import {escortTarget} from './cells/missions/escort.mjs?v=83r1';
 import {mountStationShop} from './ui/station-shop.mjs?v=85';
-import {mountFlightHud} from './ui/flight-hud.mjs?v=88';
+import {mountFlightHud} from './ui/flight-hud.mjs?v=91';
 import {createFlightNotice} from './ui/flight-notice.mjs?v=88';
-import {mountCombatHud} from './ui/combat-hud.mjs?v=86';
+import {mountCombatHud} from './ui/combat-hud.mjs?v=91';
 import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=waypoint1-v40';
 import {connectRoom} from './room.js?v=waypoint1-v40';
 import {connectRtcRoom} from './rtc-room.js?v=8-v40';
@@ -17,8 +17,8 @@ import {beginFlightPress,updateFlightPress,finishFlightPress,shouldSteerFlightPr
 import {bindRadarInput,radarBounds} from './radar-input.js?v=1';
 import {targetClick} from './target-click.js?v=9';
 import {performanceWindow} from './perf.js?v=10';
-import {startArena} from './phaser-arena.js?v=82';
-import {droneDistance} from './drone-distance.js?v=7-v61';
+import {startArena} from './phaser-arena.js?v=91';
+import {droneDistance} from './drone-distance.js?v=91';
 import {createAudio} from './audio.js?v=5';
 import {flightReveal} from './flight-reveal.js?v=2-v43';
 import {LAB_OFFSET,LAB_SECTOR,LAB_CELL,labViewport} from './lab-geometry.js?v=2-v40';
@@ -79,7 +79,8 @@ const nativeCells=playableCells||(launch.lab&&url.hash==='#celdas-webrtc');
 const labModule=launch.lab&&!nativeCells?await import('./lab-room.js?v=6-v40'):null;
 // Keep already-issued two-seat flight links resumable; new flights use the N-pilot protocol.
 const legacyCells=playableCells&&(/^(?:#vuelo=|#reanudar=)/.test(url.hash));
-const cellsModule=nativeCells?playableCells&&!legacyCells?await import('./cells/multi/flight-ui.mjs?v=90'):await import('./cells/cells-flight-ui.mjs?v=84'):null;
+const pvpEnabled=playableCells&&!legacyCells;
+const cellsModule=nativeCells?playableCells&&!legacyCells?await import('./cells/multi/flight-ui.mjs?v=91'):await import('./cells/cells-flight-ui.mjs?v=84'):null;
 try{ownCallsign=readPilot(localStorage)?.name??ownCallsign;}catch{}
 if(launch.offer!==null||launch.answer!==null){url.hash='';history.replaceState(null,'',url);}
 const coarsePointer=matchMedia('(pointer: coarse)');
@@ -108,7 +109,9 @@ const combatHud=mountCombatHud({
 });
 function syncCombatHud(){
  const targetId=currentTarget();
- combatHud.update({cells:playableCells,own:state.pilots[id],targetId,target:targetId?findTarget(targetId):null});
+ const pilotTarget=pvpEnabled&&!!targetId&&Object.hasOwn(state.pilots,targetId);
+ combatHud.update({cells:playableCells,own:state.pilots[id],targetId,target:targetId?findTarget(targetId):null,pilotTarget,
+  targetName:pilotTarget?room?.snapshot().demo?.roles?.[targetId]?.label:null});
 }
 function post(input){return room?.input({...input,sector:state.sector,visit:state.pilots[id]?.visit??0});}
 function resetVisual(){
@@ -308,9 +311,10 @@ function shoot(){
  if(!q?.hp){ hint('Fija al dron o a la otra nave antes de disparar.');return; }
  if(docked(p,state.sector)||(q!==state.drone&&docked(q,state.sector))){hint('No se puede disparar dentro del área segura.');return;}
  if(Math.hypot(p.x-q.x,p.y-q.y)>RANGE){hint('Fuera de alcance. Acércate al blanco.');return;}
- if(playableCells&&(p.x<LAB_CELL.w)!==(q.x<LAB_CELL.w)){hint('Cruza a la celda del dron para atacarlo.');return;}
+ const pilotTarget=pvpEnabled&&Object.hasOwn(state.pilots,target);
+ if(playableCells&&!pilotTarget&&(p.x<LAB_CELL.w)!==(q.x<LAB_CELL.w)){hint('Cruza a la celda del dron para atacarlo.');return;}
  if(obstruction(p,q,state.sector))hint('Un asteroide corta el tiro. Busca otro ángulo.');
- post({kind:'fire',target,life:q.life});
+ post({kind:'fire',target,life:q.life,...(pilotTarget?{attackerLife:p.life}:{})});
 }
 function hint(line){flightNotice.show(line);}
 $('fire').onclick=shoot;
@@ -326,6 +330,7 @@ const stationShop=mountStationShop(document,{
  onForcedClose:()=>hint('La tienda solo está disponible dentro de la estación.'),
 });
 function lock(i){
+ if(i===id)return;
  const q=findTarget(i),own=state.pilots[id];if(!q?.hp||!own?.hp)return;
  if(autoTarget!==i)autoTarget=null;
  if(currentTarget()!==i)sfx.play('fijado',.46);
@@ -443,7 +448,7 @@ surface.addEventListener('pointerdown',e=>{
  if(portal&&Math.hypot(x-portal.x,y-portal.y)<=portal.r){gate();return;}
  const radius=(isTouch?49:36)/Math.min(1,scale);
  let hit=null,best=radius;
- for(const [i,p] of playableCells?Object.entries(state.enemies??{}):[...Object.entries(state.pilots),[DRONE,state.drone]]){
+ for(const [i,p] of playableCells?[...Object.entries(state.enemies??{}),...(pvpEnabled?Object.entries(state.pilots):[])]:[...Object.entries(state.pilots),[DRONE,state.drone]]){
   const d=Math.hypot(motion[i]?.x-x,motion[i]?.y-y);
   if(i!==id&&p.hp&&d<best){hit=[i,p];best=d;}
  }
@@ -541,7 +546,7 @@ function scoreAudio(own,now,dt){
   if(heard.size>128)heard.delete(heard.values().next().value);
   if(!own||now-shot.until>0)continue;
   const dist=Math.hypot(shot.x-own.x,shot.y-own.y);
-  const self=shot.slot===own.slot;
+  const self=shot.shooter?shot.shooter===id:shot.slot===own.slot;
   const vol=self?.46:Math.max(.04,.39*(1-dist/710));
   const pan=self?0:clamp((shot.x-own.x)/450,-.84,.84);
   const enemy=playableCells&&shot.slot==='drone';
@@ -565,7 +570,8 @@ function makeView(canvas,width,height){
  if((held||autoTarget)&&localTime>=nextHeld){shoot();nextHeld=localTime+(playableCells&&state.pilots[id]?.fit?100:550);}
  viewW=width;viewH=height;
  const dpr=width?canvas.width/width:1;
- const own=state.pilots[id],measurement=droneDistance(own,playableCells?findTarget(currentTarget()):state.drone);
+ const own=state.pilots[id],aim=currentTarget(),pilotTarget=pvpEnabled&&!!aim&&Object.hasOwn(state.pilots,aim);
+ const measurement=droneDistance(own,playableCells?findTarget(aim):state.drone,pilotTarget?{range:RANGE,detect:RANGE}:undefined);
  const demo=launch.lab||playableCells?room?.snapshot().demo:null;
  scoreAudio(own,now,dt);
  const mix=1-Math.exp(-dt*12);
@@ -608,12 +614,12 @@ function makeView(canvas,width,height){
    preferredEnemyAlive:playableCells?Boolean(findTarget(localDrone())?.hp):Boolean(state.drone.hp),
    gateAvailable:portalReady(state,own,id),
    localMission:playableCells||demo?.border!=null?null:missionText(now),
-   playableCells,nativeCells,launch,host,inNetwork,continuing,recovering,autoTarget,
+   playableCells,pvpEnabled,pilotTarget,nativeCells,launch,host,inNetwork,continuing,recovering,autoTarget,
    ownCallsign,steering:gesture?.steering,touchMode,
   });
  }}
  return {state,sector:sectorOf(state.sector),id,own,motion,camera:cam,zoom:scale,width,height,radar:radarRect,
-  target:currentTarget(),playableCells,now,canvas,dpr,perf,startedAt,ts,measurement,demo,inCellLab,visibleView};
+  target:currentTarget(),playableCells,pilotTarget,now,canvas,dpr,perf,startedAt,ts,measurement,demo,inCellLab,visibleView};
 }
 function finishFrame(v){
  reveal.frame(Boolean(v.own));

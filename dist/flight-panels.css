@@ -151,3 +151,5 @@
 .cellAdmissionBadge{white-space:nowrap;flex:none;box-shadow:0 0 0 1px #7ec6f655}
 .cellAdmissionBadge[data-waiting="true"]{background:#273348;border-color:#8290a8;color:#d8e2ed}
 @media(max-width:680px){.cellAdmissionBadge{position:absolute;right:0;top:calc(100% + 5px);font-size:.76rem;min-height:44px}}
+
+#pvpStats{padding:3px 10px 7px;color:#d6a5f5;font-variant-numeric:tabular-nums}

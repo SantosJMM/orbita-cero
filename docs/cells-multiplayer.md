@@ -57,3 +57,19 @@ currency remains non-monetary. This is a trusted-friends simulation: an elected
 browser can manipulate its own code, and there is no anti-cheat or consensus
 protocol. The shared signaling database contains the last checkpoint for
 recovery, not a server-side game simulation.
+
+### Pilot-versus-pilot combat (v91)
+
+Public Celdas flights permit direct attacks on other admitted ships. A
+single click/tap locks or clears a target; a double click/tap starts
+continuous fire. The selected pilot's name, shield and hull appear in the
+target readout. The simulator validates both ship lives, weapon cooldown,
+range, safe-station protection and obstacle intersection. Because the
+current simulator owns both geometric cells, ships may engage across the
+border when in range. PvP and NPC fire share the same weapon cooldown and
+fitting; shield impacts and destruction use the existing effects. A
+destroyed pilot may respawn after 2.5 seconds with its modules and earned
+credits intact; unclaimed cargo is lost. Individual PvP kills/deaths are
+persisted with pilot state, separate from NPC rewards. PvP never pays
+credits or transfers equipment. Legacy two-seat flights retain their
+previous rules. Refresh every client before testing PvP.

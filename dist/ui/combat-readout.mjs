@@ -6,8 +6,13 @@ export const EMPTY_COMBAT_READOUT=Object.freeze({
  fitted:false,shield:0,maxShield:40,shieldStatus:'',weapon:'',target:'Sin blanco',brief:'',
 });
 
-function targetFields(cells,key,target){
+function targetFields(cells,key,target,pilotTarget,targetName){
  if(!key||!target?.hp)return {target:'Sin blanco',brief:''};
+ if(pilotTarget){
+  const hull=SHIP_PROFILES[target.fit?.profile]?.hull??100;
+  const shield=target.fit?Math.floor(target.fit.shield)+'/'+shieldCapacity(target.fit):'—';
+  return {target:'Blanco: '+(targetName??'Piloto')+' · '+Math.ceil(target.hp)+'/'+hull,brief:'PvP · Escudo '+shield};
+ }
  if(cells){
   const name=enemyProfiles[target.kind]?.name??'Dron';
   return {target:'Blanco: '+name+' · '+target.hp+'/'+target.maxHP,brief:enemyBrief(target.kind)};
@@ -15,8 +20,8 @@ function targetFields(cells,key,target){
  return {target:'Blanco: '+(key===DRONE?'Dron hostil':'Piloto '+(target.slot==='a'?'Azul':'Ámbar')),brief:''};
 }
 
-export function projectCombatReadout({cells=false,own=null,targetId=null,target=null}={}){
- const aim=targetFields(cells,targetId,target);
+export function projectCombatReadout({cells=false,own=null,targetId=null,target=null,pilotTarget=false,targetName=null}={}){
+ const aim=targetFields(cells,targetId,target,pilotTarget,targetName);
  const fit=cells?own?.fit:null;
  const profile=fit&&SHIP_PROFILES[fit.profile],weapon=fit&&WEAPONS[fit.weapon];
  if(!profile||!weapon)return {...EMPTY_COMBAT_READOUT,...aim};

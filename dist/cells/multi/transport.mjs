@@ -1,11 +1,12 @@
 import {openCellDirect} from '../cells-direct.mjs?v=1-v49';
-import {multiCommand,multiSimulation} from './simulation.mjs?v=89';
+import {multiCommand,multiSimulation} from './simulation.mjs?v=91';
 import {randomKey} from './identity.mjs?v=89';
 const MAX_FRAME=180000;
 export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPeerConnection==='function'?openCellDirect:null,local=typeof window!=='undefined'&&typeof BroadcastChannel==='function'?name=>new BroadcastChannel(name):null,
  onView=()=>{},onStatus=()=>{},onMembership=()=>{},onSave=()=>{},onExpired=()=>{},onReady=()=>{}}={}){
  let seat=null,connection=crypto.randomUUID(),running=false,closed=false,polling=false,timer=null,sim=null;
  let epoch=0,leader=null,leaseUntil=0,seenSeq=0,frameSeq=0,viewSeq=0,latest=null,members=[],pending=[],paths=new Map();
+ const seenPilotBeams=new Set();
  let commands=[],commandSeq=0,lastFrame=0,webLockRelease=null,committed=null,lanes=new Map();
  const isLeader=()=>seat&&leader===seat.pilot,leaseOK=()=>clock()<leaseUntil;
  const info=()=>({run:!!latest,ready:!!latest&&leaseOK(),leaseOK:leaseOK(),leader,epoch,members,pending,
@@ -47,6 +48,10 @@ export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPe
  }
  function publishView(value,seq){
   if(!value?.sectors?.[1]?.pilots||!Number.isSafeInteger(seq)||seq<viewSeq)return;
+  for(const shot of value.sectors?.[1]?.shots??[])if(shot.shooter&&shot.seq){
+   seenPilotBeams.add(shot.seq);
+   if(seenPilotBeams.size>256)seenPilotBeams.delete(seenPilotBeams.values().next().value);
+  }
   latest=value;viewSeq=seq;onView(value,isLeader());onReady(info());
  }
  function closeLanes(){
@@ -128,7 +133,15 @@ export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPe
   if(restore){sim=multiSimulation({instance:seat.pilot,clock,restore:c.world});frameSeq=c.seq;viewSeq=0;}
   else if(!isLeader()&&c.seq>=viewSeq){
    const follower=multiSimulation({instance:seat.pilot,clock,restore:c.world});
-   publishView(follower.view(),c.seq);
+   const view=follower.view(),shots=view.sectors[1].shots,now=clock();
+   // A 500 ms checkpoint can outlive the visible 260 ms laser. Present
+   // each fresh confirmed PvP beam once in the HTTPS fallback, without
+   // replaying damage or repeating a beam already rendered over WebRTC.
+   for(const shot of c.world.pvpShots??[]){
+    if(!shot.shooter||!shot.seq||seenPilotBeams.has(shot.seq)||shot.until+900<=now||shots.some(s=>s.seq===shot.seq))continue;
+    shots.push({...shot,until:now+260});
+   }
+   publishView(view,c.seq);
   }
  }
  async function poll(){

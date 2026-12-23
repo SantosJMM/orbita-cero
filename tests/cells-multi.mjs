@@ -198,3 +198,29 @@ test('v89 flight without creator column value keeps original creator after relay
  assert.equal((await (await call(a,'admissions')).json()).pending[0].id,c.pilot);
  assert.equal((await call(a,'admission-decision',{target:c.pilot,approve:true})).status,200);
 });
+
+test('third pilot fires on the creator through the real worker mailbox; another pilot is untouched',async()=>{
+ const {api}=fixture(),states=[null,null,null],saved=[null,null,null],seen=states.map(()=>new Set());
+ const peers=states.map((_,i)=>multiTransport({direct:null,local:null,request:(_url,o)=>api(JSON.parse(o.body)),onView:w=>{states[i]=w;for(const shot of w.sectors[1].shots)if(shot.shooter)seen[i].add(shot.shooter+':'+shot.target);},onSave:r=>saved[i]=r}));
+ const timer=setInterval(()=>peers.forEach(t=>t.tick()),50);
+ const pause=ms=>new Promise(r=>setTimeout(r,ms));
+ async function wait(fn){const end=Date.now()+10000;while(!fn()&&Date.now()<end)await pause(40);assert.ok(fn());}
+ try{
+  const first=await peers[0].create({name:'Thanos',weapon:'laser'});
+  await wait(()=>peers[0].info().ready);
+  for(let i=1;i<3;i++){
+   await peers[i].join({id:first.id,invite:first.invite,name:i===1?'Minini':'Tercero',weapon:'laser'});
+   await wait(()=>peers[0].info().pending.length===1);
+   await peers[0].decide(peers[0].info().pending[0].id,true);
+   await wait(()=>states[i]?.sectors[1].pilots[saved[i].pilot]);
+  }
+  await wait(()=>states.every(s=>Object.keys(s?.sectors[1].pilots??{}).length===3));
+  const [a,b,c]=saved.map(s=>s.pilot);
+  const view=()=>states[0]?.sectors[1],before=view().pilots[a].fit.shield;
+  assert.ok(peers[2].input({kind:'fire',target:a,life:view().pilots[a].life,attackerLife:view().pilots[c].life}));
+  await wait(()=>states.every(s=>s?.sectors[1].pilots[a].fit.shield<before));
+  await wait(()=>seen.every(s=>s.has(c+':'+a)));
+  assert.ok(seen.every(s=>!s.has(c+':'+b)));
+  assert.equal(view().pilots[b].pvp?.deaths??0,0);
+ }finally{clearInterval(timer);await Promise.all(peers.map(p=>p.close()));}
+});

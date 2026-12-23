@@ -216,6 +216,10 @@ export function startArena(Phaser,parent,makeView,onRenderer,onFrameEnd,{withLab
    const enemy=v.playableCells&&v.state.enemies?.[v.target];
    const at=enemy?v.motion[v.target]:d;
    this.droneRanges.setVisible(droneAlive).setPosition(at.x,at.y);
+   if(v.pilotTarget&&v.target&&v.motion[v.target]){
+    const target=v.motion[v.target];
+    dashedRing(this.range,target.x,target.y,RANGE,0xff7f9b,.90);
+   }
    if(enemy?.hp){
     disk(this.range,at.x,at.y,enemy.range,0xff658b,.045);
     if(enemy.kind==='guard'&&enemy.home)dashedRing(this.range,enemy.home.x,enemy.home.y,enemy.detect,0xf4be65,.88,.40);

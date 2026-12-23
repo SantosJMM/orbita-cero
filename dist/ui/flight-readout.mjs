@@ -1,12 +1,13 @@
 import {projectEscortReadout} from './escort-readout.mjs?v=83r1';
 import {creditsOf} from '../cells/ships/economy.mjs?v=83r1';
 import {sectorTitle} from '../sectors.js?v=3-v40';
+import {RANGE,docked} from '../sim.js?v=waypoint1-v40';
 import {LAB_CELL} from '../lab-geometry.js?v=2-v40';
 
 // Presentation only. Consumes the visible sector snapshot; never mutates it.
 export function projectFlightReadout({
  state,own,id,sector,demo,measurement,visibleView,inCellLab,now,targetId,observedDrone,preferredEnemyAlive,
- gateAvailable,localMission,playableCells,nativeCells,launch,host,inNetwork,continuing,recovering,autoTarget,
+ gateAvailable,localMission,playableCells,pvpEnabled=false,pilotTarget=false,nativeCells,launch,host,inNetwork,continuing,recovering,autoTarget,
  ownCallsign,steering,touchMode,
 }){
  const count=state.pilotCount??0;
@@ -42,6 +43,8 @@ export function projectFlightReadout({
  text.navigation=routeLabel??'';
  value.hp=own?.hp??0;
  text.score=state.score.a+' : '+state.score.b;
+ hidden.pvpStats=!pvpEnabled;
+ text.pvpStats='PvP · Bajas '+(own?.pvp?.kills??0)+' · Derrotas '+(own?.pvp?.deaths??0);
  hidden.laserStatus=!autoTarget;
  const label=autoTarget?'Cortar láser':'Láser';
  text.laserLabel=label;
@@ -54,19 +57,19 @@ export function projectFlightReadout({
   const territory=observedDrone.kind==='guard';
   parentHidden.detectRadius=!territory;
   text.detectText='Zona';
-  text.detectRadius=String(observedDrone.detect);text.fireRadius=String(observedDrone.range);
+  text.detectRadius=String(observedDrone.detect);text.fireRadius=String(pilotTarget?RANGE:observedDrone.range);
  }
  hidden.distanceReadout=!measurement;
  if(measurement){
   data.distance=measurement.zone;
   text.droneDistance=measurement.text;
-  const zoneLabel=playableCells?(measurement.zone==='fire'?'Al alcance de su disparo':'Fuera del alcance de su disparo'):{outside:'Fuera de detección',detect:'Zona de detección',fire:'Zona de disparo'}[measurement.zone];
+  const zoneLabel=pilotTarget?(docked(own,state.sector)||docked(observedDrone,state.sector)?'Zona segura':measurement.zone==='fire'?'En alcance de combate':'Fuera de alcance'):playableCells?(measurement.zone==='fire'?'Al alcance de su disparo':'Fuera del alcance de su disparo'):{outside:'Fuera de detección',detect:'Zona de detección',fire:'Zona de disparo'}[measurement.zone];
   text.distanceZone=zoneLabel;
   const alert=playableCells?observedDrone.alert===id&&observedDrone.alertUntil>now:observedDrone.alert?.id===id&&observedDrone.alert?.until>now;
   const disposition=observedDrone.kind==='scout'?'No dispara salvo que lo provoques':observedDrone.kind==='interceptor'?'Responde a la baliza':'Vigila su territorio';
   const awareness=observedDrone.mode==='scan'?'Escaneando: interrumpe la señal':observedDrone.mode==='investigate'?'Investiga la última posición conocida':observedDrone.mode==='withdraw'?'Vuelve a su base':observedDrone.mode==='retreat'?'Casco crítico: se está retirando':observedDrone.mode==='return'?'Regresa a su zona':observedDrone.aim?.id===id?'Está apuntando: esquiva':alert?'En alerta por tu disparo':observedDrone.tracking===id?'Te está siguiendo':observedDrone.tracking?'Sigue al otro piloto':playableCells?disposition:'Sin contacto';
   data.alert=String(alert);
-  text.droneAwareness=awareness;
+  text.droneAwareness=pilotTarget?'Piloto rival · no se conceden créditos PvP':awareness;
  }
  const hostiles=Object.values(state.enemies??{}),enemyCount=hostiles.filter(d=>d.hp>0).length;
  if(playableCells){
