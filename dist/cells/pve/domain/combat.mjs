@@ -8,7 +8,8 @@ import {positions,pilotReturn,near,rangeCell,pickSpawn} from './arena.mjs?v=3-v7
 import {adoptScout,mobile,newest,offerScout,otherCell,unitCell} from './scout-transfer.mjs?v=3-v72';
 import {enemyStrategies} from './behaviors/index.mjs?v=82';
 
-import {purchaseModule} from '../../ships/economy.mjs?v=82';
+import {purchaseModule} from '../../ships/economy.mjs?v=83r1';
+import {protectCarrier} from '../../missions/escort.mjs?v=83r1';
 
 export const combatCommand=m=>m?.kind==='purchase-shield'?{kind:'purchase-module',module:REINFORCED_SHIELD}:
  m?.kind==='purchase-module'&&isModule(m.module)?{kind:'purchase-module',module:m.module}:m?.kind==='respawn'?{kind:'respawn'}:
@@ -27,8 +28,8 @@ export function createCombat({army,waves,gates,readReplica,onBeam,onDefeat=()=>{
   }
   return stats(target).baseReturn+here*2900+away*1000;
  }
- function fire(local,id,cmd,t,owns){
-  const p=local.pilots[id];if(!p)return false;
+ function fire(local,id,cmd,t,owns,absent=null){
+  const p=local.pilots[id];if(!p||id===absent)return false;
   if(cmd.kind==='purchase-module')return owns.length>0&&purchaseModule(p,cmd.module);
   if(cmd.kind==='respawn'){
    if(p.hp||t<(p.back??0))return false;
@@ -47,6 +48,7 @@ export function createCombat({army,waves,gates,readReplica,onBeam,onDefeat=()=>{
   const rock=obstruction(p,d,LAB_SECTOR);
   onBeam(owner,p,rock??d,t,p.slot,Boolean(rock),p.fit?.weapon==='heavy'?'heavy':undefined);
   if(!rock){
+   protectCarrier({pilots:local.pilots,id,enemy:d,cell:owner,now:t,detect:stats(k).detect,absent});
    if(d.scan){d.scan=null;d.scanAfter=t+1200;}
    d.hp=Math.max(0,d.hp-weaponOf(p).damage);d.hurt=t+230;
    if(d.hp){d.alert=id;d.alertLife=p.life;d.alertUntil=t+ALERT_MS;}

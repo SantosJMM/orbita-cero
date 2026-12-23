@@ -77,3 +77,7 @@ privada de la instancia desplegada.
 ## Equipamiento en Celdas
 
 Cada núcleo entregado da 50 créditos de juego. En la estación puedes reforzar el escudo por 50 o potenciar el arma por 100. El amplificador aumenta un 25 % el daño por disparo, sin reducir el ciclo. Cada piloto conserva su propio saldo y módulos en el vuelo. Consulta [las reglas del sistema](docs/cells-economy.md).
+
+## Contrato cooperativo: rescate escoltado
+
+El piloto que interrumpe una amenaza real contra quien transporta un núcleo recibe 25 créditos. El transportista cobra 75 al entregarlo. El rescate sin escolta sigue pagando 50 créditos; un mismo núcleo no puede pagar dos escoltas. [Reglas y pruebas](docs/cells-economy.md).

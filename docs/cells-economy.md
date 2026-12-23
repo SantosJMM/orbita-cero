@@ -33,11 +33,41 @@ durable transaction server.
 This release applies only to **Vuelo por Celdas**, with the same browser seats
 and a 48-hour inactivity window after the two seats connect. Unpaired
 invitations still expire after one hour of inactivity. It does not create a permanent cross-flight
-account wallet. Both pilots must update to combat rules 14; existing eligible
+account wallet. Both pilots must update to combat rules 15; existing eligible
 checkpoints retain their fit, deliveries and previous shield purchase. Old
-checkpoints without economy data start at zero. The new module is optional
+checkpoints without economy data start at zero. The amplifier is optional
 and is never granted implicitly.
 Practice and creator lab do not award credits.
 
 Run `node --test tests/cells-economy.mjs` for reward replay, dock-only buying,
 cargo crossing, module pricing, checkpoint restore and a surviving simulator's takeover.
+
+## Cooperative contract: escorted extraction
+
+Two pilots can choose either role on each recovery. A carrier obtains an
+exclusive core using the normal rules. The escort earns 25 credits by landing
+an unobstructed hit on a hostile actively scanning or aiming at the carrier.
+The carrier must be alive, have collected the core, be outside the safe area,
+and be within 600 world units of the escort in the same authoritative cell.
+The shot, target life, threat deadline and line of sight are all verified by
+the simulator. A charged shot intercepted in this way is canceled; a scan is
+interrupted as before. No credit is granted for a past or already missed
+threat, firing at a non-threat, a blocked shot, or an absent pilot.
+
+A cargo marked as escorted earns the carrier 75 credits when delivered alive
+(50 normal + 25 bonus). The escort's 25-credit receipt is paid when protection
+succeeds, even if the carrier later loses the cargo, because the protective
+action actually occurred. The same cargo life can only award one escort
+receipt; later protection still works without extra pay. Both records travel
+with the respective ships during authority transfer, and the wallet is derived
+from reward counts, not a client-supplied amount. The whole flight is still
+limited to two seats and uses its existing checkpoint recovery guarantees;
+there is no global wallet or promise beyond the latest replicated snapshot.
+
+The contract panel explains the current role and individual counters. The
+**Interceptar amenaza** control selects the active, unobstructed hostile
+within weapon range and issues one ordinary shot on a press. It never starts
+automatic fire, and final acceptance still belongs to the simulator. In practice and the creator lab, this panel is absent.
+
+`node --test tests/cells-escort.mjs` covers live threat interception, independent
+rewards, repeated action rejection, shipment and loss, and authority changes.

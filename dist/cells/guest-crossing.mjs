@@ -1,4 +1,4 @@
-import {economyFields} from './ships/economy.mjs?v=82';
+import {economyFields} from './ships/economy.mjs?v=83r1';
 import {fitFields} from './ships/loadout.mjs?v=82';
 
 // The invitation controls which pilot receives input, not which cell runs it.

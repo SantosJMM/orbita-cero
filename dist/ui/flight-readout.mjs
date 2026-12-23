@@ -1,4 +1,5 @@
-import {CORE_CREDITS,creditsOf,moduleOffer} from '../cells/ships/economy.mjs?v=82';
+import {projectEscortReadout} from './escort-readout.mjs?v=83r1';
+import {CORE_CREDITS,creditsOf,moduleOffer} from '../cells/ships/economy.mjs?v=83r1';
 import {MODULES,REINFORCED_SHIELD,WEAPON_AMPLIFIER,shieldCapacity,weaponOf} from '../cells/ships/loadout.mjs?v=82';
 import {sectorTitle} from '../sectors.js?v=3-v40';
 import {LAB_CELL} from '../lab-geometry.js?v=2-v40';
@@ -81,7 +82,13 @@ export function projectFlightReadout({
  const progress=own?.progress,core=progress?.core;
  const hasFit=playableCells&&Boolean(own?.fit);
  hidden.flightEconomy=!hasFit;
+ hidden.escortContract=!hasFit;
  if(hasFit){
+  const contract=projectEscortReadout({state,own,id,now});
+  text.escortStatus=contract.line;
+  text.escortCount=contract.count;
+  hidden.escortLock=!contract.showLock;
+  disabled.escortLock=!contract.canLock;
   const balance=creditsOf(own);
   text.salvageBalance=balance+' créditos';
   text.salvageStatus=core?.carried?'Lleva el núcleo a la estación':core?'Núcleo recuperable en el radar':
@@ -101,7 +108,7 @@ export function projectFlightReadout({
   }
  }
  text.myDroneKills=String((playableCells?progress?.kills:state.selfStats?.droneKills)??0);
- text.myAssists=String(state.selfStats?.assists??0);
+ text.myAssists=String((playableCells?progress?.escort?.count:state.selfStats?.assists)??0);
  text.myDeliveries=String((playableCells?progress?.delivered:state.selfStats?.deliveries)??0);
  text.droneScore=String(state.droneKills);
  text.deliveries=String(state.deliveries);

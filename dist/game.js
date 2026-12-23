@@ -1,5 +1,6 @@
+import {escortTarget} from './cells/missions/escort.mjs?v=83r1';
 import {REINFORCED_SHIELD,WEAPON_AMPLIFIER} from './cells/ships/loadout.mjs?v=82';
-import {mountFlightHud} from './ui/flight-hud.mjs?v=82';
+import {mountFlightHud} from './ui/flight-hud.mjs?v=83r1';
 import {mountCombatHud} from './ui/combat-hud.mjs?v=82';
 import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=waypoint1-v40';
 import {connectRoom} from './room.js?v=waypoint1-v40';
@@ -72,7 +73,7 @@ const launch=parseFlight(url.href);let ownCallsign='Piloto';
 const playableCells=launch.cells;
 const nativeCells=playableCells||(launch.lab&&url.hash==='#celdas-webrtc');
 const labModule=launch.lab&&!nativeCells?await import('./lab-room.js?v=6-v40'):null;
-const cellsModule=nativeCells?await import('./cells/cells-flight-ui.mjs?v=82'):null;
+const cellsModule=nativeCells?await import('./cells/cells-flight-ui.mjs?v=83r1'):null;
 try{ownCallsign=readPilot(localStorage)?.name??ownCallsign;}catch{}
 if(launch.offer!==null||launch.answer!==null){url.hash='';history.replaceState(null,'',url);}
 const coarsePointer=matchMedia('(pointer: coarse)');
@@ -327,6 +328,11 @@ const localDrone=()=>{
   .sort(([,a],[,b])=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0]?.[0]??null;
 };
 $('lockdrone').onclick=e=>{if(started&&state.pilots[id]?.hp)lock(playableCells?localDrone():DRONE);if(e.detail>0)$('lockdrone').blur();};
+$('escortLock').onclick=()=>{
+ if(!playableCells||!started)return;
+ const target=escortTarget({pilots:state.pilots,id,enemies:state.enemies,now:frozenAt??room?.now?.()??Date.now()});
+ if(target){lock(target);shoot();}
+};
 $('dock').onclick=()=>{if(started&&state.pilots[id]?.hp){post({kind:'dock'});hint('Trazando una ruta a la estación. Mantén pulsado el mapa para retomar el mando.');}};
 
 function gate(){

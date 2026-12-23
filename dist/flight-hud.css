@@ -254,3 +254,13 @@ dialog.plate[open]::backdrop{opacity:1}
 .shieldShop button:not(:disabled):hover{background:#205348;border-color:#8fe2cc}
 .shieldShop button:disabled{color:#a0b5c5;background:#152535;border-color:#34495d;opacity:1;cursor:default}
 #shieldShopHint,#weaponShopHint{color:#bcd3e6;overflow-wrap:anywhere}
+
+/* Repeatable cooperative contract, compact even on a touch flight deck. */
+.escortContract{margin-top:.42rem;padding:.4rem .45rem;border:1px solid #355c73;border-radius:7px;background:#14293a;color:#c9e0ed;font-size:.75rem;line-height:1.3}
+.escortHeader{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.15rem .5rem;margin-bottom:.2rem}
+.escortHeader strong{color:#a7dcff}
+#escortCount{color:#a7c6d4;font-size:.72rem}
+#escortLock{display:block;width:100%;min-height:36px;margin-top:.33rem;padding:.3rem .45rem;background:#21435e;border:1px solid #6696b6;border-radius:7px;color:#e9f7ff;font-weight:650;pointer-events:auto}
+#escortLock:disabled{background:#172a3a;border-color:#34495d;color:#9caebd}
+#escortLock:not(:disabled):hover{background:#2c5974}
+.touch-mode #escortLock{min-height:44px}
