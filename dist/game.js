@@ -1,7 +1,7 @@
 import {escortTarget} from './cells/missions/escort.mjs?v=83r1';
 import {mountStationShop} from './ui/station-shop.mjs?v=85';
-import {mountFlightHud} from './ui/flight-hud.mjs?v=85';
-import {mountCombatHud} from './ui/combat-hud.mjs?v=82';
+import {mountFlightHud} from './ui/flight-hud.mjs?v=86';
+import {mountCombatHud} from './ui/combat-hud.mjs?v=86';
 import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=waypoint1-v40';
 import {connectRoom} from './room.js?v=waypoint1-v40';
 import {connectRtcRoom} from './rtc-room.js?v=8-v40';
@@ -98,7 +98,7 @@ let state=fresh(),host=false,room=null,last=Date.now(),lastFrame=0,started=false
 const motion={},localFlight=hostFlight();
 const combatHud=mountCombatHud({
  target:document.getElementById('targetStatus'),brief:document.getElementById('enemyBrief'),
- fitting:document.getElementById('shipFitReadout'),
+ fitting:document.getElementById('shipFitReadout'),weapon:document.getElementById('shipWeaponReadout'),
 });
 function syncCombatHud(){
  const targetId=currentTarget();
@@ -178,7 +178,7 @@ addEventListener('pagehide',()=>{room?.close();pairing?.close();});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 if(launch.local)localRoom();
 if(nativeCells){
- $('network').hidden=true;$('labFlag').hidden=playableCells;$('cellLive').hidden=false;
+ $('network').hidden=true;$('labFlag').hidden=playableCells;$('cellLive').hidden=false;$('cellNetworkDetails').open=!playableCells;
  $('labHudCredits').hidden=true;document.documentElement.dataset.cellLab=playableCells?'playable':'native';
  continuing=true;started=true;
  if(playableCells){

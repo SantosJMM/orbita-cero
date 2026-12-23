@@ -17,9 +17,10 @@ export function projectFlightReadout({
  hidden.labDimensions=!inCellLab;
  text.mapScale='Mapa '+sector.w+' × '+sector.h;
  if(inCellLab)text.labDimensions='Mapa '+sector.w+' × '+sector.h+' · Celda '+LAB_CELL.w+' × '+LAB_CELL.h+' · Vista visible '+Math.round(visibleView.w)+' × '+Math.round(visibleView.h);
- text.self=own?(demo&&!playableCells?'Azul · piloto automático':ownCallsign)+' · '+Math.ceil(own.hp)+'%':'Sin nave asignada';
+ text.self=own?(demo&&!playableCells?'Azul · piloto automático':ownCallsign):'Sin nave asignada';
  const banner=playableCells?'Sector 03 · Vuelo por Celdas':sectorTitle(sector.id)+' · '+sector.name;
  text.sectorLabel=banner;
+ text.hullText=own?Math.ceil(own.hp)+'%':'—';
  const partner=state.partnerSector;
  hidden.partnerSector=nativeCells||partner==null;
  if(partner!=null)text.partnerSector=inCellLab?'Compañero · mismo mapa':'Compañero · '+sectorTitle(partner);
@@ -81,6 +82,7 @@ export function projectFlightReadout({
  const progress=own?.progress,core=progress?.core;
  const hasFit=playableCells&&Boolean(own?.fit);
  hidden.flightEconomy=!hasFit;
+ hidden.flightSalvage=!hasFit;
  hidden.escortContract=!hasFit;
  if(hasFit){
   const contract=projectEscortReadout({state,own,id,now});
@@ -100,7 +102,7 @@ export function projectFlightReadout({
  text.myDeliveries=String((playableCells?progress?.delivered:state.selfStats?.deliveries)??0);
  text.droneScore=String(state.droneKills);
  text.deliveries=String(state.deliveries);
- const mission=playableCells?(core?.carried?'Entrega el núcleo':core?'Recoge el núcleo marcado':'Fija y derriba los drones de tu celda'):demo?.border!=null?'Cruce de celda en laboratorio':localMission;text.mission=mission;
+ const mission=playableCells?(core?.carried?'Entrega en estación':core?'Recuperar núcleo':'Extracción de núcleo'):demo?.border!=null?'Cruce de celda en laboratorio':localMission;text.mission=mission;
  disabled.dock=!own?.hp;disabled.lockdrone=!own?.hp||!(playableCells?preferredEnemyAlive:state.drone.hp);
  disabled.respawn=!own||own.hp>0||own.back>now;
  disabled.fire=!own?.hp||(playableCells&&!targetId);

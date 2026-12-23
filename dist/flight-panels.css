@@ -1,0 +1,110 @@
+/* Flight instruments: separated by purpose, with the map as the main surface. */
+.leftRail{position:fixed;z-index:5;left:max(var(--gutter),env(safe-area-inset-left));top:max(77px,calc(env(safe-area-inset-top) + 63px));width:clamp(204px,19vw,260px);max-height:calc(100dvh - 235px);display:grid;align-content:start;gap:8px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;pointer-events:none}
+.leftRail .plate{min-width:0;padding:10px 12px;border-radius:10px;box-shadow:0 5px 18px #0004}
+.leftRail .plate:has(button:not(:disabled)),.leftRail details,.leftRail:has(details[open]){pointer-events:auto}
+.leftRail button,.leftRail summary{pointer-events:auto;touch-action:manipulation}
+.panelEyebrow{margin:0;color:#9eb9cc;font-size:.72rem;font-weight:750;letter-spacing:.09em;text-transform:uppercase}
+.leftRail .flightEconomy{margin:0;border:1px solid #385d60;border-top:2px solid #63b7a0;background:#0c222aef}
+.walletLine{display:flex!important;flex-wrap:nowrap!important;justify-content:space-between;align-items:center!important;gap:6px!important}
+.walletLine>div{min-width:0}
+.walletLine #salvageBalance{display:block;margin-top:3px;color:#b3f9d0;font:800 1.06rem ui-monospace,monospace;letter-spacing:-.035em;white-space:normal}
+#openStationShop{flex:none;display:flex;align-items:center;gap:5px;min-height:40px;padding:6px 9px;border:1px solid #6fcbb5;border-radius:7px;background:#19453e;color:#d8fff1;font-weight:750;font-size:.82rem}
+#openStationShop .icon{width:17px;height:17px}
+#openStationShop:disabled{background:#152738;border-color:#3d5666;color:#9bb2c3}
+#openStationShop:not(:disabled):hover{background:#286351}
+#stationAccessHint{display:block;margin-top:5px;line-height:1.3;color:#aac7d5;font-size:.74rem}
+.operationPanel{border-color:#34536d;border-top:2px solid #668fc0}
+.operationPanel .mission{margin:4px 0 6px;font-size:.9rem;line-height:1.22;color:#d6eaff;font-weight:730}
+#salvageStatus{display:block;color:#aec8d8;font-size:.8rem;line-height:1.25}
+#salvageRoute{display:block;min-height:40px;width:100%;margin-top:7px;border:1px solid #5e9c92;background:#163931;border-radius:7px;color:#c4f9e5;font-size:.81rem;font-weight:700}
+#salvageRoute:hover{background:#245347}
+.operationPanel .escortContract{margin:9px 0 0;padding:6px 0 0;background:none;border:0;border-top:1px solid #36526b;border-radius:0}
+.escortDetails summary{display:list-item;padding:7px 0;color:#b8d6ef;cursor:pointer}
+.escortDetails summary strong{font-size:.78rem;color:#b7d8ee;font-weight:700}
+.escortDetails #escortCount{display:block;font-size:.72rem;margin:2px 0}
+.escortDetails #escortStatus{margin:5px 0 3px;color:#c1daeb;font-size:.78rem;line-height:1.35}
+.leftRail #cellLive{position:static;z-index:auto;width:auto;padding:8px 10px;border-color:#304454;background:#0c1c2ae8;font-size:.78rem}
+.networkDetails summary{display:grid!important;grid-template-columns:1fr;gap:2px;min-height:0!important;cursor:pointer}
+.networkDetails summary .panelEyebrow::after{content:"  +";color:#b0d0e2}
+.networkDetails[open] summary .panelEyebrow::after{content:"  −"}
+.networkDetails summary strong{font-size:.82rem;color:#d2e4ed!important}
+#cellLabStatus{color:#a7ddcf;font-size:.76rem;line-height:1.25}
+.networkActions{margin-top:7px;gap:4px}
+.networkActions button{min-height:36px;padding:3px 7px;font-size:.73rem}
+#cellLive #cellEvents{max-height:80px}
+#cellLive details details summary{font-size:.74rem}
+.bottom{display:grid;grid-template-columns:minmax(180px,270px) minmax(0,1fr) auto;align-items:end;gap:clamp(8px,1.4vw,20px)}
+.pilot{width:auto;min-width:0;border-top:2px solid #5d93ad;padding:10px 13px}
+.pilotTop{align-items:baseline;gap:6px;margin-bottom:8px}
+.pilotTop h2{margin:0}
+.pilotTop #self{font-size:.86rem;line-height:1.2;text-align:right;overflow-wrap:anywhere;font-weight:700}
+.vitalsGrid{display:grid;gap:9px}
+.vitalLabel{display:flex!important;justify-content:space-between;align-items:baseline;gap:5px;color:#c3d6e4;font-size:.78rem;line-height:1.15}
+.vitalLabel strong,#shipShieldText{font:750 .87rem ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.vitalLabel strong{color:#b9edd0}
+#hp,#shipShield{height:7px;margin:4px 0 0;border-radius:2px}
+#hp::-webkit-progress-value{background:linear-gradient(90deg,#48b68d,#a9f5cb)}
+#hp::-moz-progress-bar{background:#7ed1a7}
+.shipFitReadout{margin:0;color:#a6d3fa}
+#shipShieldText{color:#9ecaff}
+#shipShieldState{display:block;margin-top:3px;color:#99b8d2;font-size:.67rem}
+.flightFeedback{align-self:end;justify-self:center;max-width:360px;text-align:center;min-width:0}
+.flightFeedback .pilotStatus{justify-content:center;margin:0;gap:4px}
+.flightFeedback .coords{padding:4px 7px;background:#081827c9;border:1px solid #29475a;border-radius:5px;color:#b3d6eb}
+.flightFeedback #laserStatus{color:#85efc6}
+.flightFeedback #hint{background:#081827df;border:1px solid #2e485b;border-radius:7px;padding:5px 8px;margin-top:4px;font-size:.76rem;color:#bfd7e5;line-height:1.25}
+.flightFeedback.hint-active #hint{border-color:#5d879d;color:#e0eff8}
+.combatLabel{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#shipWeaponReadout{color:#a9d6ff;letter-spacing:0;text-transform:none;font-size:.72rem;font-weight:650;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root[data-flight-reveal=waiting] .leftRail{opacity:0;visibility:hidden}
+:root[data-flight-reveal=ready] .leftRail{animation:instruments 390ms 145ms cubic-bezier(.16,1,.3,1) both}
+:root:has(#flightDemo:not([hidden])) .leftRail{top:auto;bottom:120px}
+@media(prefers-reduced-motion:reduce){:root[data-flight-reveal=ready] .leftRail{animation:none}}
+@media(max-width:1020px){
+ .bottom{grid-template-columns:minmax(180px,245px) auto;gap:7px;justify-content:space-between}
+ .flightFeedback{grid-column:1/-1;grid-row:1;max-width:min(540px,100%);justify-self:center}
+ .flightFeedback #hint{display:none}
+ .flightFeedback.hint-active #hint{display:block}
+ .pilot{grid-column:1;grid-row:2}
+ .flightDeck{grid-column:2;grid-row:2}
+}
+@media(max-width:680px){
+ .leftRail{top:max(62px,calc(env(safe-area-inset-top) + 49px));width:min(46vw,225px);max-height:calc(100dvh - 247px);gap:5px}
+ .leftRail .plate{padding:7px 8px}.panelEyebrow{font-size:.65rem}
+ .walletLine{flex-wrap:wrap!important;align-items:flex-start!important;gap:4px!important}
+ .walletLine #salvageBalance{font-size:.89rem}
+ #openStationShop{min-height:44px;padding-inline:7px}
+ #stationAccessHint{font-size:.68rem}.operationPanel .mission{font-size:.8rem}
+ #salvageStatus{font-size:.72rem}
+ #salvageRoute,#escortLock{min-height:44px}
+ .leftRail #cellLive{padding:6px 8px}.networkActions button{min-height:44px;flex:1 1 100%}
+ .bottom{grid-template-columns:1fr;gap:5px}
+ .flightFeedback{grid-column:1;grid-row:1;max-width:100%}
+ .pilot{grid-column:1;grid-row:2;padding:6px 9px}
+ .pilotTop{margin-bottom:4px}
+ .vitalsGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .vitalsGrid:not(:has(#shipFitReadout:not([hidden]))){grid-template-columns:1fr}
+ .flightDeck{grid-column:1;grid-row:3}
+ #shipWeaponReadout{max-width:110px;font-size:.65rem}
+ #hp,#shipShield{height:6px}
+}
+@media(max-height:545px) and (min-width:681px){
+ .leftRail{max-height:calc(100dvh - 174px);gap:4px;width:clamp(170px,23vw,230px);top:62px}
+ .leftRail .plate{padding:6px 8px}
+ .pilot{padding:6px 9px}.vitalsGrid{gap:5px}.pilotTop{margin-bottom:4px}
+ .bottom{grid-template-columns:minmax(160px,220px) minmax(0,1fr) auto;align-items:end}
+ .flightFeedback{grid-column:2;grid-row:1;max-width:220px}
+ .pilot{grid-column:1;grid-row:1}.flightDeck{grid-column:3;grid-row:1}
+ .flightFeedback #hint{display:none}.flightFeedback.hint-active #hint{display:block}
+ .combatLabel{display:none}
+}
+@media(max-height:545px) and (max-width:680px){.leftRail{max-height:calc(100dvh - 210px)}}
+.touch-mode #openStationShop,.touch-mode .networkActions button,.touch-mode #salvageRoute{min-height:44px}
+
+/* The Celdas sector has no portal; avoid a permanently empty control slot. */
+:root[data-cell-lab=playable] .navDeck{grid-template-columns:minmax(var(--key-width),1fr)}
+/* A short screen can scroll the utility rail without steering the ship. */
+@media(max-height:655px),(max-width:680px){.leftRail{pointer-events:auto}}
+/* Debug telemetry floats beside the utility rail rather than behind it. */
+.debug{z-index:7;left:calc(max(var(--gutter),env(safe-area-inset-left)) + clamp(204px,19vw,260px) + 10px)}
+@media(max-width:680px){.debug{left:50%;transform:translateX(-50%);top:62px;max-height:calc(100dvh - 190px);overflow:auto;pointer-events:auto}}

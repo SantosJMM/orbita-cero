@@ -75,7 +75,7 @@ rewards, repeated action rejection, shipment and loss, and authority changes.
 
 ## Station supply terminal
 
-The compact flight HUD retains the current balance and salvage navigation.
+The flight HUD uses separate instruments: hull and shield in the lower-left ship panel, the equipped weapon beside combat controls, wallet and station access in their own service card, and salvage navigation in the operation card. Cooperative mission details and connection diagnostics can be expanded independently.
 **Tienda** is enabled only for a living pilot with a fitting, inside the
 station's safe radius and with a current simulation lease. It opens a native
 modal over the current Phaser scene, stops local steering and continuous fire,

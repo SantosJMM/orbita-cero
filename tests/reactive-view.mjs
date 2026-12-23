@@ -36,6 +36,8 @@ test('flight HUD projects movement, personal and shared counters, and leaves a p
  assert.equal(p.text.navigation,'Rumbo al destino · 2 tramos');
  assert.equal(p.text.position,'Pos. 450, 313');
  assert.equal(p.value.hp,78);
+ assert.equal(p.text.self,'Piloto Azul');
+ assert.equal(p.text.hullText,'78%');
  assert.equal(p.text.myDroneKills,'1');assert.equal(p.text.droneScore,'2');
  assert.equal(p.disabled.dock,false);assert.equal(p.disabled.respawn,true);
  assert.equal(Object.hasOwn(p.text,'hint'),false);
@@ -53,4 +55,22 @@ test('Celdas HUD hides a missing target, enables fire on selection and distingui
  assert.equal(locked.parentHidden.detectRadius,true);
  assert.equal(locked.text.droneAwareness,'Escaneando: interrumpe la señal');
  assert.equal(locked.text.droneDistance,'310 u');
+});
+
+
+test('Celdas separates the wallet and salvage objective from ship integrity',()=>{
+ const sector=sectorOf(LAB_SECTOR),own={x:100,y:100,hp:62.4,fit:{},progress:{delivered:1,core:{carried:false}}};
+ const opts={playableCells:true,nativeCells:true,own,sector,state:{...input().state,sector:sector.id}};
+ const view=projectFlightReadout(input(opts));
+ assert.equal(view.text.self,'Piloto Azul');
+ assert.equal(view.text.hullText,'63%');
+ assert.equal(view.value.hp,62.4);
+ assert.equal(view.text.salvageBalance,'50 créditos');
+ assert.equal(view.text.mission,'Recuperar núcleo');
+ assert.equal(view.hidden.flightEconomy,false);
+ assert.equal(view.hidden.flightSalvage,false);
+ assert.equal(view.hidden.salvageRoute,false);
+ const practice=projectFlightReadout(input({...opts,playableCells:false}));
+ assert.equal(practice.hidden.flightEconomy,true);
+ assert.equal(practice.hidden.flightSalvage,true);
 });
