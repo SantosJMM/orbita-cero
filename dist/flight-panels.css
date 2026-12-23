@@ -145,3 +145,9 @@
 
 .cellAdmissionBadge{min-height:44px;padding:6px 12px;border:1px solid #7ec6f6;background:#123d63;color:#e3f5ff;border-radius:8px;font-weight:700;pointer-events:auto;touch-action:manipulation}
 .cellAdmissionBadge[hidden]{display:none!important}
+
+/* Admission is urgent but not modal during flight; remains actionable
+   on narrow touch layouts without expanding the flight menu. */
+.cellAdmissionBadge{white-space:nowrap;flex:none;box-shadow:0 0 0 1px #7ec6f655}
+.cellAdmissionBadge[data-waiting="true"]{background:#273348;border-color:#8290a8;color:#d8e2ed}
+@media(max-width:680px){.cellAdmissionBadge{position:absolute;right:0;top:calc(100% + 5px);font-size:.76rem;min-height:44px}}

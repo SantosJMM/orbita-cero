@@ -4,7 +4,7 @@ import {P01} from '../cells-node.mjs?v=84';
 import {fresh} from '../../sim.js?v=waypoint1-v40';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
 import {multiLink,multiURL,multiRecovery} from './identity.mjs?v=89';
-import {multiTransport} from './transport.mjs?v=89';
+import {multiTransport} from './transport.mjs?v=90';
 export {P01};
 export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}){
  const {model:ui}=mountCellsView(document),dialog=by('cellDialog'),select=by('cellWeapon');
@@ -12,17 +12,19 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
  let storage;try{storage=localStorage;}catch{}
  const admissionButton=document.createElement('button');
  admissionButton.type='button';admissionButton.className='cellAdmissionBadge';admissionButton.hidden=true;
+ admissionButton.setAttribute('aria-haspopup','dialog');admissionButton.setAttribute('aria-controls','cellDialog');
+ admissionButton.setAttribute('aria-live','polite');
  admissionButton.addEventListener('click',()=>{by('hudMenu').open=false;if(!dialog.open)dialog.showModal();});
  by('hudMenu').parentElement.append(admissionButton);
  const recovery=multiRecovery(storage),restored=intent?.pilot?recovery.get(intent.id,intent.pilot):null;
- let seat=null,busy=false,closed=false,request=null,wasReady=false;
+ let seat=null,busy=false,closed=false,request=null,wasReady=false,admissionStatus=null;
  const text=(id,value)=>{ui.text[id]=value;};
  text('cellLiveTitle','Vuelo por Celdas');text('cellPairTitle','Invitación a Celdas');
- text('cellPairOpen','Invitación');by('cellApprove').textContent='Admitir piloto';ui.hidden.cellStart=true;ui.hidden.cellOnlineSetup=false;ui.hidden.cellManualSetup=true;
+ text('cellPairOpen','Invitación');by('cellJoinArmed').textContent='Solicitar entrada';by('cellApprove').textContent='Admitir piloto';ui.hidden.cellStart=true;ui.hidden.cellOnlineSetup=false;ui.hidden.cellManualSetup=true;
  ui.hidden.cellHome=true;ui.hidden.cellLeaveFlight=false;ui.hidden.cellFlightHint=false;
  for(const key of ['cellDropAtCommit','cellDisconnect','cellResend','cellRetries'])ui.hidden[key]=true;
  ui.hidden.cellJoinArmed=!intent?.invite;ui.hidden.cellCreateLink=!!intent;ui.hidden.cellFitting=!!restored;
- text('cellOnlineHelp',intent?.invite?'Elige tu arma y solicita entrar.':'Inicia un vuelo e invita a tus amigos. No necesitan una cuenta ChatGPT.');
+ text('cellOnlineHelp',intent?.invite?'Elige tu arma y pulsa Solicitar entrada. Solo podrás volar cuando acepten tu solicitud.':'Inicia un vuelo e invita a tus amigos. No necesitan una cuenta ChatGPT.');
  text('cellLabStatus','Sin conexión');
  const pilot=SHIP_PROFILES[DEFAULT_SHIP];
  for(const [id,w] of Object.entries(WEAPONS))select.append(new Option(w.name,id));
@@ -41,13 +43,24 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
  }
  const network=multiTransport({
   onView:(world,host)=>onState(world,host),
-  onStatus:message=>text('cellPairStatus',message),
+  onStatus:(message,status)=>{
+   if(message!==null)text('cellPairStatus',message);
+   if(status){admissionStatus=status;syncAdmission();}
+  },
   onMembership:sync,onReady:sync,onSave:save,
   onExpired:entry=>{
    recovery.remove(entry.id,entry.pilot);text('cellPairStatus','Vuelo vencido. Regresa al hangar para iniciar otro.');
    ui.hidden.cellLeaveFlight=false;if(!dialog.open)dialog.showModal();
   }
  });
+ function syncAdmission(count=network.info().pending.length){
+  const waiting=admissionStatus==='pending',rejected=['denied','expired'].includes(admissionStatus);
+  admissionButton.hidden=!count&&!waiting&&!rejected;
+  const label=count?'Solicitudes · '+count:waiting?'Solicitud pendiente':rejected?'Solicitud no admitida':'';
+  if(admissionButton.textContent!==label)admissionButton.textContent=label;
+  admissionButton.dataset.waiting=String(waiting||rejected);
+  if(seat)ui.hidden.cellInviteBox=admissionStatus!=='approved';
+ }
  function sync(s=network.info()){
   if(closed)return;
   const active=s.members.filter(m=>m.online);
@@ -58,7 +71,7 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
   text('cellEvents',active.map(m=>m.name+(m.id===s.leader?' · simulador':'')).join('\n'));
   request=s.pending[0]??null;
   ui.hidden.cellAdmission=!request;
-  admissionButton.hidden=!request;admissionButton.textContent=request?'Solicitudes · '+s.pending.length:'';
+  syncAdmission(s.pending.length);
   if(request)text('cellAdmissionText',request.name+' solicita entrar. ('+s.pending.length+' pendiente'+(s.pending.length===1?'':'s')+')');
   if(s.ready&&!wasReady){wasReady=true;if(dialog.open)dialog.close();text('cellPairStatus','Vuelo listo.');}
  }
@@ -74,7 +87,7 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
   const entry=await fn();seat=entry;onPilot(entry.pilot);ui.hidden.cellFitting=true;
   ui.hidden.cellCreateLink=true;ui.hidden.cellJoinArmed=true;
   by('cellInviteLink').value=multiURL(location.href,{id:entry.id,invite:entry.invite});
-  ui.hidden.cellInviteBox=false;
+  ui.hidden.cellInviteBox=entry.status!=='approved';
  };
  by('cellCreateLink').onclick=()=>operate('Iniciando vuelo…',()=>init(()=>network.create(config())));
  by('cellJoinArmed').onclick=()=>operate('Solicitando acceso…',()=>init(()=>network.join({...intent,...config()})));
@@ -97,7 +110,9 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
  onState({sectors:{1:preview,2:fresh(2)},transits:0},false);dialog.showModal();
  if(restored)void operate('Reanudando vuelo…',()=>init(()=>network.resume(restored)));
  else if(intent?.pilot){text('cellPairStatus','No existe una copia de este piloto en el navegador.');ui.hidden.cellCreateLink=false;}
+ const recheck=()=>{if(!document.hidden)network.wake();};
+ document.addEventListener('visibilitychange',recheck);
  const timer=setInterval(()=>{network.tick();if(seat)sync();},50);
- function close(){if(closed)return;closed=true;clearInterval(timer);admissionButton.remove();return network.close();}
+ function close(){if(closed)return;closed=true;clearInterval(timer);document.removeEventListener('visibilitychange',recheck);admissionButton.remove();return network.close();}
  return {now:Date.now,input:network.input,snapshot:()=>({demo:{...network.info(),preset:'native-cells'}}),close};
 }

@@ -32,7 +32,7 @@ async function handleCellsMulti(req,db,now=Date.now()){
    sql('DELETE FROM cell_signals WHERE flight IN (SELECT id FROM cell_flights WHERE expires<=? LIMIT 32)',now),
    sql('DELETE FROM cell_pilots WHERE flight IN (SELECT id FROM cell_flights WHERE expires<=? LIMIT 32)',now),
    sql('DELETE FROM cell_flights WHERE id IN (SELECT id FROM cell_flights WHERE expires<=? LIMIT 32)',now),
-   sql('INSERT OR IGNORE INTO cell_flights(id,invite_hash,leader,lease_until,expires) SELECT ?,?,?,?,? WHERE (SELECT COUNT(*) FROM cell_flights WHERE expires>?)<256',p.id,invite,p.pilot,now+MULTI_LEASE,now+MULTI_LIFE,now),
+   sql('INSERT OR IGNORE INTO cell_flights(id,invite_hash,leader,lease_until,expires,creator) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM cell_flights WHERE expires>?)<256',p.id,invite,p.pilot,now+MULTI_LEASE,now+MULTI_LIFE,p.pilot,now),
    sql("INSERT OR IGNORE INTO cell_pilots(flight,id,key_hash,name,weapon,status,joined,seen,connection) SELECT id,?,?,?,?, 'approved',?,?,? FROM cell_flights WHERE id=? AND invite_hash=? AND leader=? AND checkpoint IS NULL",p.pilot,hash,name,weapon,now,now,p.connection,p.id,invite,p.pilot)
   ]);
   const r=await room(),m=await pilot();
@@ -53,10 +53,31 @@ async function handleCellsMulti(req,db,now=Date.now()){
  if(!m)return fail('forbidden',403);
  if(m.status!=='approved'){
   if(p.op==='resume')await sql('UPDATE cell_pilots SET connection=? WHERE flight=? AND id=? AND key_hash=?',p.connection,p.id,p.pilot,hash).run();
-  if(['resume','sync'].includes(p.op))return json({status:m.status==='pending'&&now-m.seen>MULTI_GUEST?'expired':m.status,expires:r.expires});
+  if(['resume','sync'].includes(p.op)){
+   const expired=m.status==='pending'&&now-m.seen>=MULTI_GUEST;
+   // An actively waiting guest remains pending; disconnected requests expire.
+   // A stale connection cannot refresh another tab's request.
+   if(m.status==='pending'&&!expired&&(p.op==='resume'||m.connection===p.connection))
+    await sql("UPDATE cell_pilots SET seen=? WHERE flight=? AND id=? AND connection=? AND status='pending'",now,p.id,p.pilot,p.connection).run();
+   return json({status:expired?'expired':m.status,expires:r.expires});
+  }
   return fail('forbidden',403);
  }
  const currentLeader=()=>r.leader===p.pilot&&r.lease_until>now&&p.epoch===r.epoch;
+ // v89 flights predate the creator column; their first inserted membership
+ // is the creator. New flights record the immutable creator explicitly.
+ const creator=r.creator??(await sql('SELECT id FROM cell_pilots WHERE flight=? ORDER BY joined,rowid LIMIT 1',p.id).first())?.id;
+ const isCreator=creator===p.pilot;
+ const requests=()=>sql("SELECT id,name FROM cell_pilots WHERE flight=? AND status='pending' AND seen>? ORDER BY joined,id",p.id,now-MULTI_GUEST).all();
+ // Admission management is separate from the simulation lease. The original
+ // creator may inspect and decide from the hangar without taking over flight.
+ if(p.op==='admissions')return json({status:'approved',creator:isCreator,pending:isCreator?(await requests()).results:[]});
+ if(p.op==='admission-decision'||p.op==='decide'){
+  const viaFlight=p.op==='decide'&&m.connection===p.connection&&currentLeader();
+  if(!(isCreator||viaFlight)||!uuid(p.target)||typeof p.approve!=='boolean')return fail('forbidden',403);
+  const change=await sql("UPDATE cell_pilots SET status=? WHERE flight=? AND id=? AND status='pending' AND seen>? AND ( ?=1 OR EXISTS(SELECT 1 FROM cell_flights WHERE id=? AND leader=? AND epoch=? AND lease_until>? AND EXISTS(SELECT 1 FROM cell_pilots WHERE flight=? AND id=? AND connection=?)))",p.approve?'approved':'denied',p.id,p.target,now-MULTI_GUEST,isCreator?1:0,p.id,p.pilot,p.epoch??0,now,p.id,p.pilot,p.connection).run();
+  return change.meta.changes?json({ok:true}):fail('request-expired',409);
+ }
  // Only a newly resumed connection can supersede the old one; old heartbeats
  // are fenced by the connection UUID after resume. The local Web Lock also
  // prevents two simultaneous tabs from using one saved pilot credential.
@@ -65,11 +86,6 @@ async function handleCellsMulti(req,db,now=Date.now()){
   return json({status:'approved',expires:r.expires});
  }
  if(m.connection!==p.connection)return fail('connection-replaced',409);
- if(p.op==='decide'){
-  if(!currentLeader()||!uuid(p.target)||typeof p.approve!=='boolean')return fail('forbidden',403);
-  const change=await sql("UPDATE cell_pilots SET status=? WHERE flight=? AND id=? AND status='pending' AND seen>? AND EXISTS(SELECT 1 FROM cell_flights WHERE id=? AND leader=? AND epoch=? AND lease_until>?)",p.approve?'approved':'denied',p.id,p.target,now-MULTI_GUEST,p.id,p.pilot,p.epoch,now).run();
-  return change.meta.changes?json({ok:true}):fail('request-expired',409);
- }
  if(p.op==='signal'){
   if(!uuid(p.target)||!uuid(p.targetConnection)||!['offer','answer'].includes(p.description?.type)||typeof p.description.sdp!=='string'||p.description.sdp.length>10000||p.epoch!==r.epoch||r.lease_until<=now||!(p.pilot===r.leader||p.target===r.leader))return fail('invalid',400);
   const recipient=await sql("SELECT connection FROM cell_pilots WHERE flight=? AND id=? AND status='approved' AND seen>?",p.id,p.target,now-MULTI_LEASE).first();
@@ -112,7 +128,7 @@ async function handleCellsMulti(req,db,now=Date.now()){
  }
  const members=(await sql("SELECT id,name,weapon,connection,seen,joined FROM cell_pilots WHERE flight=? AND status='approved' ORDER BY joined,id",p.id).all()).results.map(x=>({id:x.id,name:x.name,weapon:x.weapon,connection:x.connection,online:x.seen>now-MULTI_LEASE}));
  const isLeader=r.leader===p.pilot&&r.lease_until>now;
- const pending=isLeader?(await sql("SELECT id,name FROM cell_pilots WHERE flight=? AND status='pending' AND seen>? ORDER BY joined,id",p.id,now-MULTI_GUEST).all()).results:[];
+ const pending=isLeader||isCreator?(await requests()).results:[];
  const inputs=isLeader?(await sql("SELECT id,commands FROM cell_pilots WHERE flight=? AND status='approved' AND seen>?",p.id,now-MULTI_LEASE).all()).results.map(x=>({id:x.id,commands:JSON.parse(x.commands)})):[];
  const signals=(await sql('SELECT sender,sender_conn,description FROM cell_signals WHERE flight=? AND epoch=? AND recipient=? AND recipient_conn=?',p.id,r.epoch,p.pilot,p.connection).all()).results.map(x=>({from:x.sender,connection:x.sender_conn,description:JSON.parse(x.description)}));
  return json({status:'approved',leader:r.leader,epoch:r.epoch,lease:Math.max(0,Math.min(MULTI_LEASE,r.lease_until-now)),expires:r.expires,members,pending,inputs,signals,checkpointAck,

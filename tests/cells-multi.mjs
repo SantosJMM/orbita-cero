@@ -151,3 +151,50 @@ test('N independent peer lanes signal to the current browser simulator, then use
   await wait(()=>Math.abs(states[1].sectors[1].pilots[third]?.x-before)>10);
  }finally{clearInterval(timer);await Promise.all(transports.map(t=>t.close()));}
 });
+
+test('creator can approve the third pilot from hangar after handing over simulation; no lease or connection mutation',async()=>{
+ const {api,db}=fixture(),id=crypto.randomUUID(),invite=key(),a=member('Creator'),b=member('Simulator'),c=member('Third');
+ const call=(m,op,extra={})=>api({id,...m,op,...extra});
+ await call(a,'create',{invite});await call(b,'join',{invite});
+ await call(a,'decide',{target:b.pilot,epoch:1,approve:true});
+ await call(a,'sync',{epoch:1,checkpoint:{epoch:1,seq:1,world:{pilots:{},acks:{}}}});
+ await call(a,'leave',{epoch:1});
+ const first=await (await call(b,'sync',{epoch:1})).json();
+ assert.equal(first.leader,b.pilot);
+ assert.equal((await (await call(c,'join',{invite})).json()).status,'pending');
+ const saved={...a,connection:crypto.randomUUID()};
+ const before=db.prepare('SELECT leader,epoch,lease_until,seq FROM cell_flights WHERE id=?').get(id);
+ assert.equal((await (await call(saved,'admissions')).json()).pending[0].id,c.pilot);
+ assert.equal((await call({...b,connection:crypto.randomUUID()},'admission-decision',{target:c.pilot,approve:true})).status,403);
+ assert.equal((await call(saved,'admission-decision',{target:c.pilot,approve:true})).status,200);
+ assert.equal((await call(b,'decide',{epoch:2,target:c.pilot,approve:true})).status,409);
+ assert.deepEqual(db.prepare('SELECT leader,epoch,lease_until,seq FROM cell_flights WHERE id=?').get(id),before);
+ assert.equal((await (await call(c,'sync',{epoch:2})).json()).status,'approved');
+});
+
+test('pending requests stay alive while the guest waits; inactive requests expire',async()=>{
+ const {api,db}=fixture(),id=crypto.randomUUID(),invite=key(),a=member('Creator'),b=member('Waiting'),c=member('Inactive');
+ const call=(m,op,extra={})=>api({id,...m,op,...extra});
+ await call(a,'create',{invite});
+ for(const m of [b,c])await call(m,'join',{invite});
+ const older=Date.now()-119000;
+ db.prepare('UPDATE cell_pilots SET seen=? WHERE flight=? AND status=?').run(older,id,'pending');
+ assert.equal((await (await call(b,'sync')).json()).status,'pending');
+ assert.ok(db.prepare('SELECT seen FROM cell_pilots WHERE flight=? AND id=?').get(id,b.pilot).seen>older);
+ db.prepare('UPDATE cell_pilots SET seen=? WHERE flight=? AND id=?').run(Date.now()-120100,id,c.pilot);
+ assert.equal((await (await call(c,'sync')).json()).status,'expired');
+ const pending=await (await call(a,'admissions')).json();
+ assert.deepEqual(pending.pending.map(x=>x.id),[b.pilot]);
+ assert.equal((await call(a,'admission-decision',{target:c.pilot,approve:true})).status,409);
+});
+
+test('v89 flight without creator column value keeps original creator after relay handoff',async()=>{
+ const {api,db}=fixture(),id=crypto.randomUUID(),invite=key(),a=member('Original'),b=member('Peer'),c=member('Pending');
+ const call=(m,op,extra={})=>api({id,...m,op,...extra});
+ await call(a,'create',{invite});db.prepare('UPDATE cell_flights SET creator=NULL WHERE id=?').run(id);
+ await call(b,'join',{invite});await call(a,'decide',{epoch:1,target:b.pilot,approve:true});
+ await call(a,'sync',{epoch:1,checkpoint:{epoch:1,seq:1,world:{pilots:{},acks:{}}}});
+ await call(a,'leave',{epoch:1});await call(b,'sync',{epoch:1});await call(c,'join',{invite});
+ assert.equal((await (await call(a,'admissions')).json()).pending[0].id,c.pilot);
+ assert.equal((await call(a,'admission-decision',{target:c.pilot,approve:true})).status,200);
+});

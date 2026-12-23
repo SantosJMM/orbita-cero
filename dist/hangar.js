@@ -10,6 +10,7 @@ import {signalHangar} from './hangar-client.js?v=2';
 import {settleOpacity} from './scene-motion.js?v=1';
 import {openHangarWire} from './hangar-wire.js?v=3';
 import {flightResumeDecision} from './flight-resume.js?v=1';
+import {flightAdmission} from './cells/multi/admissions.mjs?v=90';
 import {multiRecovery,multiURL} from './cells/multi/identity.mjs?v=89';
 import {flightRecovery,recoveryURL} from './cells/recovery.mjs?v=1-v55';
 const here=location.href,intent=parseFlight(here),by=id=>document.getElementById(id);
@@ -20,9 +21,10 @@ const arrivalRoom=!intent.invalid&&intent.id&&!intent.offer&&!intent.answer?inte
 const invited=!intent.invalid&&Boolean(arrivalRoom||intent.offer||intent.answer);
 const target=!arrivalRoom&&intent.requested&&!intent.invalid?flightURL(here):null;
 let storage,pilot,editing=false,pulsing=false,refreshTimer,creating=null,arrivalStatus=null,admissionBusy=false;
-let rooms=[],crewStamp=null,wire=null,wireRoom=null,flight=null,desiredFlight=null;
+let rooms=[],requestStamp=null,wire=null,wireRoom=null,flight=null,desiredFlight=null;
 let resumePending=Boolean(arrivalRoom&&intent.autoJoin),resumeTimeout=null;
 const directory=new Map();
+const cellRequests=new Map();
 const statusByRoom=new Map(),messages=new Map(),rosters=new Map();
 try{storage=localStorage;pilot=readPilot(storage);}catch{}
 const saves=matchStore(storage),recent=recentMatches(storage);
@@ -119,12 +121,13 @@ function paintArrival(s){
  ui.hidden.requestAdmission=false;ui.text.arrivalText='Todavía no tienes acceso. Solo se enviará tu nombre de piloto si pulsas Solicitar entrada.';
 }
 function renderCrew(incoming){
- const fingerprint=JSON.stringify(incoming);
- if(fingerprint===crewStamp)return;
- crewStamp=fingerprint;ui.hidden.crew=!incoming.length&&!ui.text.crewStatus;
+ ui.hidden.crew=!incoming.length&&!ui.text.crewStatus;
+ const fingerprint=JSON.stringify(incoming.map(({id,value})=>[id,value.id,value.name,value.cells??false,value.entry?.pilot]));
+ if(fingerprint===requestStamp)return;
+ requestStamp=fingerprint;
  by('crewList').replaceChildren(...incoming.map(({id,value})=>{
   const li=document.createElement('li'),heading=document.createElement('strong'),actions=document.createElement('div');
-  heading.textContent=value.name+' · Servidor '+id.slice(0,8).toUpperCase();
+  heading.textContent=value.name+' · '+(value.cells?'Vuelo por Celdas ':'Servidor ')+id.slice(0,8).toUpperCase();
   actions.className='inline';
   function control(accept){
    const b=document.createElement('button');b.type='button';b.className=accept?'primary':'quiet';b.textContent=accept?'Aceptar solicitud':'Rechazar';
@@ -132,9 +135,10 @@ function renderCrew(incoming){
     if(admissionBusy)return;
     admissionBusy=true;for(const x of actions.children)x.disabled=true;
     try{
-     await signalHangar('decide',id,{request:value.id,accept});
-     ui.text.crewStatus=accept?'Piloto autorizado. Aún no arrancó la partida.':'Solicitud rechazada.';
-     messages.delete(id);li.remove();schedule(0);
+     if(value.cells)await flightAdmission(value.entry,'admission-decision',{target:value.id,approve:accept});
+     else await signalHangar('decide',id,{request:value.id,accept});
+     ui.text.crewStatus=accept?(value.cells?'Piloto autorizado. Puede entrar al vuelo.':'Piloto autorizado. Aún no arrancó la partida.'):'Solicitud rechazada.';
+     if(value.cells)cellRequests.delete(id+':'+value.id);else messages.delete(id);li.remove();requestStamp=null;schedule(0);
     }catch(e){ui.text.crewStatus=e.message;schedule(0);}
     finally{admissionBusy=false;for(const x of actions.children)x.disabled=false;}
    };return b;
@@ -149,7 +153,10 @@ function schedule(ms=6000){
 async function refresh(){
  if(pulsing){schedule(750);return;}
  if(!pilot||editing||document.hidden)return;
- if(!rooms.length)return;
+ const savedFlights=multiRecovery(storage).list();
+ // Read-only polling works from the hangar even while the simulator is
+ // elsewhere or offline. Keep distinct credentials per saved pilot.
+ if(!rooms.length&&!savedFlights.length)return;
  pulsing=true;
  try{
   await Promise.all(rooms.map(async ({id})=>{
@@ -172,10 +179,16 @@ async function refresh(){
    if(id===arrivalRoom){paintArrival(result);continueSavedFlight(result);}
    if(result.incoming)messages.set(id,result.incoming);else messages.delete(id);
   }));
+  const results=await Promise.all(savedFlights.map(async entry=>{
+   try{return {entry,result:await flightAdmission(entry)};}catch{return {entry,result:null};}
+  }));
+  cellRequests.clear();
+  for(const {entry,result} of results)if(result?.creator)
+   for(const value of result.pending)cellRequests.set(entry.id+':'+value.id,{id:entry.id,value:{...value,cells:true,entry}});
   syncWire();
   renderRosters();
-  renderCrew([...messages].map(([id,value])=>({id,value})));
- }finally{pulsing=false;if(!document.hidden&&!editing)schedule(resumePending?1000:6000);}
+  renderCrew([...messages].map(([id,value])=>({id,value})).concat([...cellRequests.values()]));
+ }finally{pulsing=false;if(!document.hidden&&!editing)schedule(resumePending?1000:savedFlights.length?1800:6000);}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pilot&&!editing)schedule(0);else clearTimeout(refreshTimer);});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload();});

@@ -39,7 +39,7 @@ export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPe
   await lockSeat();
   try{
    const r=await call(kind,{invite:seat.invite,name:seat.name,weapon:seat.weapon});
-   seat.expires=r.expires;running=true;persist();onStatus(r.status==='pending'?'Solicitud enviada. Esperando autorización…':'Preparando vuelo…');
+   seat.expires=r.expires;running=true;persist();onStatus(r.status==='pending'?'Solicitud enviada. Esperando autorización…':'Preparando vuelo…',r.status);
    if(kind==='create'){leader=seat.pilot;epoch=1;}
    void poll();
    return {...seat,status:r.status};
@@ -140,7 +140,7 @@ export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPe
    const r=await call('sync',{epoch,seenSeq,commands,...(sent?{checkpoint:sent}:{})});
    if(closed)return;
    if(r.status!=='approved'){
-    onStatus(r.status==='pending'?'Solicitud enviada. Esperando autorización…':r.status==='denied'?'No se aceptó la invitación.':'La solicitud venció. Abre otra vez el enlace.');
+    onStatus(r.status==='pending'?'Solicitud enviada. Esperando autorización…':r.status==='denied'?'No se aceptó la invitación.':'La solicitud venció. Abre otra vez el enlace.',r.status);
     if(r.status!=='pending'){running=false;unlocked();}
     return;
    }
@@ -160,7 +160,7 @@ export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPe
     for(const c of commands)sim.input(seat.pilot,c);
    }
    updateLanes(r.signals);
-   onMembership(info());persist();
+   onStatus(null,'approved');onMembership(info());persist();
   }catch(e){
    if(e.status===410){running=false;closeLanes();unlocked();onExpired(seat);return;}
    if(e.status===409&&e.code==='connection-replaced'){running=false;closeLanes();unlocked();onStatus('Otra pestaña reanudó este piloto.');return;}
@@ -168,6 +168,10 @@ export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPe
    if(e.status===409)leaseUntil=0;
    onStatus(leaseOK()?'Restableciendo el canal…':'Esperando al simulador…');
   }finally{polling=false;if(running&&!closed)timer=setTimeout(poll,500);}
+ }
+ function wake(){
+  if(!running||closed||polling)return;
+  clearTimeout(timer);void poll();
  }
  function tick(){
   if(!running||closed)return;
@@ -199,6 +203,6 @@ export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPe
   }
   persist();unlocked();
  }
- return {create:data=>start('create',data),join:data=>start('join',data),resume:data=>start('resume',data),tick,input,info,
+ return {create:data=>start('create',data),join:data=>start('join',data),resume:data=>start('resume',data),tick,input,info,wake,
   decide:(target,approve)=>call('decide',{epoch,target,approve}),close};
 }

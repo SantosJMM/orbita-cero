@@ -79,7 +79,7 @@ const nativeCells=playableCells||(launch.lab&&url.hash==='#celdas-webrtc');
 const labModule=launch.lab&&!nativeCells?await import('./lab-room.js?v=6-v40'):null;
 // Keep already-issued two-seat flight links resumable; new flights use the N-pilot protocol.
 const legacyCells=playableCells&&(/^(?:#vuelo=|#reanudar=)/.test(url.hash));
-const cellsModule=nativeCells?playableCells&&!legacyCells?await import('./cells/multi/flight-ui.mjs?v=89'):await import('./cells/cells-flight-ui.mjs?v=84'):null;
+const cellsModule=nativeCells?playableCells&&!legacyCells?await import('./cells/multi/flight-ui.mjs?v=90'):await import('./cells/cells-flight-ui.mjs?v=84'):null;
 try{ownCallsign=readPilot(localStorage)?.name??ownCallsign;}catch{}
 if(launch.offer!==null||launch.answer!==null){url.hash='';history.replaceState(null,'',url);}
 const coarsePointer=matchMedia('(pointer: coarse)');

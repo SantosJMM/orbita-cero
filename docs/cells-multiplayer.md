@@ -4,8 +4,12 @@ New flights are independent of ChatGPT identity. The profile name is local;
 each flight membership has a random pilot UUID and a 256-bit browser-held key.
 Only key fingerprints cross the persistence boundary. An invitation capability
 permits a pending request, not motion, data access, or automatic membership.
-The currently leased simulator approves or denies requests. No platform login
-is needed. Creator/admin endpoints retain their existing authentication.
+The creator can review and decide requests from the hangar or within the
+flight, independently of the simulation lease. The current simulator can
+also decide in flight, allowing play to continue without the creator.
+Both decisions are atomic; a resolved request cannot be processed twice.
+A waiting browser refreshes its pending request while connected.
+No platform login is needed. Creator/admin endpoints retain their existing authentication.
 
 ### Topology
 
