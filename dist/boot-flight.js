@@ -36,7 +36,7 @@ function start(){
   if(parent!==window)backFromInvalid(message);
   else{document.documentElement.dataset.flightReveal='failed';document.getElementById('status').textContent=message;}
  };
- script.onload=()=>void import('./game.js?v=ph63-v81').catch(error=>{ console.error('Error al iniciar el vuelo',error);failed(); });
+ script.onload=()=>void import('./game.js?v=82').catch(error=>{ console.error('Error al iniciar el vuelo',error);failed(); });
  script.onerror=failed;
  document.head.append(script);
 }

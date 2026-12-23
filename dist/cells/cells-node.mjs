@@ -1,7 +1,7 @@
-import {economyFields,readProgress,salvage,settleSalvage} from './ships/economy.mjs?v=1-v80';
-import {fitFields,fitLegacySeat,newFit,readFit,stepFit} from './ships/loadout.mjs?v=5-v80';
-import {guestCrossing} from './guest-crossing.mjs?v=7-v80';
-import {cellCombat,combatCommand} from './cells-pve.mjs?v=8-v80';
+import {economyFields,readProgress,salvage,settleSalvage,earnedCredits,spentCredits} from './ships/economy.mjs?v=82';
+import {fitFields,fitLegacySeat,newFit,readFit,stepFit} from './ships/loadout.mjs?v=82';
+import {guestCrossing} from './guest-crossing.mjs?v=82';
+import {cellCombat,combatCommand} from './cells-pve.mjs?v=82';
 import {action,docked,fresh,join,tick} from '../sim.js?v=waypoint1-v40';
 import {LAB_CELL,LAB_SECTOR,labPoint} from '../lab-geometry.js?v=2-v40';
 import {isPilotId} from '../rtc-peer.js?v=4';
@@ -35,7 +35,7 @@ function pose(p){
 }
 const validPose=p=>p&&Number.isFinite(p.x)&&p.x>=34&&p.x<=3166&&Number.isFinite(p.y)&&p.y>=34&&p.y<=1966&&
  Number.isFinite(p.a)&&Number.isFinite(p.hp)&&p.hp>=0&&p.hp<=100&&Number.isSafeInteger(p.life)&&p.life>0&&(p.fit===undefined||Boolean(readFit(p.fit)))&&
- (p.progress===undefined||Boolean(readProgress(p.progress)));
+ (p.progress===undefined||Boolean(readProgress(p.progress)))&&spentCredits(p.fit)<=earnedCredits(p.progress);
 const validBeam=b=>b&&['x','y','x2','y2'].every(k=>Number.isFinite(b[k])&&b[k]>=0&&b[k]<=3200);
 function drawingPose(p,id){
  const nav=p.nav,hasLeg=validPoint(nav?.next);
@@ -83,7 +83,7 @@ export function createCellNode({side,session,instance,clock=Date.now,playable=fa
  function log(t){events.unshift(t);if(events.length>8)events.pop();}
  function emit(type,data={},quiet=false){
   if(!transport||(!ready&&type!=='hello'))return false;
-  const sent=transport({v:1,session,instance,side,type,data:playable&&type==='hello'?{...data,rules:combat?13:5,...(pilotName?{callsign:pilotName}:{})}:data},quiet);
+  const sent=transport({v:1,session,instance,side,type,data:playable&&type==='hello'?{...data,rules:combat?14:5,...(pilotName?{callsign:pilotName}:{})}:data},quiet);
   if(sent&&!quiet&&type!=='hello')log('Envío '+type);
   return sent;
  }
@@ -295,7 +295,7 @@ export function createCellNode({side,session,instance,clock=Date.now,playable=fa
   if(!connected||m?.v!==1||m.session!==session||m.side!==counterpart||!isPilotId(m.instance)||!m.data)return;
   const t=clock(),d=m.data;
   if(m.type==='hello'){
-   if(playable&&d.rules!==(combat?13:5)){compatible=false;ready=false;return;}
+   if(playable&&d.rules!==(combat?14:5)){compatible=false;ready=false;return;}
    compatible=true;
    if(peerId&&peerId!==m.instance){log('Identidad distinta: se rechazó el enlace. Reinicien ambos laboratorios.');return;}
    if(!peerId)peerId=m.instance;

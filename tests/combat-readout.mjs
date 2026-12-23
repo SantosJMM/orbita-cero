@@ -13,6 +13,8 @@ test('fitted flight renders shield and weapon phases without reporting fractiona
  assert.equal(read().shieldStatus,'Recarga en 3 s');
  assert.equal(read().weapon,'Cañón pesado · Recargando');
  Object.assign(own.fit,{shieldWait:0,weaponWait:0});assert.equal(read().shieldStatus,'Recuperando escudo');
+ own.fit.weaponModule='amplifier';
+ assert.equal(read().weapon,'Cañón pesado · 45 daño');
  own.hp=0;assert.equal(read().shieldStatus,'');
  assert.deepEqual(projectCombatReadout({own}),EMPTY_COMBAT_READOUT);
 });

@@ -1,5 +1,5 @@
 import {enemyBrief,enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=3-v72';
-import {SHIP_PROFILES,WEAPONS,shieldCapacity} from '../cells/ships/loadout.mjs?v=5-v80';
+import {SHIP_PROFILES,WEAPONS,shieldCapacity,weaponOf,WEAPON_AMPLIFIER} from '../cells/ships/loadout.mjs?v=82';
 import {DRONE} from '../sim.js?v=waypoint1-v40';
 
 export const EMPTY_COMBAT_READOUT=Object.freeze({
@@ -25,7 +25,7 @@ export function projectCombatReadout({cells=false,own=null,targetId=null,target=
  const shieldStatus=own.hp>0&&fit.shield<maxShield?
   fit.shieldWait>0?'Recarga en '+Math.ceil(fit.shieldWait/1000)+' s':'Recuperando escudo':'';
  return {fitted:true,shield:Math.floor(fit.shield),maxShield,shieldStatus,
-  weapon:weapon.name+(fit.weaponWait>0?' · Recargando':''),...aim};
+  weapon:weapon.name+(fit.weaponModule===WEAPON_AMPLIFIER?' · '+weaponOf(own).damage+' daño':'')+(fit.weaponWait>0?' · Recargando':''),...aim};
 }
 
 // Use primitive values only. Identical snapshots never write a signal and

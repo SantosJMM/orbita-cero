@@ -10,7 +10,16 @@ export const WEAPONS=Object.freeze({
 export const DEFAULT_SHIP='vigia';
 export const DEFAULT_WEAPON='laser';
 export const REINFORCED_SHIELD='reinforced';
-export const shieldCapacity=fit=>(SHIP_PROFILES[fit?.profile]?.shield??0)+(fit?.shieldModule===REINFORCED_SHIELD?20:0);
+export const WEAPON_AMPLIFIER='amplifier';
+// One catalog defines fitting slots, benefits and station prices. The IDs and
+// slot fields are persisted; client input never contains a price or damage.
+export const MODULES=Object.freeze({
+ [REINFORCED_SHIELD]:Object.freeze({field:'shieldModule',name:'Escudo reforzado',action:'Reforzar escudo',price:50,shieldBonus:20}),
+ [WEAPON_AMPLIFIER]:Object.freeze({field:'weaponModule',name:'Amplificador',action:'Potenciar arma',price:100,damagePercent:25}),
+});
+export const isModule=id=>typeof id==='string'&&Object.hasOwn(MODULES,id);
+export const equippedModules=fit=>Object.keys(MODULES).filter(id=>fit?.[MODULES[id].field]===id);
+export const shieldCapacity=fit=>(SHIP_PROFILES[fit?.profile]?.shield??0)+(fit?.shieldModule===REINFORCED_SHIELD?MODULES[REINFORCED_SHIELD].shieldBonus:0);
 export const SHIELD_FLASH_MS=230;
 export const SHIELD_VISUAL_RADIUS=37;
 const within=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
@@ -39,7 +48,10 @@ export function shieldContact(ship,source){
 
 export function readFit(fit){
  if(!fit||typeof fit.profile!=='string'||!Object.hasOwn(SHIP_PROFILES,fit.profile)||!isWeapon(fit.weapon))return null;
- if(fit.shieldModule!==undefined&&fit.shieldModule!==REINFORCED_SHIELD)return null;
+ for(const field of ['shieldModule','weaponModule']){
+  const id=fit[field];
+  if(id!==undefined&&(!isModule(id)||MODULES[id].field!==field))return null;
+ }
  const p=SHIP_PROFILES[fit.profile],w=WEAPONS[fit.weapon];
  if(!within(fit.shield,0,shieldCapacity(fit))||!within(fit.shieldWait,0,p.shieldDelay)||
   !within(fit.weaponWait,0,Math.max(w.cycle,800))||!within(fit.shieldFlash,0,SHIELD_FLASH_MS))return null;
@@ -47,7 +59,7 @@ export function readFit(fit){
  // Optional presentation metadata: older clients and checkpoints still work.
  const bearing=fit.shieldBearing;
  return {profile,weapon,shield,shieldWait,weaponWait,shieldFlash,
-  ...(fit.shieldModule?{shieldModule:fit.shieldModule}:{}),
+  ...Object.fromEntries(equippedModules(fit).map(id=>[MODULES[id].field,id])),
   ...(shieldFlash>0&&within(bearing,-Math.PI,Math.PI)?{shieldBearing:bearing}:{})};
 }
 
@@ -82,7 +94,13 @@ export function impactShip(ship,damage,t,source){
  if(damage){ship.hp=Math.max(0,ship.hp-damage);ship.hurt=t+230;}
 }
 
-export const weaponOf=ship=>ship.fit?WEAPONS[ship.fit.weapon]:WEAPONS[DEFAULT_WEAPON];
+const amplifiedWeapons=Object.freeze(Object.fromEntries(Object.entries(WEAPONS).map(([id,w])=>[
+ id,Object.freeze({...w,damage:Math.round(w.damage*(100+MODULES[WEAPON_AMPLIFIER].damagePercent)/100)}),
+])));
+export const weaponOf=ship=>{
+ const id=ship.fit?.weapon??DEFAULT_WEAPON;
+ return ship.fit?.weaponModule===WEAPON_AMPLIFIER?amplifiedWeapons[id]:WEAPONS[id];
+};
 export const weaponReady=(ship,t)=>ship.fit?ship.fit.weaponWait<=0:t>=(ship.cool??0);
 export function startWeaponCycle(ship,t){
  const {cycle}=weaponOf(ship);
@@ -91,8 +109,9 @@ export function startWeaponCycle(ship,t){
 }
 export function resetFit(ship){
  if(!ship.fit)return;
- const module=ship.fit.shieldModule;
+ const modules=equippedModules(ship.fit);
  ship.fit=newFit(ship.fit);
- if(module){ship.fit.shieldModule=module;ship.fit.shield=shieldCapacity(ship.fit);}
+ for(const id of modules)ship.fit[MODULES[id].field]=id;
+ ship.fit.shield=shieldCapacity(ship.fit);
  ship.fit.weaponWait=800;
 }

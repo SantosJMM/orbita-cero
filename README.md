@@ -73,3 +73,7 @@ privada de la instancia desplegada.
 
 - [Concept art, turnarounds and editable 3D ships](art/ships/README.md)
 - [Ship capability profiles](docs/ship-capabilities.md)
+
+## Equipamiento en Celdas
+
+Cada núcleo entregado da 50 créditos de juego. En la estación puedes reforzar el escudo por 50 o potenciar el arma por 100. El amplificador aumenta un 25 % el daño por disparo, sin reducir el ciclo. Cada piloto conserva su propio saldo y módulos en el vuelo. Consulta [las reglas del sistema](docs/cells-economy.md).

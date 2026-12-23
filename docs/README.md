@@ -10,7 +10,8 @@ the architecture documentation is in English.
 | [Architecture](architecture.md) | System boundaries, source layout, trade-offs, and deployment |
 | [Multiplayer and reconnection](multiplayer.md) | Session flows, who owns game state, and what gets saved |
 | [Flight and navigation](navigation.md) | Input gestures, obstacle avoidance, and route lifecycle |
-| [Agreed host handoff](host-handoff.md) | Hosted prototype milestone: transferring authority without changing the room ID |\n| [References](references.md) | Upstream documentation and links to project source |
+| [Agreed host handoff](host-handoff.md) | Hosted prototype milestone: transferring authority without changing the room ID |
+| [References](references.md) | Upstream documentation and links to project source |
 
 When a change affects a contract, update the relevant diagram, document the
 observable behavior, and add a regression test. Mark proposals as such instead
@@ -19,3 +20,6 @@ of documenting them as shipped.
 - [Pilot profile and private hangar](pilot-hangar.md): onboarding, invitation links, and flight launch.
 - [Creator console and isolated flight lab](creator-console.md): administrative access, reversible moderation, diagnostics, and audit.
 - [Hangar presence and first admission](hangar-presence.md): presence, membership, and manual start.
+
+- [Celdas economy and station modules](cells-economy.md): individual salvage, earned credits, purchases and handoff.
+- [Celdas ship fitting](cells-ship-loadout.md): hull, shield, weapon and equipment rules.

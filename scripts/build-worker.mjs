@@ -1,4 +1,5 @@
-import {readFile,readdir,mkdir,writeFile,cp} from 'node:fs/promises';
+import {readFile,readdir,mkdir,writeFile,rename,rm} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
 import {resolve} from 'node:path';
 const root=resolve(import.meta.dirname,'..');
 process.chdir(root);
@@ -22,6 +23,23 @@ const cellsRelay=await readFile('worker/cells-relay.mjs','utf8');
 const site=await readFile('worker/site.mjs','utf8');
 await mkdir('dist/server',{recursive:true});
 await mkdir('dist/.openai',{recursive:true});
-await writeFile('dist/server/index.js',lobby+'\n'+creator+'\n'+hangar+'\n'+cellsRelay+'\n'+site+'\nexport default router('+JSON.stringify(assets)+');\n');
-await cp('.openai/hosting.json','dist/.openai/hosting.json');
-await cp('drizzle','dist/drizzle',{recursive:true});
+// The Worker tests can invoke this entry point in parallel. Publish complete
+// files by rename instead of unlink/copy, so another test cannot import a
+// truncated module or lose the manifest between operations.
+async function atomicWrite(file,data){
+ const temporary=file+'.'+randomUUID()+'.tmp';
+ try{await writeFile(temporary,data);await rename(temporary,file);}
+ finally{await rm(temporary,{force:true});}
+}
+async function copyTree(source,target){
+ await mkdir(target,{recursive:true});
+ for(const entry of await readdir(source,{withFileTypes:true})){
+  const from=source+'/'+entry.name,to=target+'/'+entry.name;
+  if(entry.isDirectory())await copyTree(from,to);
+  else if(entry.isFile())await atomicWrite(to,await readFile(from));
+  else throw Error('Unsupported migration entry: '+from);
+ }
+}
+await atomicWrite('dist/server/index.js',lobby+'\n'+creator+'\n'+hangar+'\n'+cellsRelay+'\n'+site+'\nexport default router('+JSON.stringify(assets)+');\n');
+await atomicWrite('dist/.openai/hosting.json',await readFile('.openai/hosting.json'));
+await copyTree('drizzle','dist/drizzle');

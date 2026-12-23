@@ -1,4 +1,4 @@
-import {DEFAULT_SHIP,SHIP_PROFILES,resetFit,startWeaponCycle,weaponOf,weaponReady} from '../../ships/loadout.mjs?v=5-v80';
+import {DEFAULT_SHIP,SHIP_PROFILES,resetFit,startWeaponCycle,weaponOf,weaponReady,REINFORCED_SHIELD,isModule} from '../../ships/loadout.mjs?v=82';
 // The authoritative rules. A read-only replica lookup only informs population
 // pacing. Network I/O, message validation, and rendering stay outside this module.
 import {RANGE,docked,distance,obstruction} from '../../../sim.js?v=waypoint1-v40';
@@ -6,11 +6,12 @@ import {LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
 import {WAVE_DELAY,SPAWN_GAP,ALERT_MS,ENEMIES,slots,stats,spawnSlots,slotFor,slotsForSimulation} from './profiles.mjs?v=3-v72';
 import {positions,pilotReturn,near,rangeCell,pickSpawn} from './arena.mjs?v=3-v72';
 import {adoptScout,mobile,newest,offerScout,otherCell,unitCell} from './scout-transfer.mjs?v=3-v72';
-import {enemyStrategies} from './behaviors/index.mjs?v=5-v75';
+import {enemyStrategies} from './behaviors/index.mjs?v=82';
 
-import {purchaseShield} from '../../ships/economy.mjs?v=1-v80';
+import {purchaseModule} from '../../ships/economy.mjs?v=82';
 
-export const combatCommand=m=>m?.kind==='purchase-shield'?{kind:'purchase-shield'}:m?.kind==='respawn'?{kind:'respawn'}:
+export const combatCommand=m=>m?.kind==='purchase-shield'?{kind:'purchase-module',module:REINFORCED_SHIELD}:
+ m?.kind==='purchase-module'&&isModule(m.module)?{kind:'purchase-module',module:m.module}:m?.kind==='respawn'?{kind:'respawn'}:
  m?.kind==='fire'&&ENEMIES.includes(m.target)&&Number.isSafeInteger(m.life)&&m.life>0?
  {kind:'fire',target:m.target,life:m.life}:null;
 
@@ -28,7 +29,7 @@ export function createCombat({army,waves,gates,readReplica,onBeam,onDefeat=()=>{
  }
  function fire(local,id,cmd,t,owns){
   const p=local.pilots[id];if(!p)return false;
-  if(cmd.kind==='purchase-shield')return owns.length>0&&purchaseShield(p);
+  if(cmd.kind==='purchase-module')return owns.length>0&&purchaseModule(p,cmd.module);
   if(cmd.kind==='respawn'){
    if(p.hp||t<(p.back??0))return false;
    const k=owns.length===1?owns[0]:rangeCell(p,'A')?'A':'B';if(!owns.includes(k))return false;

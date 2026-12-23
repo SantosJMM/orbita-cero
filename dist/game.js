@@ -1,5 +1,6 @@
-import {mountFlightHud} from './ui/flight-hud.mjs?v=3-v81';
-import {mountCombatHud} from './ui/combat-hud.mjs?v=2-v80';
+import {REINFORCED_SHIELD,WEAPON_AMPLIFIER} from './cells/ships/loadout.mjs?v=82';
+import {mountFlightHud} from './ui/flight-hud.mjs?v=82';
+import {mountCombatHud} from './ui/combat-hud.mjs?v=82';
 import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=waypoint1-v40';
 import {connectRoom} from './room.js?v=waypoint1-v40';
 import {connectRtcRoom} from './rtc-room.js?v=8-v40';
@@ -14,7 +15,7 @@ import {beginFlightPress,updateFlightPress,finishFlightPress,shouldSteerFlightPr
 import {bindRadarInput,radarBounds} from './radar-input.js?v=1';
 import {targetClick} from './target-click.js?v=9';
 import {performanceWindow} from './perf.js?v=10';
-import {startArena} from './phaser-arena.js?v=26-v80';
+import {startArena} from './phaser-arena.js?v=82';
 import {droneDistance} from './drone-distance.js?v=7-v61';
 import {createAudio} from './audio.js?v=5';
 import {flightReveal} from './flight-reveal.js?v=2-v43';
@@ -71,7 +72,7 @@ const launch=parseFlight(url.href);let ownCallsign='Piloto';
 const playableCells=launch.cells;
 const nativeCells=playableCells||(launch.lab&&url.hash==='#celdas-webrtc');
 const labModule=launch.lab&&!nativeCells?await import('./lab-room.js?v=6-v40'):null;
-const cellsModule=nativeCells?await import('./cells/cells-flight-ui.mjs?v=27-v80'):null;
+const cellsModule=nativeCells?await import('./cells/cells-flight-ui.mjs?v=82'):null;
 try{ownCallsign=readPilot(localStorage)?.name??ownCallsign;}catch{}
 if(launch.offer!==null||launch.answer!==null){url.hash='';history.replaceState(null,'',url);}
 const coarsePointer=matchMedia('(pointer: coarse)');
@@ -308,7 +309,9 @@ $('salvageRoute').onclick=()=>{
  const core=state.pilots[id]?.progress?.core;
  if(playableCells&&core&&!core.carried)post({kind:'waypoint',x:core.x,y:core.y});
 };
-$('buyShield').onclick=()=>{if(playableCells)post({kind:'purchase-shield'});};
+for(const [control,module] of [['buyShield',REINFORCED_SHIELD],['buyWeapon',WEAPON_AMPLIFIER]]){
+ $(control).onclick=()=>{if(playableCells)post({kind:'purchase-module',module});};
+}
 function lock(i){
  const q=findTarget(i),own=state.pilots[id];if(!q?.hp||!own?.hp)return;
  if(autoTarget!==i)autoTarget=null;

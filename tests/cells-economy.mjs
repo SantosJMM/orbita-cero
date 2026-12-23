@@ -1,8 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createCellNode,P01,P03} from '../dist/cells/cells-node.mjs';
-import {creditsOf,purchaseShield,readProgress,salvage,settleSalvage} from '../dist/cells/ships/economy.mjs';
-import {newFit,readFit,resetFit,shieldCapacity,stepFit} from '../dist/cells/ships/loadout.mjs';
+import {creditsOf,moduleOffer,purchaseModule,purchaseShield,readProgress,salvage,settleSalvage} from '../dist/cells/ships/economy.mjs';
+import {newFit,readFit,resetFit,shieldCapacity,stepFit,weaponOf,WEAPON_AMPLIFIER,REINFORCED_SHIELD} from '../dist/cells/ships/loadout.mjs';
+import {combatCommand,cellCombat} from '../dist/cells/cells-pve.mjs';
 import {sectorOf} from '../dist/sectors.js';
 import {LAB_SECTOR} from '../dist/lab-geometry.js';
 
@@ -43,7 +44,7 @@ test('destroyed hull drops unclaimed cargo but does not erase delivered credits'
  assert.equal(readProgress({...p.progress,delivered:99}),null);
 });
 
-test('real NPC defeat, collection, crossing, payout, purchase, checkpoint and lease takeover',()=>{
+test('real NPC defeat, collection, crossing, payout, purchases, checkpoint and lease takeover',()=>{
  const session=crypto.randomUUID(),ids={A:crypto.randomUUID(),B:crypto.randomUUID()};
  let t=10000,queue=[],A,B;
  const spawn=(side,restore)=>createCellNode({side,session,instance:ids[side],clock:()=>t,playable:true,combat:true,
@@ -83,13 +84,83 @@ test('real NPC defeat, collection, crossing, payout, purchase, checkpoint and le
  assert.equal(own(B).fit.shieldModule,'reinforced');
  assert.equal(own(A).fit.shieldModule,'reinforced');
  assert.equal(creditsOf(own(A)),0);
+ // The station still rejects an unaffordable purchase, including one routed
+ // from A to B, the simulator now owning P01.
+ assert.ok(A.input({kind:'purchase-module',module:WEAPON_AMPLIFIER}));
+ frames(8,grant);
+ assert.equal(own(B).fit.weaponModule,undefined);
+ // Seed two further core receipts via the same domain boundary. The first
+ // receipt above came from actual combat; these shorten the network fixture.
+ assert.equal(A.inspect().current,'B');
+ for(const next of [life+1,life+2]){
+  const ship=own(B);
+  assert.ok(salvage(ship,'A',{x:ship.x,y:ship.y,life:next}));
+  assert.ok(settleSalvage(ship));
+ }
+ frames(8,grant);
+ assert.equal(creditsOf(own(A)),100);
+ for(let retry=0;retry<2;retry++)assert.ok(A.input({kind:'purchase-module',module:WEAPON_AMPLIFIER}));
+ frames(12,grant);
+ assert.equal(own(B).fit.weaponModule,WEAPON_AMPLIFIER);
+ assert.equal(own(A).fit.weaponModule,WEAPON_AMPLIFIER);
+ assert.equal(weaponOf(own(A)).damage,45);
+ assert.equal(creditsOf(own(A)),0);
+ assert.equal(B.world().sectors[1].pilots[P03].fit.weaponModule,undefined);
+ assert.equal(creditsOf(B.world().sectors[1].pilots[P03]),0);
  // Reload both pilots from serialized data and let the surviving simulator take the lease.
  const sa=JSON.parse(JSON.stringify(A.save())),sb=JSON.parse(JSON.stringify(B.save()));
  A=spawn('A',sa);B=spawn('B',sb);go();grant();frames(35,grant);
- assert.equal(own(A).progress.delivered,1);
+ assert.equal(own(A).progress.delivered,3);
+ assert.equal(own(A).fit.weaponModule,WEAPON_AMPLIFIER);
  A.detach();B.detach();B.authority({epoch:1,until:t+6500,peerPresent:false,solo:'B'});
  frames(25);
- assert.equal(own(B).progress.delivered,1);
+ assert.equal(own(B).progress.delivered,3);
+ assert.equal(own(B).fit.weaponModule,WEAPON_AMPLIFIER);
  assert.equal(own(B).fit.shieldModule,'reinforced');
  assert.equal(creditsOf(own(B)),0);
+});
+
+
+test('module catalogue supports independent slots, bounded purchases and real damage',()=>{
+ for(const weapon of ['laser','heavy']){
+  const p={x:dock.x-20,y:dock.y,hp:100,fit:newFit({profile:'vigia',weapon})};
+  const other={hp:100,fit:newFit({profile:'vigia',weapon})};
+  assert.equal(moduleOffer(p,WEAPON_AMPLIFIER),'funds');
+  for(let life=1;life<=3;life++){
+   assert.ok(salvage(p,'A',{x:p.x,y:p.y,life}));
+   assert.ok(settleSalvage(p));
+  }
+  assert.equal(creditsOf(p),150);
+  assert.equal(purchaseModule(p,'__proto__'),false);
+  assert.equal(combatCommand({kind:'purchase-module',module:'unknown'}),null);
+  assert.deepEqual(combatCommand({kind:'purchase-module',module:WEAPON_AMPLIFIER,price:0,damage:9000}),
+   {kind:'purchase-module',module:WEAPON_AMPLIFIER});
+  p.x=1200;p.y=580;
+  assert.equal(moduleOffer(p,WEAPON_AMPLIFIER),'station');
+  assert.equal(purchaseModule(p,WEAPON_AMPLIFIER),false);
+  Object.assign(p,{x:dock.x-20,y:dock.y,hp:0});
+  assert.equal(purchaseModule(p,WEAPON_AMPLIFIER),false);
+  p.hp=100;
+  assert.equal(purchaseModule(p,WEAPON_AMPLIFIER),true);
+  assert.equal(creditsOf(p),50);
+  assert.equal(purchaseModule(p,WEAPON_AMPLIFIER),false);
+  assert.equal(purchaseModule(p,REINFORCED_SHIELD),true);
+  assert.equal(creditsOf(p),0);
+  assert.deepEqual(readFit(p.fit),p.fit);
+  assert.equal(readFit({...p.fit,weaponModule:REINFORCED_SHIELD}),null);
+  assert.equal(readFit({...p.fit,shieldModule:WEAPON_AMPLIFIER}),null);
+  resetFit(p);
+  assert.equal(p.fit.weaponModule,WEAPON_AMPLIFIER);
+  assert.equal(p.fit.shield,60);
+  assert.equal(other.fit.weaponModule,undefined);
+  assert.equal(creditsOf(other),0);
+  assert.equal(weaponOf(p).cycle,weaponOf(other).cycle);
+  // Actual damage is resolved by combat, not just displayed by the HUD.
+  Object.assign(p,{x:1365,y:582,life:1,slot:'a'});p.fit.weaponWait=0;
+  const cell=cellCombat({side:'A',instance:crypto.randomUUID()});
+  const local={pilots:{pilot:p}};
+  cell.step(local.pilots,0,1000,['A']);
+  assert.ok(cell.fire(local,'pilot',{kind:'fire',target:'enemy-A',life:1},1000,['A']));
+  assert.equal(cell.view(1000,['A']).enemies['enemy-A'].hp,160-(weapon==='laser'?25:45));
+ }
 });

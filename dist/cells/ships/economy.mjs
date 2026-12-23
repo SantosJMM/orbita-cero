@@ -3,10 +3,10 @@
 import {distance,docked} from '../../sim.js?v=waypoint1-v40';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
 import {slots} from '../pve/domain/profiles.mjs?v=3-v72';
-import {REINFORCED_SHIELD} from './loadout.mjs?v=5-v80';
+import {MODULES,REINFORCED_SHIELD,equippedModules,isModule} from './loadout.mjs?v=82';
 
 export const CORE_CREDITS=50;
-export const SHIELD_PRICE=50;
+export const SHIELD_PRICE=MODULES[REINFORCED_SHIELD].price;
 const MAX=1_000_000;
 const amount=n=>Number.isSafeInteger(n)&&n>=0&&n<=MAX;
 const coord=(n,max)=>Number.isFinite(n)&&n>=34&&n<=max;
@@ -51,10 +51,24 @@ export function settleSalvage(ship){
  }
  return false;
 }
-export const creditsOf=ship=>Math.max(0,(ship?.progress?.delivered??0)*CORE_CREDITS-
- (ship?.fit?.shieldModule===REINFORCED_SHIELD?SHIELD_PRICE:0));
-export function purchaseShield(ship){
- if(!ship?.hp||!ship.fit||ship.fit.shieldModule||!docked(ship,LAB_SECTOR)||creditsOf(ship)<SHIELD_PRICE)return false;
- ship.fit.shieldModule=REINFORCED_SHIELD;
+export const spentCredits=fit=>equippedModules(fit).reduce((total,id)=>total+MODULES[id].price,0);
+export const earnedCredits=progress=>(progress?.delivered??0)*CORE_CREDITS;
+export const creditsOf=ship=>Math.max(0,earnedCredits(ship?.progress)-spentCredits(ship?.fit));
+
+// Single eligibility rule for the simulator and its read-only shop projection.
+export function moduleOffer(ship,id){
+ if(!isModule(id)||!ship?.fit)return 'unavailable';
+ const item=MODULES[id];
+ if(ship.fit[item.field]===id)return 'equipped';
+ if(ship.fit[item.field]!==undefined)return 'unavailable';
+ if(!ship.hp)return 'defeated';
+ if(creditsOf(ship)<item.price)return 'funds';
+ if(!docked(ship,LAB_SECTOR))return 'station';
+ return 'ready';
+}
+export function purchaseModule(ship,id){
+ if(moduleOffer(ship,id)!=='ready')return false;
+ ship.fit[MODULES[id].field]=id;
  return true;
 }
+export const purchaseShield=ship=>purchaseModule(ship,REINFORCED_SHIELD);

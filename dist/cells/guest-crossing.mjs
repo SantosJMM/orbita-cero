@@ -1,5 +1,5 @@
-import {economyFields} from './ships/economy.mjs?v=1-v80';
-import {fitFields} from './ships/loadout.mjs?v=5-v80';
+import {economyFields} from './ships/economy.mjs?v=82';
+import {fitFields} from './ships/loadout.mjs?v=82';
 
 // The invitation controls which pilot receives input, not which cell runs it.
 // This handoff owns only the guest ship; its epoch is independent of P01.

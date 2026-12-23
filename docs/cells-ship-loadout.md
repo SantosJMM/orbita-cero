@@ -20,9 +20,12 @@ the same state for both P01 and P03, including a partly spent shield and
 partly elapsed weapon cooldown. A browser that resumes a pre-fitting flight
 does not receive new equipment mid-flight. Start a new flight to test fitting.
 
-Both pilots must update for protocol rules 12. Normal flight and the creator
-laboratory are unchanged. This is a free test loadout, not a shop, inventory,
-reward, or account-wide progression system.
+Both pilots must update for the current protocol rules (14). Normal flight and the creator
+laboratory are unchanged. The starting loadout is free. The [station shop](cells-economy.md) adds
+one-time ship modules (shield capacity and weapon amplification) using earned,
+flight-scoped credits. It is not an account-wide inventory or real-money system.
+Rules 14 adds the optional amplifier field; older valid fitting checkpoints
+continue to load with the original weapon damage until a module is purchased.
 
 Validation: node --test tests/cells-ship-loadout.mjs tests/cells-node.mjs.
 
