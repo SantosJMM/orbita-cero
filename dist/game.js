@@ -182,7 +182,12 @@ if(nativeCells){
  $('labHudCredits').hidden=true;document.documentElement.dataset.cellLab=playableCells?'playable':'native';
  continuing=true;started=true;
  if(playableCells){
-  for(const key of ['join'])$(key).hidden=true;
+  for(const key of ['join','backToHangar'])$(key).hidden=true;
+  // One live instance of the existing network controls keeps its bindings
+  // and graceful departure path. The creator's WebRTC lab stays on the HUD.
+  const menuNetwork=$('flightMenuNetwork');
+  menuNetwork.append($('cellLive'));menuNetwork.hidden=false;
+  $('cellPairOpen').addEventListener('click',()=>{hudMenu.open=false;});
   document.title='Órbita Cero · Vuelo por Celdas';
   hud.text.matchStatsLabel='Combate';
   $('score').hidden=true;

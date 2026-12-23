@@ -75,7 +75,7 @@ rewards, repeated action rejection, shipment and loss, and authority changes.
 
 ## Station supply terminal
 
-The flight HUD uses separate instruments: hull and shield in the lower-left ship panel, the equipped weapon beside combat controls, wallet and station access in their own service card, and salvage navigation in the operation card. Cooperative mission details and connection diagnostics can be expanded independently.
+The flight HUD uses separate instruments: hull and shield in the lower-left ship panel, the equipped weapon beside combat controls, wallet and station access in their own service card, and salvage navigation in the operation card. Cooperative mission details can be expanded independently. In playable Celdas, invitation, connection diagnostics and the graceful return to the hangar are available under the flight menu, not on the game map. The creator’s live network lab keeps its visible controls.
 **Tienda** is enabled only for a living pilot with a fitting, inside the
 station's safe radius and with a current simulation lease. It opens a native
 modal over the current Phaser scene, stops local steering and continuous fire,

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" data-flight-reveal="waiting"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Órbita Cero · Phaser</title><link rel="stylesheet" href="./flight-hud.css?v=86"><link rel="stylesheet" href="./station-shop.css?v=85"><link rel="stylesheet" href="./flight-panels.css?v=86r1"><link rel="icon" type="image/svg+xml" href="./favicon.svg"></head><body>
+<html lang="es" data-flight-reveal="waiting"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Órbita Cero · Phaser</title><link rel="stylesheet" href="./flight-hud.css?v=86"><link rel="stylesheet" href="./station-shop.css?v=85"><link rel="stylesheet" href="./flight-panels.css?v=87"><link rel="icon" type="image/svg+xml" href="./favicon.svg"></head><body>
 <svg class="svg-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <symbol id="i-station" viewBox="0 0 24 24"><path d="M12 2 3.5 7v10l8.5 5 8.5-5V7L12 2Z"/><circle cx="12" cy="12" r="4"/><path d="M12 2v6m0 8v6M3.5 7l5 3m7 4 5 3M3.5 17l5-3m7-4 5-3"/></symbol>
 <symbol id="i-portal" viewBox="0 0 24 24"><path d="M7 3H4v18h3m10-18h3v18h-3M8 12h8m-4-4 4 4-4 4"/></symbol>
@@ -19,11 +19,12 @@
   <button id="labOpen" type="button" hidden>Laboratorio</button>
   <details id="hudMenu" class="hudMenu">
    <summary aria-label="Opciones de vuelo" title="Opciones de vuelo"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg><span>Menú</span></summary>
-   <div class="toolShelf plate">
+   <div id="flightMenuShelf" class="toolShelf plate">
     <div class="shelfLabel">Ajustes de vuelo</div>
     <div class="sound"><button id="audio" aria-pressed="false" type="button">Activar sonido</button><meter id="signal" min="0" max="1" value="0" aria-label="Nivel de audio" hidden></meter></div>
     <button id="debugToggle" aria-controls="debugPanel" aria-expanded="false" type="button">Depuración</button>
     <a id="join" target="_blank" rel="noopener" hidden>Abrir segunda pestaña</a>
+    <div id="flightMenuNetwork" hidden></div>
     <a id="backToHangar" href="./">Volver al hangar</a>
     <div id="edition" class="coords">Cargando Phaser…</div>
    </div>
@@ -293,4 +294,4 @@
 </div>
 </dialog>
 <div id="labFlag" hidden><span id="labFlagLabel">LABORATORIO · SIN PROGRESO REAL</span> <span id="labHudCredits">· 0 créditos de prueba</span></div>
-<script type="module" src="./boot-flight.js?v=86"></script></body></html>
+<script type="module" src="./boot-flight.js?v=87"></script></body></html>
