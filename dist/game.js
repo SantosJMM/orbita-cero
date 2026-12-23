@@ -1,6 +1,6 @@
 import {escortTarget} from './cells/missions/escort.mjs?v=83r1';
-import {REINFORCED_SHIELD,WEAPON_AMPLIFIER} from './cells/ships/loadout.mjs?v=82';
-import {mountFlightHud} from './ui/flight-hud.mjs?v=84';
+import {mountStationShop} from './ui/station-shop.mjs?v=85';
+import {mountFlightHud} from './ui/flight-hud.mjs?v=85';
 import {mountCombatHud} from './ui/combat-hud.mjs?v=82';
 import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=waypoint1-v40';
 import {connectRoom} from './room.js?v=waypoint1-v40';
@@ -310,9 +310,13 @@ $('salvageRoute').onclick=()=>{
  const core=state.pilots[id]?.progress?.core;
  if(playableCells&&core&&!core.carried)post({kind:'waypoint',x:core.x,y:core.y});
 };
-for(const [control,module] of [['buyShield',REINFORCED_SHIELD],['buyWeapon',WEAPON_AMPLIFIER]]){
- $(control).onclick=()=>{if(playableCells)post({kind:'purchase-module',module});};
-}
+const shopContext=()=>({playableCells,own:state.pilots[id],sector:state.sector,demo:room?.snapshot().demo});
+const stationShop=mountStationShop(document,{
+ context:shopContext,
+ onOpen(){cancelInputs();post({kind:'stop'});},
+ onPurchase:module=>post({kind:'purchase-module',module}),
+ onForcedClose:()=>hint('La tienda solo está disponible dentro de la estación.'),
+});
 function lock(i){
  const q=findTarget(i),own=state.pilots[id];if(!q?.hp||!own?.hp)return;
  if(autoTarget!==i)autoTarget=null;
@@ -378,14 +382,14 @@ function toggleLaser(){
  startLaser();
 }
 addEventListener('keydown',e=>{
- if((nativeCells&&!playableCells)||$('cellDialog').open||$('pairDialog').open||$('labDialog').open)return;
+ if((nativeCells&&!playableCells)||$('cellDialog').open||$('pairDialog').open||$('labDialog').open||$('stationShop').open)return;
  if(e.key==='Control'){if(!e.repeat)ctrlTap=true;}else ctrlTap=false;
  if(e.code==='Space'&&!e.target.closest?.('button,a,input,textarea')){
   e.preventDefault();if(!held){held=true;shoot();nextHeld=Date.now()+550;}
  }
 });
 addEventListener('keyup',e=>{
- if((nativeCells&&!playableCells)||$('cellDialog').open||$('pairDialog').open||$('labDialog').open)return;
+ if((nativeCells&&!playableCells)||$('cellDialog').open||$('pairDialog').open||$('labDialog').open||$('stationShop').open)return;
  if(e.code==='Space')held=false;
  if(e.key==='Control'&&ctrlTap){ctrlTap=false;toggleLaser();}
 });
@@ -393,7 +397,7 @@ function endGesture(e,cancel=false){
  if(!gesture||(e&&e.pointerId!==gesture.pointerId))return;
  const g=gesture;gesture=null;
  const own=state.pilots[id];
- const command=finishFlightPress(g,e,performance.now(),{cancel:cancel||$('pairDialog').open,life:own?.hp?own.life:null});
+ const command=finishFlightPress(g,e,performance.now(),{cancel:cancel||$('pairDialog').open||$('stationShop').open,life:own?.hp?own.life:null});
  if(surface.hasPointerCapture(g.pointerId))surface.releasePointerCapture(g.pointerId);
  if(command?.kind==='waypoint')setWaypoint(command);
  else if(command)post(command);
@@ -407,7 +411,7 @@ function setWaypoint({x,y}){
   hint('Destino marcado. Mantén pulsado el mapa para pilotar manualmente.');
 }
 const cancelRadar=bindRadarInput(radarSlot,{
- canUse:()=>(!nativeCells||playableCells)&&started&&!$('cellDialog').open&&!!state.pilots[id]?.hp&&!$('pairDialog').open,
+ canUse:()=>(!nativeCells||playableCells)&&started&&!$('cellDialog').open&&!!state.pilots[id]?.hp&&!$('pairDialog').open&&!$('stationShop').open,
  onTouch:noteTouch,
  onWaypoint:({x,y})=>{
   const {w,h}=sectorOf(state.sector);
@@ -423,7 +427,7 @@ surface.addEventListener('pointerdown',e=>{
  const isTouch=e.pointerType==='touch';
  if(isTouch)noteTouch();
  if(!isTouch&&e.button===0)skipTouchClickUntil=0;
- if((nativeCells&&!playableCells)||$('cellDialog').open||!started||!state.pilots[id]?.hp||(!isTouch&&e.button!==0)||e.isPrimary===false||gesture)return;
+ if((nativeCells&&!playableCells)||$('cellDialog').open||$('stationShop').open||!started||!state.pilots[id]?.hp||(!isTouch&&e.button!==0)||e.isPrimary===false||gesture)return;
  aimPointer=null;
  const px=e.clientX,py=e.clientY;
  const {x,y}=worldPoint(px,py);
@@ -490,7 +494,7 @@ surface.addEventListener('click',e=>{
 surface.addEventListener('lostpointercapture',e=>endGesture(e,true));
 function steer(ts){
  if(!gesture||!shouldSteerFlightPress(gesture,ts)||ts<nextSteer)return;
- const own=state.pilots[id],at=motion[id];if(!own?.hp||own.life!==gesture.life||!at||$('pairDialog').open){endGesture(null,true);return;}
+ const own=state.pilots[id],at=motion[id];if(!own?.hp||own.life!==gesture.life||!at||$('pairDialog').open||$('stationShop').open){endGesture(null,true);return;}
  gesture.steering=true;nextSteer=ts+55;
  const {x,y}=worldPoint(gesture.px,gesture.py);
  const dx=x-at.x,dy=y-at.y;
@@ -588,6 +592,7 @@ function makeView(canvas,width,height){
   const surfaceSector=String(state.sector);
   if(surface.dataset.sector!==surfaceSector)surface.dataset.sector=surfaceSector;
   const targetId=currentTarget();
+  if(playableCells)stationShop.refresh({playableCells,own,sector:state.sector,demo});
   flightHud.refresh({
    state,own,id,sector,demo,measurement,visibleView,inCellLab,now,targetId,
    observedDrone:playableCells?findTarget(targetId):state.drone,

@@ -1,6 +1,5 @@
 import {projectEscortReadout} from './escort-readout.mjs?v=83r1';
-import {CORE_CREDITS,creditsOf,moduleOffer} from '../cells/ships/economy.mjs?v=83r1';
-import {MODULES,REINFORCED_SHIELD,WEAPON_AMPLIFIER,shieldCapacity,weaponOf} from '../cells/ships/loadout.mjs?v=82';
+import {creditsOf} from '../cells/ships/economy.mjs?v=83r1';
 import {sectorTitle} from '../sectors.js?v=3-v40';
 import {LAB_CELL} from '../lab-geometry.js?v=2-v40';
 
@@ -94,18 +93,7 @@ export function projectFlightReadout({
   text.salvageStatus=core?.carried?'Lleva el núcleo a la estación':core?'Núcleo recuperable en el radar':
    'Derriba un dron para recuperar su núcleo';
   hidden.salvageRoute=!own.hp||!core||core.carried;
-  for(const {id,button,hint,benefit} of [
-   {id:REINFORCED_SHIELD,button:'buyShield',hint:'shieldShopHint',benefit:()=> 'Capacidad máxima: '+shieldCapacity(own.fit)},
-   {id:WEAPON_AMPLIFIER,button:'buyWeapon',hint:'weaponShopHint',benefit:()=>weaponOf(own).damage+' de daño por disparo'},
-  ]){
-   const item=MODULES[id],offer=moduleOffer(own,id);
-   disabled[button]=offer!=='ready';
-   text[button]=offer==='equipped'?item.name+' equipado':item.action+' · '+item.price+' cr.';
-   text[hint]=offer==='equipped'?benefit():offer==='defeated'?'Reaparece antes de comprar.':
-    offer==='funds'?(id===REINFORCED_SHIELD?'Entrega un núcleo para ganar '+CORE_CREDITS+' créditos.':'Faltan '+(item.price-balance)+' cr. · +'+item.damagePercent+'% daño'):
-    offer==='station'?'Pulsa Estación para ir a comprar.':
-    offer==='ready'?(id===WEAPON_AMPLIFIER?'Listo · +'+item.damagePercent+'% daño':'Listo para comprar.'):'Ranura no disponible.';
-  }
+
  }
  text.myDroneKills=String((playableCells?progress?.kills:state.selfStats?.droneKills)??0);
  text.myAssists=String((playableCells?progress?.escort?.count:state.selfStats?.assists)??0);

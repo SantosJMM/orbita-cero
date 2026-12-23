@@ -71,3 +71,22 @@ automatic fire, and final acceptance still belongs to the simulator. In practice
 
 `node --test tests/cells-escort.mjs` covers live threat interception, independent
 rewards, repeated action rejection, shipment and loss, and authority changes.
+
+
+## Station supply terminal
+
+The compact flight HUD retains the current balance and salvage navigation.
+**Tienda** is enabled only for a living pilot with a fitting, inside the
+station's safe radius and with a current simulation lease. It opens a native
+modal over the current Phaser scene, stops local steering and continuous fire,
+and closes if the current authoritative pose leaves the safe radius or the
+lease expires. The terminal displays the same real shield and amplifier catalog
+and derives prices/eligibility from the existing economy. Purchases are not
+optimistically applied in the UI; confirmation comes from the fitted ship
+snapshot. A pending command prevents an accidental repeated press.
+
+The Aegis capacitor, Nova pulse laser, Vector thruster and Horizon radar
+are visual-only concepts: they have no purchase command, cost, effect or
+persistent state. Catalog tabs filter the visible cards without affecting
+the simulation. The modal supports keyboard Escape, a visible close button,
+scrolling and touch input. No change to prices, rewards or wire rules.
