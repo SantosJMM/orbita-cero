@@ -7,7 +7,7 @@ import {LAB_CELL} from '../lab-geometry.js?v=2-v40';
 export function projectFlightReadout({
  state,own,id,sector,demo,measurement,visibleView,inCellLab,now,targetId,observedDrone,preferredEnemyAlive,
  gateAvailable,localMission,playableCells,nativeCells,launch,host,inNetwork,continuing,recovering,autoTarget,
- ownCallsign,steering,touchMode,hintPinned,touchHint,dflt,
+ ownCallsign,steering,touchMode,
 }){
  const count=state.pilotCount??0;
  const text={},hidden={},disabled={},value={},data={},aria={},parentHidden={},parentClass={};
@@ -106,10 +106,6 @@ export function projectFlightReadout({
  disabled.dock=!own?.hp;disabled.lockdrone=!own?.hp||!(playableCells?preferredEnemyAlive:state.drone.hp);
  disabled.respawn=!own||own.hp>0||own.back>now;
  disabled.fire=!own?.hp||(playableCells&&!targetId);
- if(!hintPinned){
-  const down=Boolean(own&&!own.hp);
-  text.hint=down?'Nave destruida. Pulsa Reaparecer.':(playableCells?'Toca un dron para fijarlo y pulsa Láser. Doble clic para ataque continuo.':touchMode?touchHint:dflt);
-  parentClass.hint=down;
-  }
+
  return {text,hidden,disabled,value,data,aria,parentHidden,parentClass};
 }

@@ -31,8 +31,8 @@ function input(extra={}){
  };
 }
 
-test('flight HUD projects movement, personal and shared counters, and leaves a pinned hint alone',()=>{
- const p=projectFlightReadout(input({hintPinned:true}));
+test('flight HUD projects movement, personal and shared counters, without replacing transient notices',()=>{
+ const p=projectFlightReadout(input());
  assert.equal(p.text.navigation,'Rumbo al destino · 2 tramos');
  assert.equal(p.text.position,'Pos. 450, 313');
  assert.equal(p.value.hp,78);

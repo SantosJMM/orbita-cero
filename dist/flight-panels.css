@@ -122,3 +122,23 @@
 #flightMenuNetwork .networkDetails summary .panelEyebrow{font-size:.72rem}
 #flightMenuNetwork #cellLabStatus{font-size:.78rem;color:#a9dfd2}
 #flightMenuNetwork #cellLive p{overflow-wrap:anywhere}
+
+
+/* Event notices float above the persistent navigation / laser indicators.
+   They never reserve space or intercept a flight gesture, even during fading. */
+.flightFeedback{position:relative;width:min(100%,360px)}
+.flightFeedback #hint{
+ display:block;position:absolute;bottom:calc(100% + 6px);left:50%;width:max-content;
+ max-width:min(360px,calc(100vw - 30px));margin:0;pointer-events:none;
+ opacity:0;visibility:hidden;transform:translate(-50%,6px);
+ transition:opacity 360ms ease,transform 360ms ease,visibility 0s linear 360ms;
+}
+.flightFeedback.hint-active #hint{
+ display:block;opacity:1;visibility:visible;transform:translate(-50%,0);
+ transition:opacity 180ms ease,transform 180ms ease,visibility 0s;
+}
+@media(prefers-reduced-motion:reduce){
+ .flightFeedback #hint,.flightFeedback.hint-active #hint{transition:none;transform:translate(-50%,0)}
+}
+@media(max-width:680px){.flightFeedback #hint{max-width:calc(100vw - 2 * var(--gutter))}}
+@media(max-height:545px) and (min-width:681px){.flightFeedback #hint{max-width:min(260px,30vw)}}

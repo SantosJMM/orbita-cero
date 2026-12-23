@@ -1,6 +1,7 @@
 import {escortTarget} from './cells/missions/escort.mjs?v=83r1';
 import {mountStationShop} from './ui/station-shop.mjs?v=85';
-import {mountFlightHud} from './ui/flight-hud.mjs?v=86';
+import {mountFlightHud} from './ui/flight-hud.mjs?v=88';
+import {createFlightNotice} from './ui/flight-notice.mjs?v=88';
 import {mountCombatHud} from './ui/combat-hud.mjs?v=86';
 import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=waypoint1-v40';
 import {connectRoom} from './room.js?v=waypoint1-v40';
@@ -27,6 +28,9 @@ const $=id=>{
  return elements.get(id);
 };
 const flightHud=mountFlightHud(document),hud=flightHud.model;
+const flightNotice=createFlightNotice({onChange:({line,visible})=>{
+ hud.text.hint=line;hud.parentClass.hint=visible;
+}});
 const sfx=createAudio($('audio'),$('signal'));
 hud.text.detectRadius=DRONE_DETECT_RANGE;
 hud.text.fireRadius=DRONE_FIRE_RANGE;
@@ -94,7 +98,7 @@ const name='orbita-cero:phaser:v13:'+localUrl.searchParams.get('sala');
 let id=nativeCells?cellsModule.P01:crypto.randomUUID();
 let held=false,nextHeld=0,autoTarget=null,ctrlTap=false,gesture=null,nextSteer=0,selectedLife=null,selectedByLife=null,aimPointer=null,previousAim=null,previousTap=null,skipTouchClickUntil=0;
 let inNetwork=false,continuing=false,recovering=null,frozenAt=null;
-let state=fresh(),host=false,room=null,last=Date.now(),lastFrame=0,started=false,tx=0,cam={x:W/2,y:H/2},scale=1,viewW=1,viewH=1,selected=null;
+let state=fresh(),host=false,room=null,last=Date.now(),lastFrame=0,started=false,cam={x:W/2,y:H/2},scale=1,viewW=1,viewH=1,selected=null;
 const motion={},localFlight=hostFlight();
 const combatHud=mountCombatHud({
  target:document.getElementById('targetStatus'),brief:document.getElementById('enemyBrief'),
@@ -306,10 +310,7 @@ function shoot(){
  if(obstruction(p,q,state.sector))hint('Un asteroide corta el tiro. Busca otro ángulo.');
  post({kind:'fire',target,life:q.life});
 }
-function hint(line){hud.text.hint=line;hud.parentClass.hint=true;tx=Date.now()+2600;}
-const dflt='Clic en el mapa: trazar ruta. Mantén pulsado: pilotar. Clic en enemigo: fijar; doble clic: atacar.';
-const touchHint='Toca el mapa para trazar una ruta. Mantén pulsado y arrastra para pilotar. Toca un blanco y usa Láser.';
-if(touchMode)hud.text.hint=touchHint;
+function hint(line){flightNotice.show(line);}
 $('fire').onclick=shoot;
 $('salvageRoute').onclick=()=>{
  const core=state.pilots[id]?.progress?.core;
@@ -528,6 +529,7 @@ function scoreAudio(own,now,dt){
  }
  if(!own?.hp)thrust=0;
  if(lastHealth!==null&&own&&own.hp<lastHealth)sfx.play(own.hp?'casco':'derribo',own.hp?.62:.80);
+ if(own&&own.hp===0&&lastHealth!==0)hint('Nave destruida. Pulsa Reaparecer.');
  lastHealth=own?.hp??null;
  lastOwn=own?{x:own.x,y:own.y}:null;
  sfx.propulsion(thrust,state.core?.carrier===id,!own?.hp);
@@ -605,7 +607,7 @@ function makeView(canvas,width,height){
    gateAvailable:portalReady(state,own,id),
    localMission:playableCells||demo?.border!=null?null:missionText(now),
    playableCells,nativeCells,launch,host,inNetwork,continuing,recovering,autoTarget,
-   ownCallsign,steering:gesture?.steering,touchMode,hintPinned:localTime<=tx,touchHint,dflt,
+   ownCallsign,steering:gesture?.steering,touchMode,
   });
  }}
  return {state,sector:sectorOf(state.sector),id,own,motion,camera:cam,zoom:scale,width,height,radar:radarRect,
