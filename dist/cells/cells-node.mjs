@@ -1,5 +1,5 @@
 import {economyFields,readProgress,salvage,settleSalvage,earnedCredits,spentCredits} from './ships/economy.mjs?v=83r1';
-import {fitFields,fitLegacySeat,newFit,readFit,stepFit} from './ships/loadout.mjs?v=82';
+import {DEFAULT_SHIP,DEFAULT_WEAPON,fitFields,fitLegacySeat,newFit,readFit,stepFit} from './ships/loadout.mjs?v=82';
 import {guestCrossing} from './guest-crossing.mjs?v=83r1';
 import {cellCombat,combatCommand} from './cells-pve.mjs?v=83r1';
 import {action,docked,fresh,join,tick} from '../sim.js?v=waypoint1-v40';
@@ -83,7 +83,7 @@ export function createCellNode({side,session,instance,clock=Date.now,playable=fa
  function log(t){events.unshift(t);if(events.length>8)events.pop();}
  function emit(type,data={},quiet=false){
   if(!transport||(!ready&&type!=='hello'))return false;
-  const sent=transport({v:1,session,instance,side,type,data:playable&&type==='hello'?{...data,rules:combat?15:5,...(pilotName?{callsign:pilotName}:{})}:data},quiet);
+  const sent=transport({v:1,session,instance,side,type,data:playable&&type==='hello'?{...data,rules:combat?16:5,...(pilotName?{callsign:pilotName}:{}),...(combat&&initialFit?{loadout:{profile:initialFit.profile,weapon:initialFit.weapon}}:{})}:data},quiet);
   if(sent&&!quiet&&type!=='hello')log('Envío '+type);
   return sent;
  }
@@ -147,6 +147,10 @@ export function createCellNode({side,session,instance,clock=Date.now,playable=fa
     validPoint({x:own?.x2,y:own?.y2})?{kind:'move',x:own.x2,y:own.y2}:null));
    if(cmd)action(local,ownId(),cmd,clock());
    pve?.takeAll(clock(),wasFollower);
+   // A can obtain a lease while the invitation is still unused.
+   if(a&&combat&&!run&&solo.side===side){
+    run=true;nonce=crypto.randomUUID();
+   }
    log(side+' sostiene las dos celdas');
   }else{pve?.follow();log('El vuelo continúa en '+value.solo);}
   publishPose(clock(),true);
@@ -160,7 +164,8 @@ export function createCellNode({side,session,instance,clock=Date.now,playable=fa
  }
  function soloReceive(m,t){
   const d=m.data;
-  if(d.run!==nonce||d.generation!==solo.epoch)return;
+  if(d.generation!==solo.epoch)return;
+  if(d.run!==nonce&&!(m.type==='view'&&!run&&!a&&solo.side===counterpart&&isPilotId(d.run)))return;
   if(m.type==='pve-input'){
    if(solo.side===side&&leaseOK()&&peerPresent!==false){
     const cmd=combatCommand(d.command);if(cmd)pve?.fire(local,peerPilot(),cmd,t,pveCells());
@@ -187,6 +192,7 @@ export function createCellNode({side,session,instance,clock=Date.now,playable=fa
     if(Object.hasOwn(starting,id)&&validPose(p))next[id]=drawingPose(p,id);
    }
    if(!next[P01]||!next[P03])return;
+   if(!run){nonce=d.run;run=true;}
    pve?.receive(d.pve,t,['A','B'],validPlayer);
    inSeq=d.seq;soleWorld=next;remoteHits=Math.max(remoteHits,d.hits===1?1:0);
   }
@@ -295,11 +301,19 @@ export function createCellNode({side,session,instance,clock=Date.now,playable=fa
   if(!connected||m?.v!==1||m.session!==session||m.side!==counterpart||!isPilotId(m.instance)||!m.data)return;
   const t=clock(),d=m.data;
   if(m.type==='hello'){
-   if(playable&&d.rules!==(combat?15:5)){compatible=false;ready=false;return;}
+   if(playable&&d.rules!==(combat?16:5)){compatible=false;ready=false;return;}
    compatible=true;
    if(peerId&&peerId!==m.instance){log('Identidad distinta: se rechazó el enlace. Reinicien ambos laboratorios.');return;}
    if(!peerId)peerId=m.instance;
    if(playable)peerName=normalizedName(d.callsign)??peerName;
+   // A late first admission creates only a fresh ship, never trusts
+   // a client-supplied pose, balance or upgraded fitting. Repeated hello
+   // frames and reconnects must not overwrite an existing seat.
+   if(combat&&a&&run&&solo?.side===side&&!local.pilots[P03]){
+    if(!leaseOK())return;
+    const fit=newFit(d.loadout)??newFit({profile:DEFAULT_SHIP,weapon:DEFAULT_WEAPON});
+    seed(local,P03,t).fit=fit;
+   }
    if(!ready){
     ready=true;log(playable?'Conectado por Internet':'WebRTC conectado');
     nextPoll=0;nextView=0;nextPing=0;

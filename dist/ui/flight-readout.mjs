@@ -13,7 +13,7 @@ export function projectFlightReadout({
  const count=state.pilotCount??0;
  const text={},hidden={},disabled={},value={},data={},aria={},parentHidden={},parentClass={};
   const stat=playableCells?'Celdas · Beta':launch.lab?'En laboratorio':count+' / 2 pilotos';text.status=stat;
- const role=recovering??(playableCells?'Vuelo en red · 2 plazas':launch.lab?'Simulación aislada':continuing?'Al mando · sala abierta':inNetwork?(host?(count===2?'Anfitrión · invitado conectado':'Anfitrión · esperando invitado'):(own?'Invitado · conectado':'Esperando al anfitrión')):host?'Simulación en esta pestaña':(own?'Sincronizado':count===2?'Solo observación':'Conectando a la partida'));
+ const role=recovering??(playableCells?(demo?.run?(count>1?'Vuelo compartido · '+count+' pilotos':'Vuelo en solitario · 1 piloto'):'Preparando vuelo'):launch.lab?'Simulación aislada':continuing?'Al mando · sala abierta':inNetwork?(host?(count===2?'Anfitrión · invitado conectado':'Anfitrión · esperando invitado'):(own?'Invitado · conectado':'Esperando al anfitrión')):host?'Simulación en esta pestaña':(own?'Sincronizado':count===2?'Solo observación':'Conectando a la partida'));
  text.role=role;
  hidden.labDimensions=!inCellLab;
  text.mapScale='Mapa '+sector.w+' × '+sector.h;

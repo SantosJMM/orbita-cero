@@ -148,3 +148,23 @@ departing target and return to their post; shots from outside the marked
 territory can provoke them within a bounded leash. Neither checks the
 other cell for targets. Aggro, active retreat and a readied beam replicate
 for browser handoff. Spawn density, countdown and asteroids are unchanged.
+
+
+### Solo-first playable flights
+
+**Jugar en Celdas → Iniciar vuelo** starts the actual PvE flight with one pilot,
+including both cells, extraction, upgrades and the normal recovery checkpoint.
+Invitation is optional; reopen **Invitación** to copy the second-seat link,
+including after a reload. A solo-start request explicitly arms the room and
+grants the first browser a six-second fenced simulation lease; the Worker
+still does not simulate the world. A started solo flight is resumable for
+48 hours after last use. Legacy manual labs are unchanged.
+
+When the admitted second browser first connects, the elected simulator creates
+its fresh ship from the validated ship/weapon catalog, not a client-provided
+balance, position or upgraded fit. It joins the existing run and receives the
+current authoritative world. It does not replace or reset the first ship.
+The solo simulator remains the authority for both cells in that flight, like
+the existing post-failover mode; WebRTC/local/HTTPS transport and later survivor
+takeover remain available. This is not dynamic redistribution of authority.
+If both browsers lose the Site, the existing lease expiration still pauses play.

@@ -1,9 +1,9 @@
 import {mountCellsView} from '../ui/cells-view.mjs?v=1';
 import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from './ships/loadout.mjs?v=82';
 import {flightRecovery,recoveryRef,recoveryURL} from './recovery.mjs?v=2-v64';
-import {cellInvite,cellRelay} from './cells-relay.mjs?v=9-v64';
+import {cellInvite,cellRelay} from './cells-relay.mjs?v=84';
 import {cellPeer} from './cells-peer.mjs?v=2-v45';
-import {createCellNode,P01,P03} from './cells-node.mjs?v=83r1';
+import {createCellNode,P01,P03} from './cells-node.mjs?v=84';
 import {fresh} from '../sim.js?v=waypoint1-v40';
 import {LAB_SECTOR} from '../lab-geometry.js?v=2-v40';
 
@@ -14,7 +14,7 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
  const preview=fresh(LAB_SECTOR);
  Object.assign(preview.drone,{hp:0,back:Infinity});
  preview.pilots[P01]={slot:'a',x:1365,y:582,a:0,hp:100,life:1,x2:null,y2:null};
- let node=null,side=null,session=null,busy=false,closed=false,wasReady=false,leaving=false;
+ let node=null,side=null,session=null,busy=false,closed=false,wasReady=false,wasFlying=false,leaving=false;
  const invite=playable?cellInvite(location.href):null,recovery=playable?recoveryRef(location.href):null;
  let store;try{store=flightRecovery(localStorage);}catch{store=flightRecovery(null);}
  const recovered=recovery?store.get(recovery.id,recovery.role):null;
@@ -63,7 +63,7 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
   updateWeapon();
   ui.text.cellLabStatus='Sin conexión';
   ui.hidden.cellFlightHint=false;
-  ui.text.cellFlightHint='Conecta dos navegadores para empezar.';
+  ui.text.cellFlightHint='Elige tu equipamiento e inicia el vuelo. La invitación es opcional.';
  }
  const hooks={
   checkpoint(seat){
@@ -93,7 +93,7 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
   onStatus(message){notice=message;ui.text.cellPairStatus=message;},
   onExpired({id,role,message}){
    store.remove(id,role);
-   node=null;session=null;side=null;wasReady=false;path='internet';request=null;
+   node=null;session=null;side=null;wasReady=false;wasFlying=false;path='internet';request=null;
    instance=crypto.randomUUID();notice=message;
    history.replaceState(null,'',location.pathname+location.search);
    ui.hidden.cellCreateLink=false;ui.disabled.cellCreateLink=false;
@@ -103,14 +103,14 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
    text('cellLabStatus','Vuelo vencido');text('cellLabNode','Sin vuelo activo');
    text('cellAuthority','');text('cellEvents','');
    text('cellFlightHint','Crea un vuelo nuevo para volver a la cabina.');
-   text('cellOnlineHelp','Crea un vuelo y comparte su enlace.');
+   text('cellOnlineHelp','Inicia un vuelo y comparte su enlace cuando quieras.');
    ui.text.cellPairStatus=message;
    renderRecovery();
    onPilot(P01);onState({sectors:{1:preview,2:fresh(2)},transits:0},false);
    if(!dialog.open)dialog.showModal();
   },
  };
- const peer=playable?cellRelay({...hooks,authority:{canContinue:()=>node?.canContinue()??false,receive:v=>node?.authority(v)}}):cellPeer(hooks);
+ const peer=playable?cellRelay({...hooks,authority:{startSolo:true,canContinue:()=>node?.canContinue()??false,receive:v=>node?.authority(v)}}):cellPeer(hooks);
  function newNode(role,match,saved=null){
   if(node){
    if(side!==role||session!==match)throw Error('Esta pestaña ya pertenece a otra prueba. Recarga ambos vuelos para una nueva.');
@@ -136,7 +136,7 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
   text('cellAuthority',playable?ownership:ownership+' · '+s.hits+(s.hits===1?' impacto':' impactos'));
   if(playable)text('cellFlightHint',!s.leaseOK&&s.run?'Simulación en pausa. Esperando al sitio.':s.solo?
    (s.solo.side===s.side?'Tu navegador simula ambas celdas.':'El otro navegador simula ambas celdas; tú sigues pilotando.'):
-   !s.ready?'Comparte la invitación para volar.':!s.run
+   !s.ready?'Preparando el vuelo. Podrás invitar a otro piloto después.':!s.run
    ?(s.side==='A'?'Abriendo el vuelo…':'Esperando que A inicie el vuelo.')
    :!ownCell||(s.side==='A'&&['transit','preparing'].includes(s.stage))?'Cambiando de celda. Se conserva tu rumbo.'
    :ownCell==='A'?'Celda A · Cruza el borde hacia la derecha para entrar en B.':'Celda B · Cruza el borde hacia la izquierda para entrar en A.');
@@ -150,8 +150,12 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
   ui.disabled.cellOffer=busy||side==='B';
   ui.disabled.cellAnswer=busy||side==='A';
   ui.disabled.cellAccept=busy||side!=='A';
-  if(s.ready&&!wasReady&&dialog.open){dialog.close();ui.text.cellPairStatus='Enlace verificado.';}
-  wasReady=s.ready;
+  const flying=playable&&s.run&&s.leaseOK;
+  if(playable&&flying&&!wasFlying&&dialog.open){
+   dialog.close();
+   ui.text.cellPairStatus=s.solo?.side===s.side?'Vuelo listo. La invitación sigue disponible.':'Vuelo listo.';
+  }else if(!playable&&s.ready&&!wasReady&&dialog.open){dialog.close();ui.text.cellPairStatus='Enlace verificado.';}
+  wasReady=s.ready;wasFlying=wasFlying||flying;
  }
  async function run(message,operation){
   if(busy||closed)return;
@@ -200,10 +204,10 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
   for(const [id,approve] of [['cellApprove',true],['cellDeny',false]])by(id).onclick=()=>run('Procesando solicitud…',async()=>{
    if(request)await peer.decide(request.id,approve);
   });
-  by('cellCreateLink').onclick=()=>run('Creando invitación…',async()=>{
+  by('cellCreateLink').onclick=()=>run('Iniciando vuelo…',async()=>{
    const entry=await peer.create(location.href);
    newNode('A',entry.id);by('cellInviteLink').value=entry.href;ui.hidden.cellInviteBox=false;
-   ui.text.cellPairStatus='Comparte el enlace y deja esta pestaña abierta.';entry.begin();
+   ui.text.cellPairStatus='Preparando tu vuelo. Puedes compartir el enlace después.';entry.begin();
   });
   by('cellShareLink').onclick=async()=>{
    const link=by('cellInviteLink');
@@ -236,7 +240,13 @@ export function connectNativeCells({by,onState,playable=false,callsign=null,onPi
    return;
   }
   const begin=await peer.resumeSaved(recovered.seat);
-  newNode(recovered.seat.role,recovered.seat.id,recovered.node);begin();
+  newNode(recovered.seat.role,recovered.seat.id,recovered.node);
+  if(recovered.seat.role==='A'){
+   const link=new URL(location.href);
+   link.hash=new URLSearchParams({vuelo:recovered.seat.id,acceso:recovered.seat.invite}).toString();
+   by('cellInviteLink').value=link.href;ui.hidden.cellInviteBox=false;
+  }
+  begin();
  });
  function close(){
   if(closed)return;

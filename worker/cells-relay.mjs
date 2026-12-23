@@ -74,6 +74,22 @@ async function handleCellsRelay(req,db,now=Date.now()){
   return json({ok:true});
  }
  if(!paired){
+  // An explicitly solo-capable host can start the real flight before a
+  // guest exists. Use the same fenced authority and lease as failover.
+  // The database never creates a second pilot or simulates game state.
+  if(host&&p.authority===1&&p.startSolo===true){
+   const leaseMs=6000,until=now+48*60*60*1000;
+   await sql(`UPDATE cells_relay SET a_ms=?,a_rev=?,expires=MAX(expires,?),flight_armed=1,
+    authority_epoch=CASE WHEN solo_owner IS NULL THEN authority_epoch+1 ELSE authority_epoch END,
+    solo_owner=COALESCE(solo_owner,'a')
+    WHERE id=? AND account=? AND expires>? AND guest_key IS NULL AND a_rev<?`,
+    now,p.rev,until,p.id,owner,now,p.rev).run();
+   const current=await read();
+   if(!current)return fail('expired',410);
+   return json({paired:false,rev:current.a_rev,expires:current.expires,pending:admission(),remoteLive:false,
+    authority:{epoch:current.authority_epoch,solo:current.solo_owner?.toUpperCase()??null,
+     lease:Math.min(leaseMs,Math.max(0,current.a_ms+leaseMs-now))},mail:{ack:0,frames:[]}});
+  }
   if(now-row[ownMs]>=15000&&p.rev>row[ownRev]){
    const updated=await sql('UPDATE cells_relay SET '+ownMs+'=?,'+ownRev+'=?,expires=MAX(expires,?) WHERE id=? AND account=? AND expires>? AND '+ownRev+'<?',
     now,p.rev,renewUntil,p.id,owner,now,p.rev).run();

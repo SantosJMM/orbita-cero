@@ -140,13 +140,19 @@ export function cellRelay({onOpen,onMessage,onClose,onStatus,onPath=()=>{},onAdm
      s.registered=true;save(s);
     }
     const data=path(s)==='internet'?mail(s):{ack:s.inbox,frames:[]};
-    const r=await call({op:'sync',id:s.id,key:s.key,rev:sent,...(authority?{authority:1,canContinue:authority.canContinue()}:{}),mail:{...data,...(s.signal?{signal:s.signal}:{}),...(s.requestIce?{requestIce:s.requestIce}:{})}},s.abort.signal);
+    const r=await call({op:'sync',id:s.id,key:s.key,rev:sent,...(authority?{authority:1,canContinue:authority.canContinue(),...(authority.startSolo?{startSolo:true}:{})}:{}),mail:{...data,...(s.signal?{signal:s.signal}:{}),...(s.requestIce?{requestIce:s.requestIce}:{})}},s.abort.signal);
     if(active!==s||s.paused)return;
     if(Number.isSafeInteger(r.rev))s.revision=Math.max(s.revision,r.rev+1);
     if(Number.isSafeInteger(r.expires))s.expires=Math.max(s.expires,r.expires);
     if(s.role==='A')onAdmission(r.pending??null);
     if(authority&&r.authority)authority.receive({...r.authority,peerPresent:r.remoteLive===true,until:startedAt+r.authority.lease-180});
-    if(!r.paired){onStatus('Esperando que abran el enlace…');return;}
+    if(!r.paired){
+     if(authority?.startSolo&&r.authority?.solo==='A'){
+      onStatus('Vuelo iniciado. Puedes invitar a otro piloto cuando quieras.');
+      save(s);
+     }else onStatus('Esperando que abran el enlace…');
+     return;
+    }
     s.paired=true;
     if(!s.open){
      s.open=true;setupLocal(s);

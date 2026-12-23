@@ -1,6 +1,6 @@
 # Celdas: salvage, credits and fitting
 
-Each resumable flight has two seats, each with its own progress. A finishing hit
+Each resumable flight has up to two seats, each with its own progress. A finishing hit
 makes an exclusive salvage core appear for that pilot if they do not already
 have one waiting or aboard. The radar marks it and **Ir al núcleo** plots a
 normal route. Fly within 58 map units to recover it, then enter the station's
@@ -31,9 +31,9 @@ suddenly failed peer is limited to the last replicated snapshot, not a second
 durable transaction server.
 
 This release applies only to **Vuelo por Celdas**, with the same browser seats
-and a 48-hour inactivity window after the two seats connect. Unpaired
-invitations still expire after one hour of inactivity. It does not create a permanent cross-flight
-account wallet. Both pilots must update to combat rules 15; existing eligible
+and a 48-hour inactivity window for a started flight, including solo flights.
+An unused legacy invitation still expires after one hour of inactivity. It does not create a permanent cross-flight
+account wallet. Both pilots must update to combat rules 16; existing eligible
 checkpoints retain their fit, deliveries and previous shield purchase. Old
 checkpoints without economy data start at zero. The amplifier is optional
 and is never granted implicitly.

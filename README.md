@@ -81,3 +81,7 @@ Cada núcleo entregado da 50 créditos de juego. En la estación puedes reforzar
 ## Contrato cooperativo: rescate escoltado
 
 El piloto que interrumpe una amenaza real contra quien transporta un núcleo recibe 25 créditos. El transportista cobra 75 al entregarlo. El rescate sin escolta sigue pagando 50 créditos; un mismo núcleo no puede pagar dos escoltas. [Reglas y pruebas](docs/cells-economy.md).
+
+El vuelo en Celdas puede iniciarse con un solo piloto, con ambas celdas
+activas, enemigos, economía y recuperación del vuelo. El segundo piloto es
+opcional y se incorpora al vuelo existente mediante **Invitación**.
