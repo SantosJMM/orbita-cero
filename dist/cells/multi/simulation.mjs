@@ -1,0 +1,66 @@
+// N pilots are identities, not A/B slots. A temporary elected browser runs
+// the existing cell rules; the Site never calculates a hit or a credit.
+import {action,fresh,tick} from '../../sim.js?v=waypoint1-v40';
+import {LAB_SECTOR,LAB_CELL} from '../../lab-geometry.js?v=2-v40';
+import {cellCombat,combatCommand} from '../cells-pve.mjs?v=83r1';
+import {newFit,DEFAULT_SHIP,DEFAULT_WEAPON,stepFit} from '../ships/loadout.mjs?v=82';
+import {salvage,settleSalvage} from '../ships/economy.mjs?v=83r1';
+import {pilotReturn,near} from '../pve/domain/arena.mjs?v=3-v72';
+import {isPilotId} from '../../rtc-peer.js?v=4';
+const safeNumber=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;
+export const multiCommand=raw=>combatCommand(raw)??(['stop','dock'].includes(raw?.kind)?{kind:raw.kind}:['waypoint','move','steer'].includes(raw?.kind)&&safeNumber(raw.x,0,3200)&&safeNumber(raw.y,0,2000)?{kind:raw.kind,x:raw.x,y:raw.y}:null);
+export function multiSimulation({instance,clock=Date.now,restore=null}){
+ const arena=fresh(LAB_SECTOR),parked=structuredClone(restore?.parked??{}),acks={...restore?.acks};
+ arena.drone.hp=0;arena.drone.back=Infinity;
+ if(restore?.pilots)arena.pilots=structuredClone(restore.pilots);
+ const battle=cellCombat({side:'A',instance,restore:restore?.pve,onDefeat:salvage});
+ let previous=clock(),roster=[];
+ function seed(member,t,index){
+  const cell=index%2?'B':'A',spot=pilotReturn[cell][Math.floor(index/2)%pilotReturn[cell].length];
+  const offset=Math.floor(index/6)*24;
+  const candidate={x:spot.x,y:Math.min(1930,spot.y+offset)};
+  return { ...(near(candidate.x,candidate.y)?candidate:spot),slot:cell==='A'?'a':'b',seen:t,
+   life:1,hp:100,a:cell==='A'?0:Math.PI,x2:null,y2:null,route:null,routeGoal:null,steerUntil:0,cool:0,hurt:0,back:0,
+   fit:newFit({profile:DEFAULT_SHIP,weapon:member.weapon})??newFit({profile:DEFAULT_SHIP,weapon:DEFAULT_WEAPON})};
+ }
+ function members(next){
+  roster=next.filter(x=>isPilotId(x.id));
+  const online=new Set(roster.filter(x=>x.online).map(x=>x.id)),t=clock();
+  for(const [id,p] of Object.entries(arena.pilots))if(!online.has(id)){
+   action(arena,id,{kind:'stop'},t);parked[id]=p;delete arena.pilots[id];
+  }
+  for(const [index,m] of roster.entries())if(m.online&&!arena.pilots[m.id]){
+   arena.pilots[m.id]=parked[m.id]??seed(m,t,index);delete parked[m.id];
+   arena.pilots[m.id].seen=t;
+  }
+ }
+ function input(id,envelope){
+  if(!arena.pilots[id]||!Number.isSafeInteger(envelope?.seq)||envelope.seq<1||envelope.seq<=(acks[id]??0))return false;
+  const cmd=multiCommand(envelope.command);
+  if(!cmd)return false;
+  // The sequence cursor and the authoritative mutation are one checkpoint.
+  acks[id]=envelope.seq;
+  if(combatCommand(cmd))return battle.fire(arena,id,cmd,clock(),['A','B']);
+  action(arena,id,cmd,clock());return true;
+ }
+ function step(){
+  const t=clock(),elapsed=Math.max(0,Math.min(1000,t-previous));previous=t;
+  // Background tabs may deliver one timer per second. Run bounded fixed
+  // substeps instead of making their ships fly six times slower.
+  let ran=0;
+  while(ran<elapsed){
+   const ms=Math.min(50,elapsed-ran);ran+=ms;const at=t-elapsed+ran,dt=ms/1000;
+   for(const p of Object.values(arena.pilots))p.seen=at;
+   tick(arena,dt,at);
+   for(const p of Object.values(arena.pilots))stepFit(p,dt);
+   battle.step(arena.pilots,dt,at,['A','B']);
+   for(const p of Object.values(arena.pilots))settleSalvage(p);
+  }
+ }
+ const save=()=>({pilots:structuredClone(arena.pilots),parked:structuredClone(parked),acks:{...acks},pve:battle.save()});
+ function view(){
+  const now=clock(),b=battle.view(now,['A','B']);
+  return {sectors:{1:{...arena,...b,pilots:structuredClone(arena.pilots)},2:fresh(2)},transits:0};
+ }
+ return {members,input,step,save,view,cellOf:id=>arena.pilots[id]?.x<LAB_CELL.w?'A':'B'};
+}

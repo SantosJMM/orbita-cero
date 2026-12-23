@@ -20,6 +20,7 @@ const lobby=await readFile('worker/lobby.mjs','utf8');
 const creator=await readFile('worker/creator.mjs','utf8');
 const hangar=await readFile('worker/hangar.mjs','utf8');
 const cellsRelay=await readFile('worker/cells-relay.mjs','utf8');
+const cellsMulti=await readFile('worker/cells-multi.mjs','utf8');
 const site=await readFile('worker/site.mjs','utf8');
 await mkdir('dist/server',{recursive:true});
 await mkdir('dist/.openai',{recursive:true});
@@ -40,6 +41,6 @@ async function copyTree(source,target){
   else throw Error('Unsupported migration entry: '+from);
  }
 }
-await atomicWrite('dist/server/index.js',lobby+'\n'+creator+'\n'+hangar+'\n'+cellsRelay+'\n'+site+'\nexport default router('+JSON.stringify(assets)+');\n');
+await atomicWrite('dist/server/index.js',lobby+'\n'+creator+'\n'+hangar+'\n'+cellsRelay+'\n'+cellsMulti+'\n'+site+'\nexport default router('+JSON.stringify(assets)+');\n');
 await atomicWrite('dist/.openai/hosting.json',await readFile('.openai/hosting.json'));
 await copyTree('drizzle','dist/drizzle');

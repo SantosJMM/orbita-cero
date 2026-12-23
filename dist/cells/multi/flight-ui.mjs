@@ -1,0 +1,103 @@
+import {mountCellsView} from '../../ui/cells-view.mjs?v=1';
+import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from '../ships/loadout.mjs?v=82';
+import {P01} from '../cells-node.mjs?v=84';
+import {fresh} from '../../sim.js?v=waypoint1-v40';
+import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
+import {multiLink,multiURL,multiRecovery} from './identity.mjs?v=89';
+import {multiTransport} from './transport.mjs?v=89';
+export {P01};
+export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}){
+ const {model:ui}=mountCellsView(document),dialog=by('cellDialog'),select=by('cellWeapon');
+ const intent=multiLink(location.href);
+ let storage;try{storage=localStorage;}catch{}
+ const admissionButton=document.createElement('button');
+ admissionButton.type='button';admissionButton.className='cellAdmissionBadge';admissionButton.hidden=true;
+ admissionButton.addEventListener('click',()=>{by('hudMenu').open=false;if(!dialog.open)dialog.showModal();});
+ by('hudMenu').parentElement.append(admissionButton);
+ const recovery=multiRecovery(storage),restored=intent?.pilot?recovery.get(intent.id,intent.pilot):null;
+ let seat=null,busy=false,closed=false,request=null,wasReady=false;
+ const text=(id,value)=>{ui.text[id]=value;};
+ text('cellLiveTitle','Vuelo por Celdas');text('cellPairTitle','Invitación a Celdas');
+ text('cellPairOpen','Invitación');by('cellApprove').textContent='Admitir piloto';ui.hidden.cellStart=true;ui.hidden.cellOnlineSetup=false;ui.hidden.cellManualSetup=true;
+ ui.hidden.cellHome=true;ui.hidden.cellLeaveFlight=false;ui.hidden.cellFlightHint=false;
+ for(const key of ['cellDropAtCommit','cellDisconnect','cellResend','cellRetries'])ui.hidden[key]=true;
+ ui.hidden.cellJoinArmed=!intent?.invite;ui.hidden.cellCreateLink=!!intent;ui.hidden.cellFitting=!!restored;
+ text('cellOnlineHelp',intent?.invite?'Elige tu arma y solicita entrar.':'Inicia un vuelo e invita a tus amigos. No necesitan una cuenta ChatGPT.');
+ text('cellLabStatus','Sin conexión');
+ const pilot=SHIP_PROFILES[DEFAULT_SHIP];
+ for(const [id,w] of Object.entries(WEAPONS))select.append(new Option(w.name,id));
+ let previous;try{previous=storage.getItem('orbita.cells.weapon');}catch{}
+ select.value=isWeapon(previous)?previous:DEFAULT_WEAPON;
+ text('cellHullInfo',pilot.name+' · '+pilot.role+' · Casco '+pilot.hull+' · Escudo '+pilot.shield);
+ function weaponInfo(){const w=WEAPONS[select.value];text('cellWeaponInfo',w.damage+' de daño · '+(w.cycle/1000).toLocaleString('es')+' s entre disparos');}
+ select.onchange=()=>{try{storage.setItem('orbita.cells.weapon',select.value);}catch{}weaponInfo();};weaponInfo();
+ function save(entry){
+  if(!entry?.key)return;
+  seat=entry;
+  if(recovery.save(entry)){
+   const href=multiURL(location.href,{id:entry.id,pilot:entry.pilot});
+   if(location.href!==href)history.replaceState(null,'',href);
+  }
+ }
+ const network=multiTransport({
+  onView:(world,host)=>onState(world,host),
+  onStatus:message=>text('cellPairStatus',message),
+  onMembership:sync,onReady:sync,onSave:save,
+  onExpired:entry=>{
+   recovery.remove(entry.id,entry.pilot);text('cellPairStatus','Vuelo vencido. Regresa al hangar para iniciar otro.');
+   ui.hidden.cellLeaveFlight=false;if(!dialog.open)dialog.showModal();
+  }
+ });
+ function sync(s=network.info()){
+  if(closed)return;
+  const active=s.members.filter(m=>m.online);
+  text('cellLabNode',callsign+' · '+active.length+' piloto'+(active.length===1?'':'s'));
+  text('cellLabStatus',s.ready?s.path:'Esperando autorización o sincronización…');
+  text('cellAuthority',s.run?'Celda '+s.current+' · Simulador '+(s.roles[s.leader]?.label??'en relevo'):'Mando en espera');
+  text('cellFlightHint',s.run&&!s.leaseOK?'Simulación en pausa hasta recuperar el mando.':s.ready?'Cruza libremente entre las dos celdas.':'Preparando vuelo.');
+  text('cellEvents',active.map(m=>m.name+(m.id===s.leader?' · simulador':'')).join('\n'));
+  request=s.pending[0]??null;
+  ui.hidden.cellAdmission=!request;
+  admissionButton.hidden=!request;admissionButton.textContent=request?'Solicitudes · '+s.pending.length:'';
+  if(request)text('cellAdmissionText',request.name+' solicita entrar. ('+s.pending.length+' pendiente'+(s.pending.length===1?'':'s')+')');
+  if(s.ready&&!wasReady){wasReady=true;if(dialog.open)dialog.close();text('cellPairStatus','Vuelo listo.');}
+ }
+ async function operate(message,fn){
+  if(busy||closed)return;
+  busy=true;text('cellPairStatus',message);
+  ui.disabled.cellCreateLink=true;ui.disabled.cellJoinArmed=true;ui.disabled.cellWeapon=true;
+  try{await fn();}catch(e){text('cellPairStatus',e.message);}
+  finally{busy=false;ui.disabled.cellCreateLink=!!seat;ui.disabled.cellJoinArmed=!!seat;ui.disabled.cellWeapon=!!seat;}
+ }
+ const config=()=>({name:callsign,weapon:select.value});
+ const init=async fn=>{
+  const entry=await fn();seat=entry;onPilot(entry.pilot);ui.hidden.cellFitting=true;
+  ui.hidden.cellCreateLink=true;ui.hidden.cellJoinArmed=true;
+  by('cellInviteLink').value=multiURL(location.href,{id:entry.id,invite:entry.invite});
+  ui.hidden.cellInviteBox=false;
+ };
+ by('cellCreateLink').onclick=()=>operate('Iniciando vuelo…',()=>init(()=>network.create(config())));
+ by('cellJoinArmed').onclick=()=>operate('Solicitando acceso…',()=>init(()=>network.join({...intent,...config()})));
+ for(const [id,approve] of [['cellApprove',true],['cellDeny',false]])by(id).onclick=()=>operate('Procesando solicitud…',async()=>{if(request)await network.decide(request.id,approve);});
+ by('cellPairOpen').onclick=()=>{if(!dialog.open)dialog.showModal();};
+ by('cellPairBack').onclick=()=>dialog.close();
+ by('cellShareLink').onclick=async()=>{
+  const field=by('cellInviteLink');
+  try{await navigator.clipboard.writeText(field.value);text('cellPairStatus','Enlace copiado.');}
+  catch{field.focus();field.select();text('cellPairStatus','Copia el enlace seleccionado.');}
+ };
+ by('cellLeaveFlight').onclick=async()=>{if(closed)return;ui.disabled.cellLeaveFlight=true;await Promise.race([close(),new Promise(r=>setTimeout(r,900))]);location.assign('./');};
+ const list=by('cellResumeList');
+ for(const r of recovery.list()){
+  const li=document.createElement('li'),a=document.createElement('a');
+  a.href=multiURL(location.href,{id:r.id,pilot:r.pilot});a.textContent='Reanudar · '+r.name+' · '+r.id.slice(0,8);li.append(a);list.append(li);
+ }
+ ui.hidden.cellResumeFlights=!!intent||!list.children.length;
+ const preview=fresh(LAB_SECTOR);preview.drone.hp=0;preview.drone.back=Infinity;
+ onState({sectors:{1:preview,2:fresh(2)},transits:0},false);dialog.showModal();
+ if(restored)void operate('Reanudando vuelo…',()=>init(()=>network.resume(restored)));
+ else if(intent?.pilot){text('cellPairStatus','No existe una copia de este piloto en el navegador.');ui.hidden.cellCreateLink=false;}
+ const timer=setInterval(()=>{network.tick();if(seat)sync();},50);
+ function close(){if(closed)return;closed=true;clearInterval(timer);admissionButton.remove();return network.close();}
+ return {now:Date.now,input:network.input,snapshot:()=>({demo:{...network.info(),preset:'native-cells'}}),close};
+}

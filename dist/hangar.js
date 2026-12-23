@@ -1,6 +1,6 @@
 import {mountHangarRoster,nodeCountLabel} from './ui/hangar-roster.mjs?v=1';
 import {mountHangarView} from './ui/hangar-view.mjs?v=1';
-import {readPilot,savePilot,normalizedName,parseFlight,flightURL,roomFlightURL,roomHangarURL,previewURL,safeInvitation,homeURL} from './pilot.js?v=5-v45';
+import {readPilot,savePilot,normalizedName,parseFlight,flightURL,roomFlightURL,roomHangarURL,previewURL,safeInvitation,homeURL} from './pilot.js?v=89';
 import {matchLink,recentMatches} from './match-links.js?v=4';
 import {matchStore,seedCheckpoint} from './match-save.js?v=7-v40';
 import {rememberRemoved,isRemoved} from './removed-rooms.js?v=1';
@@ -10,6 +10,7 @@ import {signalHangar} from './hangar-client.js?v=2';
 import {settleOpacity} from './scene-motion.js?v=1';
 import {openHangarWire} from './hangar-wire.js?v=3';
 import {flightResumeDecision} from './flight-resume.js?v=1';
+import {multiRecovery,multiURL} from './cells/multi/identity.mjs?v=89';
 import {flightRecovery,recoveryURL} from './cells/recovery.mjs?v=1-v55';
 const here=location.href,intent=parseFlight(here),by=id=>document.getElementById(id);
 const {model:ui}=mountHangarView(document);
@@ -44,9 +45,10 @@ function render(){
  ui.text.activePilot=pilot.name;
  ui.text.activeId='ID · '+pilot.id.slice(0,8).toUpperCase();
  ui.text.deckIntro='Mira quién está en línea y elige cuándo entrar a volar.';
- const lastCells=flightRecovery(storage).list()[0],resumeCells=by('returnToCells');
- ui.hidden.returnToCells=!lastCells;
- if(lastCells)resumeCells.href=recoveryURL(resumeCells.href,lastCells.seat.id,lastCells.seat.role);
+ const lastMulti=multiRecovery(storage).list()[0],lastCells=flightRecovery(storage).list()[0],resumeCells=by('returnToCells');
+ ui.hidden.returnToCells=!lastMulti&&!lastCells;
+ if(lastMulti)resumeCells.href=multiURL(here,{id:lastMulti.id,pilot:lastMulti.pilot});
+ else if(lastCells)resumeCells.href=recoveryURL(resumeCells.href,lastCells.seat.id,lastCells.seat.role);
  ui.hidden.arrival=!arrivalRoom;
  if(arrivalRoom){
   ui.text.arrivalTitle='Servidor '+arrivalRoom.slice(0,8).toUpperCase();
@@ -61,9 +63,14 @@ function recentServers(){
  rooms=[...sorted.values()].slice(0,8);
  if(arrivalRoom&&!rooms.some(x=>x.id===arrivalRoom)&&!isRemoved(storage,arrivalRoom))rooms.push({id:arrivalRoom,at:Date.now()});
  const display=rooms.filter(x=>x.id!==arrivalRoom);
- ui.hidden.recentSection=!display.length;
+ const multi=multiRecovery(storage).list();
+ ui.hidden.recentSection=!display.length&&!multi.length;
  const savedIds=new Set(saved.map(r=>r.id));statusByRoom.clear();
- by('recentServers').replaceChildren(...display.map(room=>{
+ by('recentServers').replaceChildren(...multi.map(room=>{
+  const li=document.createElement('li'),a=document.createElement('a'),note=document.createElement('small');
+  a.href=multiURL(here,{id:room.id,pilot:room.pilot});a.textContent='Vuelo por Celdas '+room.id.slice(0,8).toUpperCase();
+  note.textContent=room.name+' · Reanudar piloto';a.append(note);li.append(a);return li;
+ }),...display.map(room=>{
   const li=document.createElement('li'),a=document.createElement('a'),note=document.createElement('small');
   a.href=matchLink(homeURL(here),room.id);a.textContent='Servidor '+room.id.slice(0,8).toUpperCase();
   note.textContent=savedIds.has(room.id)?'Con copia local · Consultando…':'Consultando…';
@@ -371,17 +378,6 @@ by('copyServerLink').onclick=async()=>{
  try{await navigator.clipboard.writeText(url);ui.text.copyNotice='Enlace copiado.';}
  catch{by('manualCopyLabel').hidden=false;const f=by('manualCopy');f.hidden=false;f.value=url;f.focus();f.select();}
 };
-by('createServer').onclick=async e=>{
- const b=e.currentTarget;if(!pilot||b.disabled)return;
- b.disabled=true;ui.text.creationStatus='Preparando el servidor en el hangar…';
- try{
-  creating??=crypto.randomUUID();
-  let copy=saves.read(creating);
-  if(!copy){
-   if(!saves.write(creating,seedCheckpoint(crypto.randomUUID())))throw Error('No se pudo guardar la copia inicial en este navegador.');
-  }
-  await signalHangar('create',creating,{},lobbyKey('host',creating));
-  rememberHost(creating);recent.remember(creating);
-  location.assign(matchLink(homeURL(here),creating));
- }catch(e){ui.text.creationStatus=e.message;b.disabled=false;}
+by('createServer').onclick=()=>{
+ if(pilot)location.assign(flightURL(here,'celdas'));
 };

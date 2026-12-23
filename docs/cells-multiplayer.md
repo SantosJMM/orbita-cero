@@ -1,0 +1,55 @@
+# Public Celdas flights (v2)
+
+New flights are independent of ChatGPT identity. The profile name is local;
+each flight membership has a random pilot UUID and a 256-bit browser-held key.
+Only key fingerprints cross the persistence boundary. An invitation capability
+permits a pending request, not motion, data access, or automatic membership.
+The currently leased simulator approves or denies requests. No platform login
+is needed. Creator/admin endpoints retain their existing authentication.
+
+### Topology
+
+```
+                  Site (signaling + leases + checkpoint)
+                   /        |       |        \
+                pilot 1   pilot 2  pilot 3   ... pilot N
+                   |         |       |                |
+                   +---- temporary browser simulator --+
+                           WebRTC star / local channels
+```
+
+A room is a dynamic membership table, not an A/B seat pair. An approved pilot
+can leave, reconnect with its stored key, or take over after the current
+simulator releases or loses its lease. All active pilots see the shared map.
+Existing NPC cell rules operate over the two geometric halves of the map;
+the starting single browser currently simulates both cells, just as a solo
+v88 flight did. This version **does not yet distribute the simulation of
+individual cells among multiple simultaneous browsers**. Distributed
+per-cell ownership and boundary handoff remain a separate scaling step;
+the earlier two-seat laboratory is retained.
+
+The Site assigns a time-limited epoch through atomic SQL updates. Only a
+matching, unexpired leader and connection may persist checkpoints. The
+simulation, combat, routes, shield, equipment, salvage and wallet mutations
+execute in the elected browser; other browsers render replicas. A follower
+can transmit its own sequence-numbered commands through the direct channel
+or the HTTPS mailbox. Acknowledgements travel with the checkpoint; replay
+after failover does not apply a committed command again. A crash may discard
+changes newer than the most recent committed checkpoint. Disconnected ships
+are parked, not removed from their saved flight progress.
+
+Peer connections are opened between the simulator and each admitted online
+pilot. Same-browser tabs can use a separate local channel. Direct WebRTC is
+attempted first on separate devices; HTTPS is the fallback if ICE cannot
+establish a path. No paid TURN service is added. The public resource envelope
+is 64 admitted/pending pilots per flight (not an unlimited capacity claim),
+a bounded checkpoint size and an admission/create guard. A 50-pilot data
+fixture exercises the simulation, not network throughput. The automated
+transport acceptance exercises three independent clients.
+
+Existing v1 room links are retained for legacy return paths; new links use
+`vuelo2`. Create fresh invitations rather than reusing v1 URLs. In-game
+currency remains non-monetary. This is a trusted-friends simulation: an elected
+browser can manipulate its own code, and there is no anti-cheat or consensus
+protocol. The shared signaling database contains the last checkpoint for
+recovery, not a server-side game simulation.

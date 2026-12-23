@@ -4,6 +4,7 @@ export const router=assets=>({
   const url=new URL(request.url);
   if(url.pathname==='/api/hangar')return handleHangar(request,env?.DB);
   if(url.pathname==='/api/creator')return handleCreator(request,env);
+  if(url.pathname==='/api/cells-v2')return handleCellsMulti(request,env?.DB);
   if(url.pathname==='/api/cells')return handleCellsRelay(request,env?.DB);
   if(url.pathname==='/api/lobby')return handleLobby(request,env?.DB);
   if(request.method!=='GET'&&request.method!=='HEAD')return new Response('Método no permitido',{status:405});

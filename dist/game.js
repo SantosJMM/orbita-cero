@@ -11,7 +11,7 @@ import {pairPanel} from './rtc-panel.js?v=26-v79';
 import {hostFlight} from './host-flight.js?v=1';
 import {viewOf,portalReady} from './world.js?v=4-v40';
 import {sectorOf,sectorTitle} from './sectors.js?v=3-v40';
-import {parseFlight,readPilot,homeURL} from './pilot.js?v=5-v45';
+import {parseFlight,readPilot,homeURL} from './pilot.js?v=89';
 import {touchAim,TAP_TRAVEL} from './touch-aim.js?v=1';
 import {beginFlightPress,updateFlightPress,finishFlightPress,shouldSteerFlightPress} from './flight-gesture.js?v=2-v41';
 import {bindRadarInput,radarBounds} from './radar-input.js?v=1';
@@ -77,7 +77,9 @@ const launch=parseFlight(url.href);let ownCallsign='Piloto';
 const playableCells=launch.cells;
 const nativeCells=playableCells||(launch.lab&&url.hash==='#celdas-webrtc');
 const labModule=launch.lab&&!nativeCells?await import('./lab-room.js?v=6-v40'):null;
-const cellsModule=nativeCells?await import('./cells/cells-flight-ui.mjs?v=84'):null;
+// Keep already-issued two-seat flight links resumable; new flights use the N-pilot protocol.
+const legacyCells=playableCells&&(/^(?:#vuelo=|#reanudar=)/.test(url.hash));
+const cellsModule=nativeCells?playableCells&&!legacyCells?await import('./cells/multi/flight-ui.mjs?v=89'):await import('./cells/cells-flight-ui.mjs?v=84'):null;
 try{ownCallsign=readPilot(localStorage)?.name??ownCallsign;}catch{}
 if(launch.offer!==null||launch.answer!==null){url.hash='';history.replaceState(null,'',url);}
 const coarsePointer=matchMedia('(pointer: coarse)');

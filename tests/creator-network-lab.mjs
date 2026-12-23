@@ -59,7 +59,8 @@ test('normal flight entry never statically loads protected creator modules',asyn
  const source=await response.text();
  assert.doesNotMatch(source,/^import .*(?:lab-room\.js|cells\/cells-flight-ui\.mjs)/m);
  assert.match(source,/launch\.lab&&!nativeCells\?await import\('\.\/lab-room\.js\?/);
- assert.match(source,/nativeCells\?await import\('\.\/cells\/cells-flight-ui\.mjs\?/);
+ assert.match(source,/await import\('\.\/cells\/cells-flight-ui\.mjs\?/);
+ assert.match(source,/nativeCells\?playableCells&&!legacyCells\?await import\('\.\/cells\/multi\/flight-ui\.mjs\?/);
  assert.equal((await site.fetch(new Request(origin+'/creator-lab/mock-wire.mjs'),{})).status,401);
 });
 

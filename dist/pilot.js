@@ -1,4 +1,5 @@
 import {decodeCode,isPilotId} from './rtc-peer.js?v=4';
+import {multiLink} from './cells/multi/identity.mjs?v=89';
 import {parseMatchLink} from './match-links.js?v=4';
 const PROFILE='orbita-cero:pilot:v1';
 const localRoom=/^[a-f0-9]{8}-[a-f0-9]{3}$/;
@@ -72,7 +73,7 @@ export function roomHangarURL(href,playing=false){
 }
 export function previewURL(href){
  const old=new URL(href),url=homeURL(href);
- url.search=old.search;url.searchParams.delete('modo');url.hash=old.hash;
+ url.search=old.search;if(!multiLink(old.href))url.searchParams.delete('modo');url.hash=old.hash;
  return url;
 }
 export function safeInvitation(raw,base){
@@ -82,6 +83,6 @@ export function safeInvitation(raw,base){
   if(u.origin!==root.origin||u.username||u.password||
     ![root.pathname,...['arena.html','index.html'].map(file=>new URL(file,root).pathname)].includes(u.pathname))return null;
   const intent=parseFlight(u.href);
-  return !intent.invalid&&!intent.answer&&(intent.id||intent.offer)?flightURL(u.href):null;
+  return !intent.invalid&&!intent.answer&&(intent.id||intent.offer||multiLink(u.href))?flightURL(u.href):null;
  }catch{return null;}
 }

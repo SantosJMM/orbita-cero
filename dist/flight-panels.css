@@ -142,3 +142,6 @@
 }
 @media(max-width:680px){.flightFeedback #hint{max-width:calc(100vw - 2 * var(--gutter))}}
 @media(max-height:545px) and (min-width:681px){.flightFeedback #hint{max-width:min(260px,30vw)}}
+
+.cellAdmissionBadge{min-height:44px;padding:6px 12px;border:1px solid #7ec6f6;background:#123d63;color:#e3f5ff;border-radius:8px;font-weight:700;pointer-events:auto;touch-action:manipulation}
+.cellAdmissionBadge[hidden]{display:none!important}
