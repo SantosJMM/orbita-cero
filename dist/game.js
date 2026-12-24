@@ -1,4 +1,5 @@
 import {escortTarget} from './cells/missions/escort.mjs?v=97';
+import {salvageGoal} from './cells/pvp/domain/loot.mjs?v=97';
 import {mountStationShop} from './ui/station-shop.mjs?v=97';
 import {mountFlightHud} from './ui/flight-hud.mjs?v=97';
 import {createFlightNotice} from './ui/flight-notice.mjs?v=88';
@@ -319,8 +320,8 @@ function shoot(){
 function hint(line){flightNotice.show(line);}
 $('fire').onclick=shoot;
 $('salvageRoute').onclick=()=>{
- const core=state.pilots[id]?.progress?.core;
- if(playableCells&&core&&!core.carried)post({kind:'waypoint',x:core.x,y:core.y});
+ const goal=playableCells?salvageGoal(state.pilots[id],state.loot):null;
+ if(goal)post({kind:'waypoint',x:goal.x,y:goal.y});
 };
 const shopContext=()=>({playableCells,own:state.pilots[id],sector:state.sector,demo:room?.snapshot().demo});
 const stationShop=mountStationShop(document,{

@@ -140,6 +140,7 @@ function radar(g,v){
  for(const r of rocks)disk(g,sx(r.x),sy(r.y),r.r/W*w,0x5e718a);
  const core=v.playableCells?v.own?.progress?.core:s.core;
  if(core&&!core.carried)g.fillStyle(C.core).fillRect(sx(core.x)-3,sy(core.y)-3,6,6);
+ for(const item of s.loot??[])g.lineStyle(1.5,C.core,1).strokeRect(sx(item.x)-3,sy(item.y)-3,6,6);
  for(const p of Object.values(s.pilots))if(p.hp)disk(g,sx(p.x),sy(p.y),3.5,C[p.slot]);
  if(v.own?.x2!=null){
   let x0=sx(v.own.x),y0=sy(v.own.y);

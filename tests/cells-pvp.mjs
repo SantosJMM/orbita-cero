@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {createPilotCombat,pilotFireCommand} from '../dist/cells/pvp/domain/combat.mjs';
 import {multiSimulation,multiCommand} from '../dist/cells/multi/simulation.mjs';
 import {newFit,stepFit,weaponOf} from '../dist/cells/ships/loadout.mjs';
-import {creditsOf} from '../dist/cells/ships/economy.mjs';
+import {creditsOf,readProgress} from '../dist/cells/ships/economy.mjs';
+import {collectLoot,dropCargo,salvageGoal} from '../dist/cells/pvp/domain/loot.mjs';
+import {isWorld} from '../dist/cells/multi/checkpoint.mjs';
 import {projectCombatReadout} from '../dist/ui/combat-readout.mjs';
 import {droneDistance} from '../dist/drone-distance.js';
 
@@ -64,4 +66,42 @@ test('target HUD identifies a pilot rather than a drone and reports actual shiel
  assert.equal(view.target,'Blanco: Minini · 100/100');assert.equal(view.brief,'PvP · Escudo 40/40');
  assert.equal(droneDistance(a,b,{range:430,detect:430}).zone,'fire');
  b.x=431;assert.equal(droneDistance(a,b,{range:430,detect:430}).zone,'outside');
+});
+test('a destroyed carrier drops its core for any pilot, once, also after a takeover',()=>{
+ let now=1000;const clock=()=>now;
+ const {a,b,pilots}=fixture();const q=pilots[b];
+ q.hp=20;q.fit.shield=0;q.progress={kills:1,delivered:0,lastLife:{A:1},core:{slot:'A',life:1,x:q.x,y:q.y,carried:true}};
+ const roster=[a,b].map(id=>({id,name:'P',weapon:'laser',online:true})),seq={[a]:0,[b]:0};
+ const start=(leader,restore)=>{const s=multiSimulation({instance:leader,clock,restore});s.members(roster);return s;};
+ let sim=start(a,{pilots});
+ const send=(id,command)=>sim.input(id,{seq:++seq[id],command}),me=()=>sim.view().sectors[1].pilots[a];
+ const until=done=>{for(let i=0;i<300&&!done();i++){now+=50;sim.step();}assert.ok(done());};
+ assert.match(projectCombatReadout({cells:true,own:pilots[a],targetId:b,target:q,pilotTarget:true}).brief,/Lleva un núcleo/);
+ assert.ok(send(a,{kind:'fire',target:b,life:1,attackerLife:1}));
+ const [item]=sim.view().sectors[1].loot;
+ assert.deepEqual([item.x,item.y,item.until],[1700,250,56000]);
+ assert.deepEqual(salvageGoal(me(),[item]),item);
+ const saved=JSON.parse(JSON.stringify(sim.save()));assert.ok(isWorld(saved));
+ sim=start(b,saved);
+ send(a,{kind:'waypoint',x:item.x,y:item.y});until(()=>me().progress?.core);
+ assert.equal(sim.view().sectors[1].loot.length,0);
+ assert.deepEqual(readProgress(me().progress),me().progress);
+ assert.equal(creditsOf(me()),0);
+ assert.ok(isWorld(JSON.parse(JSON.stringify(sim.save()))));
+ // The core itself pays; keep the drones that wake up out of the fixture.
+ const route=JSON.parse(JSON.stringify(sim.save()));route.pve={};Object.assign(route.pilots[a],{x:1600,y:880});
+ sim=start(a,route);now+=50;sim.step();
+ assert.equal(me().progress.looted,1);assert.equal(me().progress.delivered,0);assert.equal(creditsOf(me()),50);
+});
+test('dropped cores expire, need a free hold and go to the nearest pilot',()=>{
+ const p=ship(100,100),far=ship(140,100),full=ship(101,100);
+ full.progress={kills:1,delivered:0,lastLife:{A:1},core:{slot:'A',life:1,x:0,y:0,carried:true}};
+ const item={slot:'B',life:2,x:100,y:100,until:5000};
+ assert.deepEqual(collectLoot([item],{full},4999),[item]);
+ assert.deepEqual(collectLoot([item],{full},5000),[]);
+ assert.deepEqual(collectLoot([item],{full,far,p},2000),[]);
+ assert.equal(p.progress.core.looted,true);assert.equal(far.progress,undefined);
+ const loot=[],waiting=ship(0,0);
+ waiting.progress={kills:1,delivered:0,lastLife:{A:1},core:{slot:'A',life:1,x:9,y:9,carried:false}};
+ assert.equal(dropCargo(loot,waiting,0),false);assert.equal(waiting.progress.core,null);assert.deepEqual(loot,[]);
 });

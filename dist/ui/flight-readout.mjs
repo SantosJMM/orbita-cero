@@ -1,5 +1,6 @@
 import {projectEscortReadout} from './escort-readout.mjs?v=97';
-import {creditsOf} from '../cells/ships/economy.mjs?v=97';
+import {salvageGoal} from '../cells/pvp/domain/loot.mjs?v=97';
+import {creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=97';
 import {sectorTitle} from '../sectors.js?v=3-v40';
 import {RANGE,docked} from '../sim.js?v=97';
 import {LAB_CELL} from '../lab-geometry.js?v=2-v40';
@@ -95,14 +96,16 @@ export function projectFlightReadout({
   disabled.escortLock=!contract.canLock;
   const balance=creditsOf(own);
   text.salvageBalance=balance+' créditos';
+  const goal=salvageGoal(own,state.loot);
   text.salvageStatus=core?.carried?'Lleva el núcleo a la estación: vuelas más lento':core?'Recoge el núcleo que ves en el radar':
+   goal?'Hay un núcleo suelto: recógelo antes que otro piloto':
    'Derriba un dron para recuperar su núcleo';
-  hidden.salvageRoute=!own.hp||!core||core.carried;
+  hidden.salvageRoute=!goal;
 
  }
  text.myDroneKills=String((playableCells?progress?.kills:state.selfStats?.droneKills)??0);
  text.myAssists=String((playableCells?progress?.escort?.count:state.selfStats?.assists)??0);
- text.myDeliveries=String((playableCells?progress?.delivered:state.selfStats?.deliveries)??0);
+ text.myDeliveries=String((playableCells?deliveriesOf(own):state.selfStats?.deliveries)??0);
  text.droneScore=String(state.droneKills);
  text.deliveries=String(state.deliveries);
  const mission=playableCells?(core?.carried?'Entrega en estación':core?'Recuperar núcleo':'Extracción de núcleo'):demo?.border!=null?'Cruce de celda en laboratorio':localMission;text.mission=mission;

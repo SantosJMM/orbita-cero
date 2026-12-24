@@ -13,7 +13,7 @@ const amount=n=>Number.isSafeInteger(n)&&n>=0&&n<=MAX;
 const coord=(n,max)=>Number.isFinite(n)&&n>=34&&n<=max;
 const ownSlot=slot=>slots.includes(slot);
 
-function empty(){return {kills:0,delivered:0,lastLife:{},core:null};}
+export function emptyProgress(){return {kills:0,delivered:0,lastLife:{},core:null};}
 function readLives(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length>slots.length)return null;
  const result={};
@@ -38,18 +38,22 @@ export function readProgress(raw){
  if(raw.escort!==undefined&&!escort)return null;
  const escorted=raw.escortedDeliveries;
  if(escorted!==undefined&&(!amount(escorted)||escorted>raw.delivered))return null;
+ if(raw.looted!==undefined&&!amount(raw.looted))return null;
  const c=raw.core;
- if(c!==null&&(!c||!ownSlot(c.slot)||!Number.isSafeInteger(c.life)||c.life<1||!Object.hasOwn(lastLife,c.slot)||c.life>lastLife[c.slot]||
-  !coord(c.x,3166)||!coord(c.y,1966)||typeof c.carried!=='boolean'||raw.delivered>=raw.kills||
+ if(c!==null&&(!c||!ownSlot(c.slot)||!Number.isSafeInteger(c.life)||c.life<1||
+  (c.looted!==undefined&&(c.looted!==true||!c.carried||c.escorted))||
+  // Dropped cargo came from another pilot, so it has no defeat of its own.
+  (!c.looted&&(!Object.hasOwn(lastLife,c.slot)||c.life>lastLife[c.slot]||raw.delivered>=raw.kills))||
+  !coord(c.x,3166)||!coord(c.y,1966)||typeof c.carried!=='boolean'||
   (c.escorted!==undefined&&(c.escorted!==true||!c.carried))))return null;
  return {kills:raw.kills,delivered:raw.delivered,lastLife,
-  core:c&&{slot:c.slot,life:c.life,x:c.x,y:c.y,carried:c.carried,...(c.escorted?{escorted:true}:{})},
-  ...(escort?{escort}:{}),...(escorted!==undefined?{escortedDeliveries:escorted}:{})};
+  core:c&&{slot:c.slot,life:c.life,x:c.x,y:c.y,carried:c.carried,...(c.escorted?{escorted:true}:{}),...(c.looted?{looted:true}:{})},
+  ...(raw.looted!==undefined?{looted:raw.looted}:{}),...(escort?{escort}:{}),...(escorted!==undefined?{escortedDeliveries:escorted}:{})};
 }
 export function salvage(ship,slot,enemy){
  if(!ship?.fit||!ship.hp||!ownSlot(slot)||!Number.isSafeInteger(enemy?.life)||enemy.life<1||
   !coord(enemy.x,3166)||!coord(enemy.y,1966))return false;
- const progress=ship.progress??empty();
+ const progress=ship.progress??emptyProgress();
  if(enemy.life<=(progress.lastLife[slot]??0)||progress.kills>=MAX)return false;
  progress.kills++;progress.lastLife[slot]=enemy.life;
  progress.core??={slot,life:enemy.life,x:enemy.x,y:enemy.y,carried:false};
@@ -62,7 +66,9 @@ export function settleSalvage(ship){
  if(!ship.hp){p.core=null;return true;}
  if(!c.carried&&distance(ship,c)<=58)c.carried=true;
  if(c.carried&&docked(ship,LAB_SECTOR)){
-  p.core=null;p.delivered++;
+  p.core=null;
+  if(c.looted){p.looted=(p.looted??0)+1;return true;}
+  p.delivered++;
   if(c.escorted)p.escortedDeliveries=(p.escortedDeliveries??0)+1;
   return true;
  }
@@ -73,8 +79,8 @@ export function settleSalvage(ship){
 export function creditEscort(escort,carrier){
  if(escort===carrier||!escort?.hp||!escort.fit||!carrier?.hp||!carrier.fit)return false;
  const c=carrier.progress?.core;
- if(!c?.carried||c.escorted||!readProgress(carrier.progress))return false;
- const p=escort.progress??empty();
+ if(!c?.carried||c.escorted||c.looted||!readProgress(carrier.progress))return false;
+ const p=escort.progress??emptyProgress();
  if(!readProgress(p))return false;
  const previous=p.escort??{count:0,lastCore:{}};
  if(previous.count>=MAX||c.life<=(previous.lastCore[c.slot]??0))return false;
@@ -86,7 +92,8 @@ export function creditEscort(escort,carrier){
 // An installed level includes the price of every level below it.
 export const spentCredits=fit=>Object.values(MODULES).reduce((total,item)=>
  total+(item.level<=moduleLevel(fit,item.field)?item.price:0),0);
-export const earnedCredits=progress=>(progress?.delivered??0)*CORE_CREDITS+
+export const deliveriesOf=ship=>(ship?.progress?.delivered??0)+(ship?.progress?.looted??0);
+export const earnedCredits=progress=>((progress?.delivered??0)+(progress?.looted??0))*CORE_CREDITS+
  (progress?.escort?.count??0)*ESCORT_CREDITS+(progress?.escortedDeliveries??0)*ESCORTED_DELIVERY_BONUS;
 export const creditsOf=ship=>Math.max(0,earnedCredits(ship?.progress)-spentCredits(ship?.fit));
 

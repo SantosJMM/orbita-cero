@@ -12,11 +12,12 @@ export function projectEscortReadout({state,own,id,now}){
  const reward=CORE_CREDITS+ESCORTED_DELIVERY_BONUS;
  let line='Recoge un núcleo. Entrega escoltada: '+reward+' cr. · Escolta: '+ESCORT_CREDITS+' cr.';
  if(!own?.hp)line='Reaparece para seguir con la misión.';
+ else if(ownCore?.looted)line='Llevas un núcleo suelto. Entrégalo por '+CORE_CREDITS+' cr. antes de que te derriben.';
  else if(ownCore?.carried)line=ownCore.escorted?'Te escoltaron bien. Entrega tu núcleo por '+reward+' cr.':
   partner?'Transportas un núcleo. Pide cobertura para ganar '+reward+' cr.':'Entrega tu núcleo por '+CORE_CREDITS+' cr. sin escolta.';
  if(own?.hp&&otherCore?.carried){
   const near=distance(own,partner)<=ESCORT_DISTANCE&&(own.x<LAB_CELL.w)===(partner.x<LAB_CELL.w);
-  const cover=otherCore.escorted?'Este núcleo ya tuvo escolta.':!near?'Acércate a tu compañero para escoltarlo.':
+  const cover=otherCore.looted?'Un núcleo suelto no paga escolta.':otherCore.escorted?'Este núcleo ya tuvo escolta.':!near?'Acércate a tu compañero para escoltarlo.':
    docked(own,LAB_SECTOR)?'Sal del área segura para dar cobertura.':
    target?'Amenaza activa: intercepta con un disparo.':'Cubre a tu compañero. Interrumpe un escaneo o un disparo.';
   line=ownCore?.carried?line+' '+cover:cover;

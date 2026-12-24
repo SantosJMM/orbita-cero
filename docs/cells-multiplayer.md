@@ -106,6 +106,11 @@ current simulator owns both geometric cells, ships may engage across the
 border when in range. PvP and NPC fire share the same weapon cooldown and
 fitting; shield impacts and destruction use the existing effects. A
 destroyed pilot may respawn after 2.5 seconds with its modules and earned
-credits intact; unclaimed cargo is lost. Individual PvP kills/deaths are
-persisted with pilot state, separate from NPC rewards. PvP never pays
-credits or transfers equipment. Refresh every client before testing PvP.
+credits intact. Individual PvP kills/deaths are persisted with pilot state,
+separate from NPC rewards. Equipment is never transferred. Refresh every client before testing PvP.
+
+A core aboard a destroyed ship, whoever destroyed it, stays on the map for 55
+seconds. Any living pilot without a core picks it up within 58 units, its
+former owner included, and earns the usual 50 credits on delivery. Dropped
+cores do not pay escort rewards. They travel in the checkpoint (`loot`), so a
+new simulator keeps them.

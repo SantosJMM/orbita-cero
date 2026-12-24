@@ -77,6 +77,17 @@ test('pickup tween, retired objects and listeners follow the scene lifecycle',()
  assert.ok(objects.every(o=>o.destroyed));
 });
 
+test('dropped cores reuse their sprites and disappear when taken',()=>{
+ const {renderer,objects,events}=fixture(),v=view();
+ const shown=()=>objects.filter(o=>o.text===''&&o.texture.key==='orbita-core-pulse'&&o.visible).map(o=>o.pos);
+ v.state.loot=[{x:10,y:20},{x:30,y:40}];renderer.draw(v);
+ assert.deepEqual(shown(),[[10,20],[30,40]]);
+ const count=objects.length;
+ v.state.loot=[{x:50,y:60}];renderer.draw(v);
+ assert.deepEqual(shown(),[[50,60]]);assert.equal(objects.length,count);
+ events.emit('shutdown');assert.ok(objects.every(o=>o.destroyed));
+});
+
 test('reduced motion skips particles and pickup tween, but still draws the world',()=>{
  const {renderer,objects,bursts,tweenCalls}=fixture(true);
  const v=view();v.state.core={x:50,y:60};

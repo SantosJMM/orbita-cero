@@ -7,6 +7,7 @@ import {newFit,DEFAULT_SHIP,DEFAULT_WEAPON,stepFit} from '../ships/loadout.mjs?v
 import {salvage,settleSalvage} from '../ships/economy.mjs?v=97';
 import {pilotReturn,near} from '../pve/domain/arena.mjs?v=97';
 import {createPilotCombat,pilotFireCommand} from '../pvp/domain/combat.mjs?v=97';
+import {collectLoot,dropCargo} from '../pvp/domain/loot.mjs?v=97';
 import {MAX_COMMAND_SEQ} from './checkpoint.mjs?v=97';
 import {isPilotId} from '../../rtc-peer.js?v=96';
 const safeNumber=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;
@@ -16,8 +17,8 @@ export function multiSimulation({instance,clock=Date.now,restore=null}){
  arena.drone.hp=0;arena.drone.back=Infinity;
  if(restore?.pilots)arena.pilots=structuredClone(restore.pilots);
  const battle=cellCombat({side:'A',instance,restore:restore?.pve,onDefeat:salvage});
- let previous=clock(),roster=[],pvpShots=structuredClone(restore?.pvpShots??[]),pvpSeq=restore?.pvpSeq??0;
- const pvp=createPilotCombat({pilots:arena.pilots,onBeam:(a,b,t,slot,blocked,weapon,shooter,target)=>{
+ let previous=clock(),roster=[],pvpShots=structuredClone(restore?.pvpShots??[]),pvpSeq=restore?.pvpSeq??0,loot=structuredClone(restore?.loot??[]);
+ const pvp=createPilotCombat({pilots:arena.pilots,onDefeat:(ship,t)=>dropCargo(loot,ship,t),onBeam:(a,b,t,slot,blocked,weapon,shooter,target)=>{
   pvpShots.push({seq:instance+':pvp:'+ (++pvpSeq),x:a.x,y:a.y,x2:b.x,y2:b.y,slot,blocked,until:t+260,shooter,target,...(weapon==='heavy'?{kind:'heavy'}:{})});
   pvpShots=pvpShots.filter(shot=>shot.until+900>t).slice(-32);
  }});
@@ -65,14 +66,15 @@ export function multiSimulation({instance,clock=Date.now,restore=null}){
    tick(arena,dt,at);
    for(const p of Object.values(arena.pilots))stepFit(p,dt);
    battle.step(arena.pilots,dt,at,['A','B']);
-   for(const p of Object.values(arena.pilots))settleSalvage(p);
+   for(const p of Object.values(arena.pilots))if(p.hp)settleSalvage(p);else dropCargo(loot,p,at);
+   loot=collectLoot(loot,arena.pilots,at);
   }
  }
- const save=()=>({pilots:structuredClone(arena.pilots),parked:structuredClone(parked),acks:{...acks},pve:battle.save(),pvpSeq,pvpShots:structuredClone(pvpShots.filter(shot=>shot.until+900>clock()))});
+ const save=()=>({pilots:structuredClone(arena.pilots),parked:structuredClone(parked),acks:{...acks},pve:battle.save(),loot:structuredClone(loot),pvpSeq,pvpShots:structuredClone(pvpShots.filter(shot=>shot.until+900>clock()))});
  function view(){
   const now=clock(),b=battle.view(now,['A','B']);
   pvpShots=pvpShots.filter(s=>s.until+900>now);
-  return {sectors:{1:{...arena,...b,shots:[...b.shots,...pvpShots.filter(s=>s.until>now)],pilots:structuredClone(arena.pilots)},2:fresh(2)},transits:0};
+  return {sectors:{1:{...arena,...b,shots:[...b.shots,...pvpShots.filter(s=>s.until>now)],pilots:structuredClone(arena.pilots),loot:structuredClone(loot)},2:fresh(2)},transits:0};
  }
  return {members,input,step,save,view,cellOf:id=>arena.pilots[id]?.x<LAB_CELL.w?'A':'B'};
 }

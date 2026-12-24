@@ -11,7 +11,7 @@ function targetFields(cells,key,target,pilotTarget,targetName){
  if(pilotTarget){
   const hull=SHIP_PROFILES[target.fit?.profile]?.hull??100;
   const shield=target.fit?Math.floor(target.fit.shield)+'/'+shieldCapacity(target.fit):'—';
-  return {target:'Blanco: '+(targetName??'Piloto')+' · '+Math.ceil(target.hp)+'/'+hull,brief:'PvP · Escudo '+shield};
+  return {target:'Blanco: '+(targetName??'Piloto')+' · '+Math.ceil(target.hp)+'/'+hull,brief:'PvP · Escudo '+shield+(target.progress?.core?.carried?' · Lleva un núcleo':'')};
  }
  if(cells){
   const name=enemyProfiles[target.kind]?.name??'Dron';
