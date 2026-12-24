@@ -1,3 +1,4 @@
+import {accountOf,fail,fingerprint,json,readBounded,rtcCode,secret,uuid} from './http.mjs';
 const HANGAR_PULSE=35000,HANGAR_REQUEST=10*60*1000,HANGAR_REJECTION=120000;
 const hangarOps=new Set(['inspect','create','request','decide','leave-flight','wire-read','wire-offer','wire-answer','wire-receipt']);
 function hangarCallsign(value){
@@ -8,7 +9,7 @@ function hangarCallsign(value){
 export async function handleHangar(req,db,now=Date.now()){
  if(req.method!=='POST')return fail('method',405);
  if(req.headers.get('origin')!==new URL(req.url).origin)return fail('origin',403);
- const account=req.headers.get('oai-authenticated-user-id');
+ const account=accountOf(req);
  if(!account)return fail('auth',401);
  if(!req.headers.get('content-type')?.startsWith('application/json'))return fail('format',415);
  if(!db)return fail('unavailable',503);
