@@ -45,9 +45,7 @@ are parked, not removed from their saved flight progress.
 Peer connections are opened between the simulator and each admitted online
 pilot. Same-browser tabs can use a separate local channel. Direct WebRTC is
 attempted first on separate devices; HTTPS is the fallback if ICE cannot
-establish a path. No paid TURN service is added. The public resource envelope
-is 64 admitted/pending pilots per flight (not an unlimited capacity claim),
-a bounded checkpoint size and an admission/create guard. A 50-pilot data
+establish a path. No paid TURN service is added. A 50-pilot data
 fixture exercises the simulation, not network throughput. The automated
 transport acceptance exercises three independent clients.
 
@@ -57,6 +55,45 @@ currency remains non-monetary. This is a trusted-friends simulation: an elected
 browser can manipulate its own code, and there is no anti-cheat or consensus
 protocol. The shared signaling database contains the last checkpoint for
 recovery, not a server-side game simulation.
+
+### Removing a pilot
+
+Only the creator can remove an approved pilot. Any member can win the
+simulation lease, so the simulator does not get this power. Removal takes
+effect at once: the Worker rejects the old connection, releases the lease if
+the removed pilot held it, and the next simulator drops the parked ship. The
+same pilot waits two minutes before asking again, as does a refused one.
+Because the invitation link still works, a removed person can request entry as
+a new pilot; the creator has to refuse that request.
+
+### Checkpoint validation
+
+[`checkpoint.mjs`](../dist/cells/multi/checkpoint.mjs) defines the shape of a
+saved world. The Worker refuses a checkpoint that does not match it, or whose
+sequence number jumps more than 10,000 past the last one, and keeps the
+previous save. Browsers repeat the check before restoring. A flight that
+already holds a broken world starts a new one instead of failing on every
+takeover. Update this file, its tests, and its version together when the
+simulation saves a new field with constraints. This protects the format; it
+does not detect a simulator that cheats with valid values.
+
+### Limits
+
+| Resource | Limit |
+| --- | --- |
+| Live flights on the site | 256 |
+| Live flights per network | 16; the oldest one without an active simulator makes room |
+| Flights created | 12 per network every 10 minutes; 60 shared if the host sends no address |
+| Approved pilots per flight | 64 |
+| Requests waiting per flight | 16 |
+| Recent requests per network and flight | 4 in two minutes, refused ones included |
+| Checkpoint size | 180,000 characters |
+
+A network is one IPv4 address or one IPv6 /64 block, taken from
+`cf-connecting-ip`. The database keeps an unsalted SHA-256 fingerprint of it
+with the flight or pilot row; treat it as personal data, because an IPv4
+address can be recovered by trying them all. These limits stop a single
+network, not an attacker with many addresses.
 
 ### Pilot-versus-pilot combat (v91)
 

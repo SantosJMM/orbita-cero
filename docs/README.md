@@ -1,14 +1,13 @@
 # Órbita Cero documentation
 
-This directory describes the Phaser edition as backed up in
-[`ac6c979`](https://github.com/SantosJMM/orbita-cero/commit/ac6c9791b057cc5232a5b9e6e3feff005c329566).
-It does not describe the original Canvas prototype. The game UI is in Spanish;
+This directory describes the Phaser edition in this repository. It does not describe the original Canvas prototype. The game UI is in Spanish;
 the architecture documentation is in English.
 
 | Document | What it covers |
 | --- | --- |
 | [Architecture](architecture.md) | System boundaries, source layout, trade-offs, and deployment |
-| [Multiplayer and reconnection](multiplayer.md) | Session flows, who owns game state, and what gets saved |
+| [Public Celdas flights](cells-multiplayer.md) | Flights for up to 64 pilots: admission, takeover, saved state, and limits |
+| [Multiplayer and reconnection](multiplayer.md) | Standard rooms: session flows, who owns game state, and what gets saved |
 | [Flight and navigation](navigation.md) | Input gestures, obstacle avoidance, and route lifecycle |
 | [Agreed host handoff](host-handoff.md) | Hosted prototype milestone: transferring authority without changing the room ID |
 | [References](references.md) | Upstream documentation and links to project source |
