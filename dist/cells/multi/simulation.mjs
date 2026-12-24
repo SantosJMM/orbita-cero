@@ -4,19 +4,24 @@ import {action,fresh,tick} from '../../sim.js?v=98';
 import {LAB_SECTOR,LAB_CELL} from '../../lab-geometry.js?v=2-v40';
 import {cellCombat,combatCommand} from '../cells-pve.mjs?v=98';
 import {newFit,DEFAULT_SHIP,DEFAULT_WEAPON,startBoost,stepFit} from '../ships/loadout.mjs?v=98';
-import {salvage,settleSalvage} from '../ships/economy.mjs?v=98';
+import {emptyProgress,salvage,settleSalvage} from '../ships/economy.mjs?v=98';
+import {contractEvent,contractFall,defeatEvent,skipContract} from '../missions/contracts.mjs?v=98';
+import {stats} from '../pve/domain/profiles.mjs?v=98';
 import {pilotReturn,near} from '../pve/domain/arena.mjs?v=98';
 import {createPilotCombat,pilotFireCommand} from '../pvp/domain/combat.mjs?v=98';
 import {collectLoot,dropCargo} from '../pvp/domain/loot.mjs?v=98';
 import {MAX_COMMAND_SEQ} from './checkpoint.mjs?v=98';
 import {isPilotId} from '../../rtc-peer.js?v=96';
 const safeNumber=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;
-export const multiCommand=raw=>pilotFireCommand(raw)??combatCommand(raw)??(['stop','dock','boost'].includes(raw?.kind)?{kind:raw.kind}:['waypoint','move','steer'].includes(raw?.kind)&&safeNumber(raw.x,0,3200)&&safeNumber(raw.y,0,2000)?{kind:raw.kind,x:raw.x,y:raw.y}:null);
+export const multiCommand=raw=>pilotFireCommand(raw)??combatCommand(raw)??(['stop','dock','boost','skip-contract'].includes(raw?.kind)?{kind:raw.kind}:['waypoint','move','steer'].includes(raw?.kind)&&safeNumber(raw.x,0,3200)&&safeNumber(raw.y,0,2000)?{kind:raw.kind,x:raw.x,y:raw.y}:null);
 export function multiSimulation({instance,clock=Date.now,restore=null}){
  const arena=fresh(LAB_SECTOR),parked=structuredClone(restore?.parked??{}),acks={...restore?.acks};
  arena.drone.hp=0;arena.drone.back=Infinity;
  if(restore?.pilots)arena.pilots=structuredClone(restore.pilots);
- const battle=cellCombat({side:'A',instance,restore:restore?.pve,onDefeat:salvage});
+ const battle=cellCombat({side:'A',instance,restore:restore?.pve,onDefeat(ship,slot,enemy){
+  if(!salvage(ship,slot,enemy))return;
+  contractEvent(ship.progress,defeatEvent(stats(slot).kind,enemy));
+ }});
  let previous=clock(),roster=[],pvpShots=structuredClone(restore?.pvpShots??[]),pvpSeq=restore?.pvpSeq??0,loot=structuredClone(restore?.loot??[]);
  const pvp=createPilotCombat({pilots:arena.pilots,onDefeat:(ship,t)=>dropCargo(loot,ship,t),onBeam:(a,b,t,slot,blocked,weapon,shooter,target)=>{
   pvpShots.push({seq:instance+':pvp:'+ (++pvpSeq),x:a.x,y:a.y,x2:b.x,y2:b.y,slot,blocked,until:t+260,shooter,target,...(weapon==='heavy'?{kind:'heavy'}:{})});
@@ -52,6 +57,7 @@ export function multiSimulation({instance,clock=Date.now,restore=null}){
   // The sequence cursor and the authoritative mutation are one checkpoint.
   acks[id]=envelope.seq;
   if(pilotFireCommand(cmd))return pvp.fire(id,cmd,clock());
+  if(cmd.kind==='skip-contract'){skipContract(arena.pilots[id].progress??=emptyProgress());return true;}
   if(cmd.kind==='boost')return startBoost(arena.pilots[id]);
   if(combatCommand(cmd))return battle.fire(arena,id,cmd,clock(),['A','B']);
   action(arena,id,cmd,clock());return true;
@@ -67,7 +73,10 @@ export function multiSimulation({instance,clock=Date.now,restore=null}){
    tick(arena,dt,at);
    for(const p of Object.values(arena.pilots))stepFit(p,dt);
    battle.step(arena.pilots,dt,at,['A','B']);
-   for(const p of Object.values(arena.pilots))if(p.hp)settleSalvage(p);else dropCargo(loot,p,at);
+   for(const p of Object.values(arena.pilots)){
+    if(!p.hp){dropCargo(loot,p,at);contractFall(p.progress);}
+    else if(settleSalvage(p))contractEvent(p.progress,'delivery');
+   }
    loot=collectLoot(loot,arena.pilots,at);
   }
  }

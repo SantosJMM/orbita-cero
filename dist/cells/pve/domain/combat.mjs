@@ -93,6 +93,7 @@ export function createCombat({army,waves,gates,readReplica,onBeam,onDefeat=()=>{
      const spawn=pickSpawn(reportSlot,life,pilots,army);
      if(!spawn){d.scanAfter=t+1200;return;}
      const {id,life:targetLife,x,y}=report;
+     d.reported=true;
      d.scanAfter=t+spec.scanCooldown;
      army[reportSlot]={...spawn,home:spawn,a:Math.atan2(y-spawn.y,x-spawn.x),hp:stats(reportSlot).maxHP,
       life,back:0,hurt:0,cool:t+500,mode:'investigate',report:{x,y,id,life:targetLife},searchUntil:t+stats(reportSlot).searchMs};

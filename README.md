@@ -88,6 +88,10 @@ privada de la instancia desplegada.
 
 Cada núcleo entregado da 50 créditos de juego. En la estación puedes subir el escudo y el daño del arma hasta tres niveles, a 150, 400 y 900 créditos cada uno. El amplificador aumenta el daño por disparo un 25, 50 o 75 %, sin cambiar el ciclo. Cada piloto conserva su propio saldo y módulos en el vuelo. Consulta [las reglas del sistema](docs/cells-economy.md).
 
+## Impulso y contratos en Celdas
+
+**Impulso** (tecla E) es un acelerón de 0,4 segundos que se recarga en 6. Sirve para esquivar disparos o escapar. Cada piloto tiene además un contrato corto activo que paga 40 o 60 créditos al cumplirlo; puedes cambiarlo cuando quieras. [Reglas](docs/cells-economy.md#pilot-contracts).
+
 ## Contrato cooperativo: rescate escoltado
 
 El piloto que interrumpe una amenaza real contra quien transporta un núcleo recibe 25 créditos. El transportista cobra 75 al entregarlo. El rescate sin escolta sigue pagando 50 créditos; un mismo núcleo no puede pagar dos escoltas. [Reglas y pruebas](docs/cells-economy.md).
