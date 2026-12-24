@@ -32,13 +32,13 @@ export function projectFlightReadout({
  data.portal=gateReady;
  text.portalLabel=gateReady==='true'?'Cruzar '+String(sector.gate.to).padStart(2,'0'):'Portal';
  disabled.portal=!own?.hp;
- text.position=own?'Pos. '+Math.round(own.x)+', '+Math.round(own.y)+(steering&&!touchMode?' · Cursor':''):'Pos. --';
- const nav=own?.hp?{
+ text.position=own?'Pos. '+Math.round(own.x)+', '+Math.round(own.y):'Pos. --';
+ const nav=own?.hp?steering?'Pilotaje manual':{
   routing:own.routeKind==='gate'?'Rumbo al portal':own.routeKind==='waypoint'?'Rumbo al destino':'Piloto automático',
   arrived:own.routeKind==='gate'?'En el portal':own.routeKind==='waypoint'?(own.routeGoal?.adjusted?'En el borde seguro':'Destino alcanzado'):'En la estación',
   blocked:'Ruta bloqueada',
  }[own.dockStatus]:null;
- const routeLabel=nav&&own.route?.length>1?nav+' · '+own.route.length+' tramos':nav;
+ const routeLabel=nav&&!steering&&own.route?.length>1?nav+' · '+own.route.length+' tramos':nav;
  hidden.navigation=!nav;
  text.navigation=routeLabel??'';
  value.hp=own?.hp??0;
