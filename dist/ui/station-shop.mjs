@@ -1,14 +1,14 @@
 // The terminal is presentation only. The simulator validates and applies every
 // purchase; a catalog preview can never become a gameplay command.
 import {ids,mountView} from './reactive-view.mjs?v=1';
-import {MODULES,REINFORCED_SHIELD,WEAPON_AMPLIFIER,shieldCapacity,weaponOf} from '../cells/ships/loadout.mjs?v=93';
+import {MODULES,MAX_LEVEL,moduleAt,moduleLevel,shieldCapacity,weaponOf} from '../cells/ships/loadout.mjs?v=97';
 import {CORE_CREDITS,creditsOf,moduleOffer} from '../cells/ships/economy.mjs?v=97';
 import {docked} from '../sim.js?v=97';
 import {LAB_SECTOR} from '../lab-geometry.js?v=2-v40';
 
 const products=Object.freeze([
- {module:REINFORCED_SHIELD,button:'buyShield',hint:'shieldShopHint',price:'shieldPrice',badge:'shieldBadge'},
- {module:WEAPON_AMPLIFIER,button:'buyWeapon',hint:'weaponShopHint',price:'weaponPrice',badge:'weaponBadge'},
+ {field:'shieldModule',action:'Reforzar escudo',bonus:'shieldBonus',button:'buyShield',hint:'shieldShopHint',price:'shieldPrice',badge:'shieldBadge'},
+ {field:'weaponModule',action:'Potenciar arma',bonus:'weaponBonus',button:'buyWeapon',hint:'weaponShopHint',price:'weaponPrice',badge:'weaponBadge'},
 ]);
 export function canAccessStation({playableCells,own,sector,demo}){
  return Boolean(playableCells&&sector===LAB_SECTOR&&own?.hp>0&&own.fit&&
@@ -19,26 +19,29 @@ export function projectStationShop(context,pending=null){
  const text={
   stationAccessHint:allowed?'Estás en la estación. Ya puedes comprar.':context.playableCells&&own?.hp&&own.fit&&docked(own,LAB_SECTOR)?'Conectando…':'Acércate a la estación para comprar.',
   shopBalance:balance+' cr.',
-  shieldBonus:'+'+MODULES[REINFORCED_SHIELD].shieldBonus,
-  weaponBonus:'+'+MODULES[WEAPON_AMPLIFIER].damagePercent+'%',
  };
  const disabled={openStationShop:!allowed};
- for(const {module,button,hint,price,badge} of products){
-  const item=MODULES[module],offer=moduleOffer(own,module),equipped=offer==='equipped';
-  text[price]=item.price+' cr.';
-  text[badge]=equipped?'Equipado':'Disponible';
+ for(const {field,action,bonus,button,hint,price,badge} of products){
+  // The card always offers the next level, or shows the last one as complete.
+  const level=moduleLevel(own?.fit,field),complete=level===MAX_LEVEL;
+  const module=moduleAt(field,complete?level:level+1),item=MODULES[module],offer=moduleOffer(own,module);
+  const isShield=field==='shieldModule';
+  text[bonus]=isShield?'+'+item.shieldBonus:'+'+item.damagePercent+'%';
+  text[price]=complete?'Completo':item.price+' cr.';
+  text[badge]=complete?'Nivel máximo':level?'Nivel '+level+' de '+MAX_LEVEL:'Disponible';
   const waiting=pending===module;
+  const installed=isShield?'Capacidad actual: '+shieldCapacity(own?.fit):level?weaponOf(own).damage+' de daño por disparo':'';
   disabled[button]=!allowed||offer!=='ready'||pending!==null;
-  text[button]=equipped?item.name+' equipado':waiting?'Instalando…':item.action+' · '+item.price+' cr.';
-  text[hint]=equipped?(module===REINFORCED_SHIELD?'Capacidad máxima: '+shieldCapacity(own.fit):weaponOf(own).damage+' de daño por disparo'):
+  text[button]=complete?item.name+' equipado':waiting?'Instalando…':(level?'Subir a nivel '+(level+1):action)+' · '+item.price+' cr.';
+  text[hint]=complete?installed:
    waiting?'Instalando el módulo…':offer==='defeated'?'Reaparece antes de comprar.':
-   offer==='funds'?(module===REINFORCED_SHIELD&&balance===0?'Entrega un núcleo para ganar '+CORE_CREDITS+' créditos.':'Faltan '+(item.price-balance)+' cr.'):
-   !allowed?'Solo puedes comprar en la estación.':offer==='ready'?'Listo para instalar.':'No puedes instalar este módulo ahora.';
+   offer==='funds'?(isShield&&balance===0?'Entrega un núcleo para ganar '+CORE_CREDITS+' créditos.':'Faltan '+(item.price-balance)+' cr.'):
+   !allowed?'Solo puedes comprar en la estación.':offer==='ready'?(level?'Listo para instalar. '+installed+'.':'Listo para instalar.'):'No puedes instalar este módulo ahora.';
  }
  return {text,disabled};
 }
 export function mayPurchase(context,module){
- return products.some(item=>item.module===module)&&canAccessStation(context)&&moduleOffer(context.own,module)==='ready';
+ return canAccessStation(context)&&moduleOffer(context.own,module)==='ready';
 }
 
 export function mountStationShop(root,{context,onOpen,onPurchase,onForcedClose,clock=Date.now}){
@@ -79,9 +82,10 @@ export function mountStationShop(root,{context,onOpen,onPurchase,onForcedClose,c
  };
  for(const product of products){
   root.getElementById(product.button).onclick=()=>{
-   if(!dialog.open||pending||!mayPurchase(context(),product.module))return;
-   if(onPurchase(product.module)){
-    pending={module:product.module,until:clock()+5000};
+   const input=context(),module=moduleAt(product.field,moduleLevel(input.own?.fit,product.field)+1);
+   if(!dialog.open||pending||!mayPurchase(input,module))return;
+   if(onPurchase(module)){
+    pending={module,until:clock()+5000};
     setReceipt('Instalando…');
    }else setReceipt('No se pudo enviar la compra. Inténtalo de nuevo.');
    refresh();

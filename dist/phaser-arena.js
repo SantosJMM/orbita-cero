@@ -1,5 +1,5 @@
 import {mapPaint,preloadMapArt} from './render/map-art.mjs?v=1';
-import {preloadVigiaEffects} from './render/ship-view.mjs?v=93';
+import {preloadVigiaEffects} from './render/ship-view.mjs?v=97';
 import {preloadDestruction} from './render/ship-explosion.mjs?v=1';
 import {DRONE,RANGE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE} from './sim.js?v=97';
 

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {multiSimulation} from '../dist/cells/multi/simulation.mjs';
 import {creditsOf,moduleOffer,purchaseModule,purchaseShield,readProgress,salvage,settleSalvage} from '../dist/cells/ships/economy.mjs';
-import {newFit,readFit,resetFit,shieldCapacity,stepFit,weaponOf,WEAPON_AMPLIFIER,REINFORCED_SHIELD} from '../dist/cells/ships/loadout.mjs';
+import {moduleAt,newFit,readFit,resetFit,shieldCapacity,stepFit,weaponOf,WEAPON_AMPLIFIER,REINFORCED_SHIELD} from '../dist/cells/ships/loadout.mjs';
 import {combatCommand,cellCombat} from '../dist/cells/cells-pve.mjs';
 import {sectorOf} from '../dist/sectors.js';
 import {LAB_SECTOR} from '../dist/lab-geometry.js';
@@ -11,6 +11,11 @@ import {enemyProfiles} from '../dist/cells/pve/domain/profiles.mjs';
 
 const fit={profile:'vigia',weapon:'heavy'};
 const dock=sectorOf(LAB_SECTOR).dock;
+function deliver(p,count){
+ for(let i=0;i<count;i++){
+  assert.ok(salvage(p,'A',{x:p.x,y:p.y,life:(p.progress?.lastLife.A??0)+1}));assert.ok(settleSalvage(p));
+ }
+}
 test('a core from a defeated drone pays once, and only the station can sell a module',()=>{
  const p={x:1050,y:520,hp:100,fit:newFit(fit)},enemy={x:1100,y:520,life:1};
  assert.equal(salvage(p,'A',enemy),true);
@@ -23,6 +28,8 @@ test('a core from a defeated drone pays once, and only the station can sell a mo
  assert.equal(settleSalvage(p),true);
  assert.equal(settleSalvage(p),false);
  assert.equal(creditsOf(p),50);
+ assert.equal(purchaseShield(p),false);
+ deliver(p,2);
  assert.equal(purchaseShield(p),true);
  assert.equal(purchaseShield(p),false);
  assert.equal(creditsOf(p),0);
@@ -84,20 +91,19 @@ test('real NPC defeat, collection, crossing, payout, purchases, checkpoint and t
  send({kind:'dock'});until(()=>own().progress.delivered===1);
  assert.equal(creditsOf(own()),50);assert.equal(own().progress.core,null);
  // The payout arrives at the edge of the station, where purchases are allowed.
+ // Further receipts through the same domain functions shorten the fixture.
+ const reload=extra=>{const saved=JSON.parse(JSON.stringify(sim.save()));deliver(saved.pilots[me],extra);sim=start(me,saved);};
+ assert.equal(send({kind:'purchase-shield'}),false);
+ reload(2);
  assert.ok(send({kind:'purchase-shield'}));assert.equal(send({kind:'purchase-shield'}),false);
  assert.equal(own().fit.shieldModule,REINFORCED_SHIELD);assert.equal(creditsOf(own()),0);
  assert.equal(send({kind:'purchase-module',module:WEAPON_AMPLIFIER}),false);
- // Two further receipts through the same domain functions shorten the fixture.
- const saved=JSON.parse(JSON.stringify(sim.save())),ship=saved.pilots[me];
- for(const next of [life+1,life+2]){
-  assert.ok(salvage(ship,'A',{x:ship.x,y:ship.y,life:next}));assert.ok(settleSalvage(ship));
- }
- sim=start(me,saved);
- assert.equal(creditsOf(own()),100);
+ reload(3);
+ assert.equal(creditsOf(own()),150);
  assert.ok(send({kind:'purchase-module',module:WEAPON_AMPLIFIER}));
  assert.equal(weaponOf(own()).damage,45);assert.equal(creditsOf(own()),0);
  sim=start(other,JSON.parse(JSON.stringify(sim.save())));frames(18);
- assert.equal(own().progress.delivered,3);
+ assert.equal(own().progress.delivered,6);
  assert.equal(own().fit.weaponModule,WEAPON_AMPLIFIER);assert.equal(own().fit.shieldModule,REINFORCED_SHIELD);
  assert.equal(creditsOf(own()),0);
  assert.equal(world().pilots[other].fit.weaponModule,undefined);assert.equal(creditsOf(world().pilots[other]),0);
@@ -108,11 +114,8 @@ test('module catalogue supports independent slots, bounded purchases and real da
   const p={x:dock.x-20,y:dock.y,hp:100,fit:newFit({profile:'vigia',weapon})};
   const other={hp:100,fit:newFit({profile:'vigia',weapon})};
   assert.equal(moduleOffer(p,WEAPON_AMPLIFIER),'funds');
-  for(let life=1;life<=3;life++){
-   assert.ok(salvage(p,'A',{x:p.x,y:p.y,life}));
-   assert.ok(settleSalvage(p));
-  }
-  assert.equal(creditsOf(p),150);
+  deliver(p,6);
+  assert.equal(creditsOf(p),300);
   assert.equal(purchaseModule(p,'__proto__'),false);
   assert.equal(combatCommand({kind:'purchase-module',module:'unknown'}),null);
   assert.deepEqual(combatCommand({kind:'purchase-module',module:WEAPON_AMPLIFIER,price:0,damage:9000}),
@@ -124,7 +127,7 @@ test('module catalogue supports independent slots, bounded purchases and real da
   assert.equal(purchaseModule(p,WEAPON_AMPLIFIER),false);
   p.hp=100;
   assert.equal(purchaseModule(p,WEAPON_AMPLIFIER),true);
-  assert.equal(creditsOf(p),50);
+  assert.equal(creditsOf(p),150);
   assert.equal(purchaseModule(p,WEAPON_AMPLIFIER),false);
   assert.equal(purchaseModule(p,REINFORCED_SHIELD),true);
   assert.equal(creditsOf(p),0);
@@ -145,4 +148,23 @@ test('module catalogue supports independent slots, bounded purchases and real da
   assert.ok(cell.fire(local,'pilot',{kind:'fire',target:'enemy-A',life:1},1000,['A']));
   assert.equal(cell.view(1000,['A']).enemies['enemy-A'].hp,160-(weapon==='laser'?25:45));
  }
+});
+
+test('levels are bought in order, charge every step and stay within the persisted format',()=>{
+ const p={x:dock.x,y:dock.y,hp:100,fit:newFit({profile:'vigia',weapon:'heavy'})};
+ deliver(p,58);
+ assert.equal(creditsOf(p),2900);
+ assert.equal(moduleOffer(p,'reinforced-2'),'unavailable');
+ assert.equal(purchaseModule(p,'amplifier-3'),false);
+ const steps=[[60,45,2600],[80,54,1800],[100,63,0]];
+ for(const [index,[shield,damage,left]] of steps.entries()){
+  assert.ok(purchaseModule(p,moduleAt('shieldModule',index+1)));
+  assert.ok(purchaseModule(p,moduleAt('weaponModule',index+1)));
+  assert.deepEqual([shieldCapacity(p.fit),weaponOf(p).damage,creditsOf(p)],[shield,damage,left]);
+  assert.deepEqual(readFit(p.fit),p.fit);
+ }
+ assert.equal(moduleOffer(p,REINFORCED_SHIELD),'equipped');
+ assert.equal(moduleAt('shieldModule',4),null);assert.equal(moduleOffer(p,null),'unavailable');
+ resetFit(p);
+ assert.equal(p.fit.shieldModule,'reinforced-3');assert.equal(p.fit.shield,100);
 });

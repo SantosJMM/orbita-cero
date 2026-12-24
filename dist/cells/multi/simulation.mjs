@@ -3,11 +3,11 @@
 import {action,fresh,tick} from '../../sim.js?v=97';
 import {LAB_SECTOR,LAB_CELL} from '../../lab-geometry.js?v=2-v40';
 import {cellCombat,combatCommand} from '../cells-pve.mjs?v=97';
-import {newFit,DEFAULT_SHIP,DEFAULT_WEAPON,stepFit} from '../ships/loadout.mjs?v=93';
+import {newFit,DEFAULT_SHIP,DEFAULT_WEAPON,stepFit} from '../ships/loadout.mjs?v=97';
 import {salvage,settleSalvage} from '../ships/economy.mjs?v=97';
 import {pilotReturn,near} from '../pve/domain/arena.mjs?v=97';
 import {createPilotCombat,pilotFireCommand} from '../pvp/domain/combat.mjs?v=97';
-import {MAX_COMMAND_SEQ} from './checkpoint.mjs?v=93';
+import {MAX_COMMAND_SEQ} from './checkpoint.mjs?v=97';
 import {isPilotId} from '../../rtc-peer.js?v=96';
 const safeNumber=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;
 export const multiCommand=raw=>pilotFireCommand(raw)??combatCommand(raw)??(['stop','dock'].includes(raw?.kind)?{kind:raw.kind}:['waypoint','move','steer'].includes(raw?.kind)&&safeNumber(raw.x,0,3200)&&safeNumber(raw.y,0,2000)?{kind:raw.kind,x:raw.x,y:raw.y}:null);

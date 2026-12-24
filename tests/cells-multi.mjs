@@ -105,9 +105,9 @@ test('50 admitted pilot identities fit in the checkpoint envelope and remain ind
 test('individual shop purchase and command replay are preserved after leadership changes',()=>{
  const ids=[{id:crypto.randomUUID(),name:'A',weapon:'laser',online:true},{id:crypto.randomUUID(),name:'B',weapon:'laser',online:true},{id:crypto.randomUUID(),name:'C',weapon:'heavy',online:true}];
  const sim=multiSimulation({instance:ids[0].id});sim.members(ids);
- const snapshot=sim.save(),a=snapshot.pilots[ids[0].id];Object.assign(a,{x:1600,y:900,progress:{kills:1,delivered:1,lastLife:{A:1},core:null}});
+ const snapshot=sim.save(),a=snapshot.pilots[ids[0].id];Object.assign(a,{x:1600,y:900,progress:{kills:3,delivered:3,lastLife:{A:3},core:null}});
  const leader=multiSimulation({instance:ids[1].id,restore:snapshot});leader.members(ids);
- assert.equal(creditsOf(leader.view().sectors[1].pilots[ids[0].id]),50);
+ assert.equal(creditsOf(leader.view().sectors[1].pilots[ids[0].id]),150);
  const command={seq:1,command:{kind:'purchase-module',module:'reinforced'}};
  assert.ok(leader.input(ids[0].id,command));assert.equal(creditsOf(leader.view().sectors[1].pilots[ids[0].id]),0);
  const takeover=multiSimulation({instance:ids[2].id,restore:leader.save()});takeover.members(ids);
