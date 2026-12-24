@@ -21,7 +21,7 @@ partly elapsed weapon cooldown.
 
 Both pilots must update for the current protocol rules (15). Normal flight and the creator
 laboratory are unchanged. The starting loadout is free. The [station shop](cells-economy.md) adds
-one-time ship modules (shield capacity and weapon amplification) using earned,
+three levels of ship modules (shield capacity and weapon amplification) using earned,
 flight-scoped credits. It is not an account-wide inventory or real-money system.
 Rules 14 added the optional amplifier field; older valid fitting checkpoints
 continue to load with the original weapon damage until a module is purchased.

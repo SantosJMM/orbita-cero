@@ -10,21 +10,26 @@ salvage, not delivered credits.
 
 The station shop now has two independent equipment slots.
 
-| Module | Cost | Effect |
-| --- | ---: | --- |
-| **Reforzar escudo** | 50 credits | Maximum shield: 40 → 60. |
-| **Potenciar arma** | 100 credits | +25% damage per shot: fast laser 20 → 25, heavy cannon 36 → 45. |
+| Level | Cost | Maximum shield | Damage per shot | Fast laser | Heavy cannon |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| None | — | 40 | — | 20 | 36 |
+| 1 | 150 credits | 60 | +25% | 25 | 45 |
+| 2 | 400 credits | 80 | +50% | 30 | 54 |
+| 3 | 900 credits | 100 | +75% | 35 | 63 |
+
+The cost applies to each slot separately. Levels are bought in order and each
+one replaces the previous level.
 
 The amplifier does not change range or the weapon cooldown. Buying a shield
-does not immediately refill it: use normal recharge. Each module can be bought
-once and stays equipped on respawn. The two purchases may be made in either
+does not immediately refill it: use normal recharge. Each level can be bought
+once and stays equipped on respawn. The two slots may be upgraded in either
 order and do not affect the other pilot. The shared module catalog is the
 source of prices, slot identities and stat modifiers.
 
 
 Each seat's simulator applies defeat, pickup, delivery and purchase. It tracks
 the last credited enemy life per spawn slot, clears the core when paying it out,
-and derives balance from deliveries minus the total cost of equipped modules. There
+and derives balance from deliveries minus the total cost of the equipped levels and those below them. There
 are no client-supplied currency values and no real money. Economy travels in
 the same seat snapshots, authority transfers and recovery checkpoints as HP
 and equipment. A graceful departure saves the local checkpoint. Recovery of a
@@ -34,8 +39,10 @@ durable transaction server.
 This release applies only to **Vuelo por Celdas**, with the same browser seats
 and a 48-hour inactivity window for a started flight, including solo flights.
 The economy does not create a permanent cross-flight
-account wallet. Both pilots must update to combat rules 16; existing eligible
-checkpoints retain their fit, deliveries and previous shield purchase. Old
+account wallet. Every pilot must reload the client, because an older one rejects the
+IDs of levels 2 and 3. Existing checkpoints retain their fit and deliveries, but
+count installed modules at the current prices: the balance stays at zero until
+new deliveries cover the difference. Old
 checkpoints without economy data start at zero. The amplifier is optional
 and is never granted implicitly.
 Practice and creator lab do not award credits.

@@ -1,4 +1,4 @@
-import {DEFAULT_SHIP,SHIP_PROFILES,resetFit,startWeaponCycle,weaponOf,weaponReady,REINFORCED_SHIELD,isModule} from '../../ships/loadout.mjs?v=93';
+import {DEFAULT_SHIP,SHIP_PROFILES,resetFit,startWeaponCycle,weaponOf,weaponReady,REINFORCED_SHIELD,isModule} from '../../ships/loadout.mjs?v=97';
 // The authoritative rules. A read-only replica lookup only informs population
 // pacing. Network I/O, message validation, and rendering stay outside this module.
 import {RANGE,docked,distance,obstruction} from '../../../sim.js?v=97';

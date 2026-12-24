@@ -42,7 +42,7 @@ test('station protects both sides; range and asteroid obstruction are authoritat
 test('kill, death, cargo, credits and modules are isolated and survive checkpoints and respawn',()=>{
  let now=1000;const clock=()=>now;
  const {a,b,pilots}=fixture();const p=pilots[a],q=pilots[b];
- q.hp=20;q.fit.shield=0;q.fit.shieldModule='reinforced';q.progress={kills:3,delivered:2,lastLife:{A:3},core:{slot:'A',life:3,x:q.x,y:q.y,carried:true}};
+ q.hp=20;q.fit.shield=0;q.fit.shieldModule='reinforced';q.progress={kills:5,delivered:4,lastLife:{A:5},core:{slot:'A',life:5,x:q.x,y:q.y,carried:true}};
  const roster=[{id:a,name:'A',weapon:'laser',online:true},{id:b,name:'B',weapon:'laser',online:true}];
  const sim=multiSimulation({instance:a,clock,restore:{pilots}});sim.members(roster);
  const fire={seq:1,command:{kind:'fire',target:b,life:1,attackerLife:1}};

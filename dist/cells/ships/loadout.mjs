@@ -12,14 +12,21 @@ export const DEFAULT_WEAPON='laser';
 export const REINFORCED_SHIELD='reinforced';
 export const WEAPON_AMPLIFIER='amplifier';
 // One catalog defines fitting slots, benefits and station prices. The IDs and
-// slot fields are persisted; client input never contains a price or damage.
+// slot fields are persisted, and each level replaces the previous one; client input never contains a price or damage.
 export const MODULES=Object.freeze({
- [REINFORCED_SHIELD]:Object.freeze({field:'shieldModule',name:'Escudo reforzado',action:'Reforzar escudo',price:50,shieldBonus:20}),
- [WEAPON_AMPLIFIER]:Object.freeze({field:'weaponModule',name:'Amplificador',action:'Potenciar arma',price:100,damagePercent:25}),
+ [REINFORCED_SHIELD]:Object.freeze({field:'shieldModule',level:1,name:'Escudo reforzado',price:150,shieldBonus:20}),
+ 'reinforced-2':Object.freeze({field:'shieldModule',level:2,name:'Escudo reforzado II',price:400,shieldBonus:40}),
+ 'reinforced-3':Object.freeze({field:'shieldModule',level:3,name:'Escudo reforzado III',price:900,shieldBonus:60}),
+ [WEAPON_AMPLIFIER]:Object.freeze({field:'weaponModule',level:1,name:'Amplificador',price:150,damagePercent:25}),
+ 'amplifier-2':Object.freeze({field:'weaponModule',level:2,name:'Amplificador II',price:400,damagePercent:50}),
+ 'amplifier-3':Object.freeze({field:'weaponModule',level:3,name:'Amplificador III',price:900,damagePercent:75}),
 });
+export const MAX_LEVEL=3;
 export const isModule=id=>typeof id==='string'&&Object.hasOwn(MODULES,id);
 export const equippedModules=fit=>Object.keys(MODULES).filter(id=>fit?.[MODULES[id].field]===id);
-export const shieldCapacity=fit=>(SHIP_PROFILES[fit?.profile]?.shield??0)+(fit?.shieldModule===REINFORCED_SHIELD?MODULES[REINFORCED_SHIELD].shieldBonus:0);
+export const moduleLevel=(fit,field)=>MODULES[fit?.[field]]?.level??0;
+export const moduleAt=(field,level)=>Object.keys(MODULES).find(id=>MODULES[id].field===field&&MODULES[id].level===level)??null;
+export const shieldCapacity=fit=>(SHIP_PROFILES[fit?.profile]?.shield??0)+(MODULES[fit?.shieldModule]?.shieldBonus??0);
 export const SHIELD_FLASH_MS=230;
 export const SHIELD_VISUAL_RADIUS=37;
 const within=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
@@ -85,12 +92,10 @@ export function impactShip(ship,damage,t,source){
  if(damage){ship.hp=Math.max(0,ship.hp-damage);ship.hurt=t+230;}
 }
 
-const amplifiedWeapons=Object.freeze(Object.fromEntries(Object.entries(WEAPONS).map(([id,w])=>[
- id,Object.freeze({...w,damage:Math.round(w.damage*(100+MODULES[WEAPON_AMPLIFIER].damagePercent)/100)}),
-])));
 export const weaponOf=ship=>{
  const id=ship.fit?.weapon??DEFAULT_WEAPON;
- return ship.fit?.weaponModule===WEAPON_AMPLIFIER?amplifiedWeapons[id]:WEAPONS[id];
+ const base=WEAPONS[id],percent=MODULES[ship.fit?.weaponModule]?.damagePercent??0;
+ return percent?{...base,damage:Math.round(base.damage*(100+percent)/100)}:base;
 };
 export const weaponReady=(ship,t)=>ship.fit?ship.fit.weaponWait<=0:t>=(ship.cool??0);
 export function startWeaponCycle(ship,t){

@@ -3,12 +3,11 @@
 import {distance,docked} from '../../sim.js?v=97';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
 import {slots} from '../pve/domain/profiles.mjs?v=97';
-import {MODULES,REINFORCED_SHIELD,equippedModules,isModule} from './loadout.mjs?v=93';
+import {MODULES,REINFORCED_SHIELD,isModule,moduleLevel} from './loadout.mjs?v=97';
 
 export const CORE_CREDITS=50;
 export const ESCORT_CREDITS=25;
 export const ESCORTED_DELIVERY_BONUS=25;
-export const SHIELD_PRICE=MODULES[REINFORCED_SHIELD].price;
 const MAX=1_000_000;
 const amount=n=>Number.isSafeInteger(n)&&n>=0&&n<=MAX;
 const coord=(n,max)=>Number.isFinite(n)&&n>=34&&n<=max;
@@ -84,7 +83,9 @@ export function creditEscort(escort,carrier){
  c.escorted=true;
  return true;
 }
-export const spentCredits=fit=>equippedModules(fit).reduce((total,id)=>total+MODULES[id].price,0);
+// An installed level includes the price of every level below it.
+export const spentCredits=fit=>Object.values(MODULES).reduce((total,item)=>
+ total+(item.level<=moduleLevel(fit,item.field)?item.price:0),0);
 export const earnedCredits=progress=>(progress?.delivered??0)*CORE_CREDITS+
  (progress?.escort?.count??0)*ESCORT_CREDITS+(progress?.escortedDeliveries??0)*ESCORTED_DELIVERY_BONUS;
 export const creditsOf=ship=>Math.max(0,earnedCredits(ship?.progress)-spentCredits(ship?.fit));
@@ -93,8 +94,9 @@ export const creditsOf=ship=>Math.max(0,earnedCredits(ship?.progress)-spentCredi
 export function moduleOffer(ship,id){
  if(!isModule(id)||!ship?.fit)return 'unavailable';
  const item=MODULES[id];
- if(ship.fit[item.field]===id)return 'equipped';
- if(ship.fit[item.field]!==undefined)return 'unavailable';
+ const level=moduleLevel(ship.fit,item.field);
+ if(item.level<=level)return 'equipped';
+ if(item.level>level+1)return 'unavailable';
  if(!ship.hp)return 'defeated';
  if(creditsOf(ship)<item.price)return 'funds';
  if(!docked(ship,LAB_SECTOR))return 'station';

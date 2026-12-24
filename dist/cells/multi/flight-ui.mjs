@@ -1,5 +1,5 @@
 import {mountCellsView} from '../../ui/cells-view.mjs?v=93';
-import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from '../ships/loadout.mjs?v=93';
+import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from '../ships/loadout.mjs?v=97';
 import {fresh} from '../../sim.js?v=97';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
 import {forgetRetiredFlights,isRetiredLink,multiLink,multiURL,multiRecovery} from './identity.mjs?v=96';
