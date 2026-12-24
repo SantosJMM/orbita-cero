@@ -11,7 +11,7 @@ import {settleOpacity} from './scene-motion.js?v=1';
 import {openHangarWire} from './hangar-wire.js?v=92';
 import {flightResumeDecision} from './flight-resume.js?v=1';
 import {flightAdmission} from './cells/multi/admissions.mjs?v=90';
-import {multiRecovery,multiURL} from './cells/multi/identity.mjs?v=93';
+import {forgetRetiredFlights,multiRecovery,multiURL} from './cells/multi/identity.mjs?v=93';
 const here=location.href,intent=parseFlight(here),by=id=>document.getElementById(id);
 const {model:ui}=mountHangarView(document);
 const updateRoster=mountHangarRoster(by('rosterRooms'),id=>matchLink(homeURL(here),id));
@@ -26,6 +26,7 @@ const directory=new Map();
 const cellRequests=new Map();
 const statusByRoom=new Map(),messages=new Map(),rosters=new Map();
 try{storage=localStorage;pilot=readPilot(storage);}catch{}
+forgetRetiredFlights(storage);
 const saves=matchStore(storage),recent=recentMatches(storage);
 if(resumePending&&!pilot){resumePending=false;setFlightURL(false);}
 if(pilot&&target)location.replace(target);
