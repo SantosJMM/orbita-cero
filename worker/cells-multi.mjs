@@ -1,4 +1,5 @@
 import {fail, fingerprint, json, readBounded, secret, uuid} from './http.mjs';
+import {MAX_COMMAND_SEQ, MAX_SEQ_STEP, isWorld} from '../dist/cells/multi/checkpoint.mjs';
 // Browser-owned pilots, invitation capability, lease-fenced temporary simulator.
 // No OpenAI account or caller-supplied account/user headers are trusted.
 const FLIGHT_LIFE = 48 * 3600000;
@@ -276,7 +277,7 @@ async function syncFlight(ctx, r, isCreator) {
  if (
   !Array.isArray(commands) ||
   commands.length > 40 ||
-  !commands.every(c => sequence(c?.seq) && c.seq > 0 && typeof c.command?.kind === 'string')
+  !commands.every(c => sequence(c?.seq) && c.seq > 0 && c.seq <= MAX_COMMAND_SEQ && typeof c.command?.kind === 'string')
  )
   return fail('invalid', 400);
  const commandSeq = commands.at(-1)?.seq ?? 0;
@@ -286,15 +287,10 @@ async function syncFlight(ctx, r, isCreator) {
  let checkpoint = null;
  if (p.checkpoint !== undefined) {
   const c = p.checkpoint;
-  if (
-   !leading ||
-   !sequence(c?.seq) ||
-   c.seq <= r.seq ||
-   c.epoch !== r.epoch ||
-   !c.world ||
-   typeof c.world !== 'object'
-  )
-   return fail('stale-checkpoint', 409);
+  if (!leading || !sequence(c?.seq) || c.seq <= r.seq || c.epoch !== r.epoch) return fail('stale-checkpoint', 409);
+  // A huge step would leave no room for later saves; a malformed world would
+  // break every pilot who takes over the simulation.
+  if (c.seq - r.seq > MAX_SEQ_STEP || !isWorld(c.world)) return fail('invalid-checkpoint', 400);
   checkpoint = JSON.stringify(c);
   if (checkpoint.length > MAX_CHECKPOINT) return fail('checkpoint-too-large', 413);
  }
