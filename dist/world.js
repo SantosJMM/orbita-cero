@@ -1,5 +1,5 @@
 import {readPilotStats,validStatsState} from './pilot-stats.js?v=1';
-import {fresh,join,leave,action,tick,DRONE,distance} from './sim.js?v=waypoint1-v40';
+import {fresh,join,leave,action,tick,DRONE,distance} from './sim.js?v=97';
 import {sectorOf,SECTOR_IDS} from './sectors.js?v=3-v40';
 
 import {MAP_REVISION} from './lab-geometry.js?v=2-v40';

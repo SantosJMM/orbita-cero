@@ -1,4 +1,4 @@
-import {action,fresh,tick} from './sim.js?v=waypoint1-v40';
+import {action,fresh,tick} from './sim.js?v=97';
 import {createWire} from './creator-lab/mock-wire.mjs?v=92';
 
 const delayOptions=[3,9,18]; // One tick in this laboratory represents 50 ms.

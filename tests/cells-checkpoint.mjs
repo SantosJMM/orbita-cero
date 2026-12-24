@@ -35,7 +35,7 @@ test('every world produced by a long fight passes the check and reloads',()=>{
    if(!me)continue;
    const enemies=Object.entries(world.enemies).filter(([,e])=>e.hp).map(([k,e])=>({target:k,life:e.life,x:e.x,y:e.y}));
    const rivals=Object.entries(world.pilots).filter(([k,p])=>k!==id&&p.hp).map(([k,p])=>({target:k,life:p.life,x:p.x,y:p.y,attackerLife:me.life}));
-   const near=[...enemies,...(random()<.1?rivals:[])].sort((a,b)=>Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0];
+   const near=[...enemies,...(random()<.3?rivals:[])].sort((a,b)=>Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0];
    const core=me.progress?.core;
    const command=!me.hp?{kind:'respawn'}:random()<.05?{kind:'purchase-module',module:random()<.5?'reinforced':'amplifier'}:
     core&&random()<.5?(core.carried?{kind:'dock'}:{kind:'waypoint',x:core.x,y:core.y}):

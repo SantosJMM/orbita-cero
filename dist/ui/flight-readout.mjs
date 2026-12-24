@@ -1,7 +1,7 @@
-import {projectEscortReadout} from './escort-readout.mjs?v=96';
-import {creditsOf} from '../cells/ships/economy.mjs?v=93';
+import {projectEscortReadout} from './escort-readout.mjs?v=97';
+import {creditsOf} from '../cells/ships/economy.mjs?v=97';
 import {sectorTitle} from '../sectors.js?v=3-v40';
-import {RANGE,docked} from '../sim.js?v=waypoint1-v40';
+import {RANGE,docked} from '../sim.js?v=97';
 import {LAB_CELL} from '../lab-geometry.js?v=2-v40';
 
 // Presentation only. Consumes the visible sector snapshot; never mutates it.
@@ -95,7 +95,7 @@ export function projectFlightReadout({
   disabled.escortLock=!contract.canLock;
   const balance=creditsOf(own);
   text.salvageBalance=balance+' créditos';
-  text.salvageStatus=core?.carried?'Lleva el núcleo a la estación':core?'Recoge el núcleo que ves en el radar':
+  text.salvageStatus=core?.carried?'Lleva el núcleo a la estación: vuelas más lento':core?'Recoge el núcleo que ves en el radar':
    'Derriba un dron para recuperar su núcleo';
   hidden.salvageRoute=!own.hp||!core||core.carried;
 

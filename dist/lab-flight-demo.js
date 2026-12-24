@@ -1,5 +1,5 @@
-import {DRONE,distance,docked,obstruction,join} from './sim.js?v=waypoint1-v40';
-import {createFlightCrossingWire} from './flight-crossing-wire.js?v=92';
+import {DRONE,distance,docked,obstruction,join} from './sim.js?v=97';
+import {createFlightCrossingWire} from './flight-crossing-wire.js?v=97';
 import {LAB_CELL,LAB_OFFSET,labPoint} from './lab-geometry.js?v=2-v40';
 
 export const DEMO_PILOT='6ae48f70-b964-4c79-9c20-77dc05357dd0';

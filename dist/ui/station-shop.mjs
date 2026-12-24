@@ -2,8 +2,8 @@
 // purchase; a catalog preview can never become a gameplay command.
 import {ids,mountView} from './reactive-view.mjs?v=1';
 import {MODULES,REINFORCED_SHIELD,WEAPON_AMPLIFIER,shieldCapacity,weaponOf} from '../cells/ships/loadout.mjs?v=93';
-import {CORE_CREDITS,creditsOf,moduleOffer} from '../cells/ships/economy.mjs?v=93';
-import {docked} from '../sim.js?v=waypoint1-v40';
+import {CORE_CREDITS,creditsOf,moduleOffer} from '../cells/ships/economy.mjs?v=97';
+import {docked} from '../sim.js?v=97';
 import {LAB_SECTOR} from '../lab-geometry.js?v=2-v40';
 
 const products=Object.freeze([
