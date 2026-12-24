@@ -1,8 +1,8 @@
-import {isPilotId} from './rtc-peer.js?v=92';
+import {isPilotId} from './rtc-peer.js?v=96';
 const PREFIX='orbita-cero:lobby:v1:';
 const asKey=()=>crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','');
 export function lobbyKey(role,id){
- if(!['host','guest'].includes(role)||!isPilotId(id))throw Error('Sala no válida.');
+ if(!['host','guest'].includes(role)||!isPilotId(id))throw Error('Este enlace no es válido.');
  const k=PREFIX+role+':'+id;
  let value=localStorage.getItem(k);
  if(!/^[a-f0-9]{64}$/.test(value??'')){value=asKey();localStorage.setItem(k,value);}
@@ -44,19 +44,19 @@ export async function lobbyCall(op,room,data={},signal,{keepalive=false}={}){
   headers:{'content-type':'application/json'},body:JSON.stringify({op,room,...data}),
  });
  let payload;
- try{payload=await response.json();}catch{throw Error('El servicio de conexión no respondió.');}
+ try{payload=await response.json();}catch{throw Error('El servidor no responde. Inténtalo de nuevo.');}
  if(!response.ok){
   const error=Error({
-   offline:'El anfitrión no tiene esta sala abierta.',
-   auth:'Abre el juego e inicia sesión en una pestaña normal.',
+   offline:'El otro piloto todavía no abrió esta partida.',
+   auth:'Inicia sesión en el sitio y abre el juego en una pestaña normal.',
    'room-deleted':'Este servidor fue eliminado. El enlace anterior ya no funciona.',
-   'room-paused':'Las nuevas entradas a este servidor están pausadas.',
-   busy:'Ya hay otro invitado en esta sala.',
-   'owner-or-busy':'La sala ya está abierta en otra pestaña o este navegador ya no tiene el mando.',
-   lease:'Se cerró la sala. Vuelve a abrirla como anfitrión.',
-   transfer:'No se confirmó el relevo. No se iniciará una segunda copia de la partida.',
-   attempt:'La solicitud cambió o venció. Vuelve a intentarlo.',
-  }[payload.error]??'El servicio de conexión no respondió.');
+   'room-paused':'Este servidor no admite más pilotos por ahora.',
+   busy:'Ya hay otro piloto en esta partida.',
+   'owner-or-busy':'Esta partida está abierta en otra pestaña o la continuó el otro piloto.',
+   lease:'La partida se cerró. Vuelve a abrirla.',
+   transfer:'No se pudo continuar la partida desde aquí. Inténtalo de nuevo.',
+   attempt:'La solicitud caducó. Vuelve a intentarlo.',
+  }[payload.error]??'El servidor no responde. Inténtalo de nuevo.');
   error.code=payload.error;throw error;
  }
  return payload;

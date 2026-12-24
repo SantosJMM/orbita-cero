@@ -1,17 +1,17 @@
 import {escortTarget} from './cells/missions/escort.mjs?v=93';
-import {mountStationShop} from './ui/station-shop.mjs?v=93';
+import {mountStationShop} from './ui/station-shop.mjs?v=96';
 import {mountFlightHud} from './ui/flight-hud.mjs?v=96';
 import {createFlightNotice} from './ui/flight-notice.mjs?v=88';
 import {mountCombatHud} from './ui/combat-hud.mjs?v=93';
 import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=waypoint1-v40';
 import {connectRoom} from './room.js?v=waypoint1-v40';
-import {connectRtcRoom} from './rtc-room.js?v=92';
-import {connectSoloRoom} from './solo-room.js?v=92';
-import {pairPanel} from './rtc-panel.js?v=92';
+import {connectRtcRoom} from './rtc-room.js?v=96';
+import {connectSoloRoom} from './solo-room.js?v=96';
+import {pairPanel} from './rtc-panel.js?v=96';
 import {hostFlight} from './host-flight.js?v=1';
 import {viewOf,portalReady} from './world.js?v=4-v40';
 import {sectorOf,sectorTitle} from './sectors.js?v=3-v40';
-import {parseFlight,readPilot,homeURL} from './pilot.js?v=93';
+import {parseFlight,readPilot,homeURL} from './pilot.js?v=96';
 import {touchAim,TAP_TRAVEL} from './touch-aim.js?v=1';
 import {beginFlightPress,updateFlightPress,finishFlightPress,shouldSteerFlightPress} from './flight-gesture.js?v=2-v41';
 import {bindRadarInput,radarBounds} from './radar-input.js?v=1';
@@ -81,7 +81,7 @@ const launch=parseFlight(url.href);let ownCallsign='Piloto';
 // Celdas flights use neither creator authentication nor room saves.
 const playableCells=launch.cells;
 const labModule=launch.lab?await import('./lab-room.js?v=92'):null;
-const cellsModule=playableCells?await import('./cells/multi/flight-ui.mjs?v=93'):null;
+const cellsModule=playableCells?await import('./cells/multi/flight-ui.mjs?v=96'):null;
 try{ownCallsign=readPilot(localStorage)?.name??ownCallsign;}catch{}
 if(launch.offer!==null||launch.answer!==null){url.hash='';history.replaceState(null,'',url);}
 const coarsePointer=matchMedia('(pointer: coarse)');
@@ -121,7 +121,7 @@ function resetVisual(){
  heard.clear();lastHealth=null;lastOwn=null;thrust=0;lastMission=null;
 }
 function receiveState(next,isHost){
- if(recovering){recovering=null;frozenAt=null;hint('Vuelo restablecido.');}
+ if(recovering){recovering=null;frozenAt=null;hint('Conexión recuperada. Sigues en vuelo.');}
  const view=viewOf(next,id),own=view.pilots[id];
  if(view.sector!==state.sector){
   cancelInputs();resetAim();resetVisual();
@@ -142,13 +142,13 @@ function localRoom(){
    room=connectRoom({
     id,roomKey:name,channel:new BroadcastChannel(name),locks:navigator.locks,
     onState:receiveState,
-    onError(){hud.text.status='Sala no disponible';hud.text.role='Recarga para volver a conectar';started=false;reveal.resolveEntry({blocked:true});}
+    onError(){hud.text.status='Partida no disponible';hud.text.role='Recarga la página para volver a entrar';started=false;reveal.resolveEntry({blocked:true});}
    });
    started=true;
    return;
   }catch{}
  }
- hud.text.status='Sala local no disponible';hud.text.role='Prueba Jugar en red';started=false;reveal.resolveEntry({blocked:true});
+ hud.text.status='No se pudo iniciar la práctica';hud.text.role='Prueba Jugar en red';started=false;reveal.resolveEntry({blocked:true});
 }
 function swapRoom(){
  recovering=null;frozenAt=null;
@@ -350,13 +350,13 @@ $('escortLock').onclick=()=>{
  const target=escortTarget({pilots:state.pilots,id,enemies:state.enemies,now:frozenAt??room?.now?.()??Date.now()});
  if(target){lock(target);shoot();}
 };
-$('dock').onclick=()=>{if(started&&state.pilots[id]?.hp){post({kind:'dock'});hint('Trazando una ruta a la estación. Mantén pulsado el mapa para retomar el mando.');}};
+$('dock').onclick=()=>{if(started&&state.pilots[id]?.hp){post({kind:'dock'});hint('Volando a la estación. Mantén pulsado el mapa para pilotar tú.');}};
 
 function gate(){
  const p=state.pilots[id];if(!started||!p?.hp)return;
  const {gate}=sectorOf(state.sector);
  if(!gate)return;
- if(Math.hypot(p.x-gate.x,p.y-gate.y)>gate.r){post({kind:'gate'});hint('Trazando una ruta al portal.');return;}
+ if(Math.hypot(p.x-gate.x,p.y-gate.y)>gate.r){post({kind:'gate'});hint('Volando al portal.');return;}
  if(!portalReady(state,p,id)){hint('Entrega el núcleo en la estación antes de cruzar.');return;}
  endGesture(null,true);resetAim();post({kind:'jump'});
 }
@@ -421,7 +421,7 @@ function noteTouch(){
 function setWaypoint({x,y}){
  aimPointer=null;previousAim=null;previousTap=null;
  if(post({kind:'waypoint',x,y}))
-  hint('Destino marcado. Mantén pulsado el mapa para pilotar manualmente.');
+  hint('Destino marcado. Mantén pulsado el mapa para pilotar tú.');
 }
 const cancelRadar=bindRadarInput(radarSlot,{
  canUse:()=>started&&!$('cellDialog').open&&!!state.pilots[id]?.hp&&!$('pairDialog').open&&!$('stationShop').open,
@@ -629,17 +629,17 @@ function finishFrame(v){
  const m=v.perf.read(end);if(m)paintDebug(m,v.canvas,v.dpr);
 }
 function phaseError(){
- hud.text.edition='No se pudo iniciar Phaser';hud.text.debugRenderer='No disponible';
- hud.text.status='Motor no disponible';
- hud.text.role='Recarga para volver a intentar';
+ hud.text.edition='No se pudo iniciar el juego';hud.text.debugRenderer='No disponible';
+ hud.text.status='No se pudo iniciar el juego';
+ hud.text.role='Recarga la página para intentarlo otra vez';
  started=false;room?.close();
  document.documentElement.dataset.flightReveal='failed';
- bridge?.back?.('No se pudo iniciar el motor de vuelo. Intenta entrar de nuevo.');
+ bridge?.back?.('No se pudo iniciar el juego. Intenta entrar de nuevo.');
 }
 try{
  if(!window.Phaser)phaseError();
  else startArena(window.Phaser,surface,makeView,(mode,version)=>{
-  hud.text.edition='Phaser '+version+' · '+mode;hud.text.debugRenderer=mode;
+  hud.text.edition='';hud.text.debugRenderer='Phaser '+version+' · '+mode;
  },finishFrame,{withLab:launch.lab||playableCells});
 }catch(error){
  console.error('No se pudo iniciar la arena Phaser',error);phaseError();

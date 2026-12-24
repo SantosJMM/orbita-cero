@@ -1,4 +1,4 @@
-import {projectEscortReadout} from './escort-readout.mjs?v=93';
+import {projectEscortReadout} from './escort-readout.mjs?v=96';
 import {creditsOf} from '../cells/ships/economy.mjs?v=93';
 import {sectorTitle} from '../sectors.js?v=3-v40';
 import {RANGE,docked} from '../sim.js?v=waypoint1-v40';
@@ -13,7 +13,7 @@ export function projectFlightReadout({
  const count=state.pilotCount??0;
  const text={},hidden={},disabled={},value={},data={},aria={},parentHidden={},parentClass={};
   const stat=playableCells?'Celdas · Beta':launch.lab?'En laboratorio':count+' / 2 pilotos';text.status=stat;
- const role=recovering??(playableCells?(demo?.run?(count>1?'Vuelo compartido · '+count+' pilotos':'Vuelo en solitario · 1 piloto'):'Preparando vuelo'):launch.lab?'Simulación aislada':continuing?'Al mando · sala abierta':inNetwork?(host?(count===2?'Anfitrión · invitado conectado':'Anfitrión · esperando invitado'):(own?'Invitado · conectado':'Esperando al anfitrión')):host?'Simulación en esta pestaña':(own?'Sincronizado':count===2?'Solo observación':'Conectando a la partida'));
+ const role=recovering??(playableCells?(demo?.run?(count>1?'Vuelo compartido · '+count+' pilotos':'Vuelo en solitario · 1 piloto'):'Preparando vuelo'):launch.lab?'Simulación aislada':continuing?'Servidor abierto':inNetwork?(host?(count===2?'Anfitrión · invitado conectado':'Anfitrión · esperando invitado'):(own?'Invitado · conectado':'Esperando al anfitrión')):host?'Práctica en solitario':(own?'Conectado':count===2?'Solo observas':'Conectando a la partida'));
  text.role=role;
  hidden.labDimensions=!inCellLab;
  text.mapScale='Mapa '+sector.w+' × '+sector.h;
@@ -66,10 +66,10 @@ export function projectFlightReadout({
   const zoneLabel=pilotTarget?(docked(own,state.sector)||docked(observedDrone,state.sector)?'Zona segura':measurement.zone==='fire'?'En alcance de combate':'Fuera de alcance'):playableCells?(measurement.zone==='fire'?'Al alcance de su disparo':'Fuera del alcance de su disparo'):{outside:'Fuera de detección',detect:'Zona de detección',fire:'Zona de disparo'}[measurement.zone];
   text.distanceZone=zoneLabel;
   const alert=playableCells?observedDrone.alert===id&&observedDrone.alertUntil>now:observedDrone.alert?.id===id&&observedDrone.alert?.until>now;
-  const disposition=observedDrone.kind==='scout'?'No dispara salvo que lo provoques':observedDrone.kind==='interceptor'?'Responde a la baliza':'Vigila su territorio';
-  const awareness=observedDrone.mode==='scan'?'Escaneando: interrumpe la señal':observedDrone.mode==='investigate'?'Investiga la última posición conocida':observedDrone.mode==='withdraw'?'Vuelve a su base':observedDrone.mode==='retreat'?'Casco crítico: se está retirando':observedDrone.mode==='return'?'Regresa a su zona':observedDrone.aim?.id===id?'Está apuntando: esquiva':alert?'En alerta por tu disparo':observedDrone.tracking===id?'Te está siguiendo':observedDrone.tracking?'Sigue al otro piloto':playableCells?disposition:'Sin contacto';
+  const disposition=observedDrone.kind==='scout'?'No dispara salvo que lo provoques':observedDrone.kind==='interceptor'?'Acude cuando otro dron pide ayuda':'Vigila su territorio';
+  const awareness=observedDrone.mode==='scan'?'Está escaneando: dispárale para interrumpirlo':observedDrone.mode==='investigate'?'Investiga la última posición conocida':observedDrone.mode==='withdraw'?'Vuelve a su base':observedDrone.mode==='retreat'?'Casco crítico: se está retirando':observedDrone.mode==='return'?'Regresa a su zona':observedDrone.aim?.id===id?'Está apuntando: esquiva':alert?'En alerta por tu disparo':observedDrone.tracking===id?'Te está siguiendo':observedDrone.tracking?'Sigue al otro piloto':playableCells?disposition:'Sin contacto';
   data.alert=String(alert);
-  text.droneAwareness=pilotTarget?'Piloto rival · no se conceden créditos PvP':awareness;
+  text.droneAwareness=pilotTarget?'Piloto rival · no da créditos':awareness;
  }
  const hostiles=Object.values(state.enemies??{}),enemyCount=hostiles.filter(d=>d.hp>0).length;
  if(playableCells){
@@ -78,10 +78,10 @@ export function projectFlightReadout({
   hidden.enemyReinforcements=!down.length;
   if(down.length){
    const left=Math.ceil((Math.min(...down.map(d=>d.back))-now)/1000);
-   text.enemyReinforcements=left>0?'Refuerzos en tu celda: ~'+left+' s':'Refuerzos: buscando un punto seguro';
+   text.enemyReinforcements=left>0?'Refuerzos en tu celda: ~'+left+' s':'Refuerzos a punto de llegar';
   }
  }
- text.droneState=playableCells?(enemyCount===1?'1 dron activo':enemyCount+' drones activos'):demo?.border!=null?'Sin NPC en este escenario':state.drone.hp?'Dron · '+state.drone.hp+'/160':'Dron destruido';
+ text.droneState=playableCells?(enemyCount===1?'1 dron activo':enemyCount+' drones activos'):demo?.border!=null?'Sin drones en este escenario':state.drone.hp?'Dron · '+state.drone.hp+'/160':'Dron destruido';
  const progress=own?.progress,core=progress?.core;
  const hasFit=playableCells&&Boolean(own?.fit);
  hidden.flightEconomy=!hasFit;
@@ -95,7 +95,7 @@ export function projectFlightReadout({
   disabled.escortLock=!contract.canLock;
   const balance=creditsOf(own);
   text.salvageBalance=balance+' créditos';
-  text.salvageStatus=core?.carried?'Lleva el núcleo a la estación':core?'Núcleo recuperable en el radar':
+  text.salvageStatus=core?.carried?'Lleva el núcleo a la estación':core?'Recoge el núcleo que ves en el radar':
    'Derriba un dron para recuperar su núcleo';
   hidden.salvageRoute=!own.hp||!core||core.carried;
 

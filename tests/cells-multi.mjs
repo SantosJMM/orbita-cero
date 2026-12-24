@@ -143,7 +143,7 @@ test('N independent peer lanes signal to the current browser simulator, then use
   await Promise.all(transports.slice(1).map((t,i)=>t.join({id:first.id,invite:first.invite,name:'Piloto '+i,weapon:'laser'})));
   await wait(()=>transports[0].info().pending.length===2);
   for(const req of transports[0].info().pending)await transports[0].decide(req.id,true);
-  await wait(()=>transports.every(t=>t.info().path==='WebRTC directo'));
+  await wait(()=>transports.every(t=>t.info().path==='Conexión directa'));
   await wait(()=>states.every(s=>Object.keys(s?.sectors?.[1]?.pilots??{}).length===3));
   assert.equal(offers.size,2);assert.equal(answers.size,2);
   const third=saved[2].pilot,p=states[1].sectors[1].pilots[third],before=p.x;

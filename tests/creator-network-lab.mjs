@@ -84,7 +84,7 @@ test('hangar exposes playable cells without granting access to the creator labor
  assert.match(await ui.text(),/Celdas · Beta/);
  assert.doesNotMatch(game,/CELDAS EXPERIMENTAL · SIN PROGRESO/);
  const arena=await (await site.fetch(new Request(url),{})).text();
- assert.match(arena,/Este vuelo no suma al progreso del juego normal/);
+ assert.match(arena,/No cuentan para el resto del juego/);
  assert.match(arena,/LABORATORIO · SIN PROGRESO REAL/);
 });
 

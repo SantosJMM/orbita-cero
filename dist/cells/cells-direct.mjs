@@ -1,4 +1,4 @@
-import {waitForGathering} from '../rtc-peer.js?v=92';
+import {waitForGathering} from '../rtc-peer.js?v=96';
 const LABEL='orbita-cero-cells-direct-v1';
 const ICE=[{urls:'stun:stun.cloudflare.com:3478'}];
 const signalOK=(d,type)=>d?.type===type&&typeof d.sdp==='string'&&d.sdp.length<=10000&&

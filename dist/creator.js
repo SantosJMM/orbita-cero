@@ -1,5 +1,5 @@
-import {creatorCall} from './creator-client.js?v=92';
-import {rememberRemoved} from './removed-rooms.js?v=92';
+import {creatorCall} from './creator-client.js?v=96';
+import {rememberRemoved} from './removed-rooms.js?v=96';
 const by=id=>document.getElementById(id),status=by('creatorStatus'),shell=by('creatorDashboard'),login=by('creatorEnrollment');
 let latest=null,working=false,cleanup=null,cleanupTrigger=null,committing=false;
 const dialog=by('cleanupDialog'),phrase=by('cleanupPhrase'),confirmCleanup=by('cleanupConfirm'),errorCleanup=by('cleanupError');

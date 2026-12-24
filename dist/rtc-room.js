@@ -1,7 +1,7 @@
 import {newWorld,joinWorld,leaveWorld,actWorld,tickWorld,pilotFor,allPilots,worldSnapshot} from './world.js?v=4-v40';
 import {validInput} from './room.js?v=waypoint1-v40';
-import {makeCheckpoint,restoreCheckpoint,SAVE_EVERY,arrivalFrom,reconcileArrival,recordProgress} from './match-save.js?v=92';
-import {isPilotId} from './rtc-peer.js?v=92';
+import {makeCheckpoint,restoreCheckpoint,SAVE_EVERY,arrivalFrom,reconcileArrival,recordProgress} from './match-save.js?v=96';
+import {isPilotId} from './rtc-peer.js?v=96';
 import {MAP_REVISION} from './lab-geometry.js?v=2-v40';
 const updateMessage='Los mapas no coinciden. Recarguen el juego en ambos dispositivos y vuelvan a entrar.';
 const FRAME=50, TIMEOUT=21000, MAX_BUFFER=65536;
@@ -43,7 +43,7 @@ export function connectRtcRoom({id,host,channel,onState,onEnd,checkpoint=null,on
  const send=(packet,{ephemeral=false}={})=>{
   if(closed||channel.readyState!=='open')return false;
   if(channel.bufferedAmount>MAX_BUFFER){
-   if(!ephemeral)end('Conexión saturada. Crea otra sala.');
+   if(!ephemeral)end('La conexión es demasiado lenta. Crea otra partida.');
    return false;
   }
   try{channel.send(JSON.stringify(packet));return true;}
@@ -115,10 +115,10 @@ export function connectRtcRoom({id,host,channel,onState,onEnd,checkpoint=null,on
  function run(){
   if(closed)return;
   const t=clock();
-  if(t-seen>TIMEOUT){end('No llegan datos del otro dispositivo. Mantén el juego abierto y vuelve a conectar.');return;}
+  if(t-seen>TIMEOUT){end('El otro dispositivo no responde. Mantén el juego abierto y vuelve a conectar.');return;}
   if(!host)return;
   if(checkpoint&&!peerId)return;
-  if(!transfer&&!isAuthority()){end('La sala quedó sin permiso de simulación. Vuelve a conectar.');return;}
+  if(!transfer&&!isAuthority()){end('Se perdió la partida. Vuelve a entrar.');return;}
   if(transfer){
    if(!transfer.submitted&&t>=transfer.expires){transfer.done(false);transfer=null;previous=t;}
    return;

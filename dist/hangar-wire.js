@@ -1,6 +1,6 @@
-import {HANGAR_CHANNEL,wireFlightMux,isMuxFlight} from './flight-mux.js?v=92';
-import {decodeCode,localCode,isPilotId} from './rtc-peer.js?v=92';
-import {signalHangar} from './hangar-client.js?v=92';
+import {HANGAR_CHANNEL,wireFlightMux,isMuxFlight} from './flight-mux.js?v=96';
+import {decodeCode,localCode,isPilotId} from './rtc-peer.js?v=96';
+import {signalHangar} from './hangar-client.js?v=96';
 
 export function openHangarWire(room,{onStatus,onDebug=()=>{},call=signalHangar,locks=navigator.locks,
  newPeer=()=>new RTCPeerConnection({iceServers:[]}),clock=Date.now}={}){

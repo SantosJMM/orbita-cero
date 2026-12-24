@@ -5,7 +5,7 @@ export async function creatorCall(op,payload={}){
  try{data=await response.json();}catch{throw Error('No respondió el panel del creador.');}
  if(!response.ok){
   const error=Error({
-   denied:'La clave no es válida o la sesión venció.',auth:'Abre el sitio con tu sesión de ChatGPT.',
+   denied:'La clave no es válida o la sesión venció.',auth:'Inicia sesión en el sitio para usar este panel.',
    'not-configured':'Todavía no se configuró la clave del creador.', 'unknown-room':'Ese servidor ya no está disponible.',
    'cleanup-stale':'La lista o el estado de los servidores cambió, o la confirmación venció. Revisa la lista y vuelve a intentarlo.',
    'cleanup-confirm':'Escribe la palabra de confirmación indicada.',

@@ -1,13 +1,13 @@
 import {mountPairingView} from './ui/pairing-view.mjs?v=1';
-import {CHANNEL,decodeCode,localCode} from './rtc-peer.js?v=92';
+import {CHANNEL,decodeCode,localCode} from './rtc-peer.js?v=96';
 
-import {invitationLink,matchStore,replicaStore,seedCheckpoint,matchLock,scanMatchSaves,deleteMatchSaves} from './match-save.js?v=92';
+import {invitationLink,matchStore,replicaStore,seedCheckpoint,matchLock,scanMatchSaves,deleteMatchSaves} from './match-save.js?v=96';
 
-import {matchLink,recentMatches,listenReply,forwardReply,parseMatchLink as parseLink} from './match-links.js?v=92';
-import {lobbyCall,lobbyKey,knownGuest,rememberGuest,knownHost,rememberHost,adoptHostKey,retireHost} from './lobby-client.js?v=92';
-import {rememberRemoved,isRemoved} from './removed-rooms.js?v=92';
-import {isMuxFlight} from './flight-mux.js?v=92';
-import {signalHangar} from './hangar-client.js?v=92';
+import {matchLink,recentMatches,listenReply,forwardReply,parseMatchLink as parseLink} from './match-links.js?v=96';
+import {lobbyCall,lobbyKey,knownGuest,rememberGuest,knownHost,rememberHost,adoptHostKey,retireHost} from './lobby-client.js?v=96';
+import {rememberRemoved,isRemoved} from './removed-rooms.js?v=96';
+import {isMuxFlight} from './flight-mux.js?v=96';
+import {signalHangar} from './hangar-client.js?v=96';
 import {sectorFor,allPilots} from './world.js?v=4-v40';
 
 export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=()=>{},initial={},callsign='Piloto',bridge=null}){
@@ -49,11 +49,11 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   }
   const record=linkedMatch&&saves.read(linkedMatch);
   if(record){
-   draw('bookmark','Servidor '+short(linkedMatch)+' · Este dispositivo puede retomar su copia o entrar si el otro piloto ya está jugando.');
+   draw('bookmark','Servidor '+short(linkedMatch)+' · Continúa tu partida guardada o entra si el otro piloto ya está jugando.');
    ui.hidden.pairOnlineGuest=true;
    ui.hidden.pairResumeLinked=false;
   }else{
-   draw('bookmark','Servidor '+short(linkedMatch)+' · Abre la partida desde cualquier dispositivo que ya tenga una copia.');
+   draw('bookmark','Servidor '+short(linkedMatch)+' · Entra cuando el otro piloto esté jugando.');
   }
  }
  const savedList=by('pairSaved'),link=by('pairLink');
@@ -67,8 +67,8 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
     +' · Núcleos: '+Object.values(record.state.sectors).reduce((total,s)=>total+s.deliveries,0);
    b.onclick=()=>record.managed?enterRoom(record.id):hostOnline(record);
    const copy=document.createElement('button');
-   copy.type='button';copy.textContent='Copiar enlace de sala '+short(record.id);
-   copy.onclick=()=>{linkedMatch=record.id;recent.remember(record.id);return copyText(matchLink(location.href,record.id),'Enlace permanente copiado.');};
+   copy.type='button';copy.textContent='Copiar enlace del servidor '+short(record.id);
+   copy.onclick=()=>{linkedMatch=record.id;recent.remember(record.id);return copyText(matchLink(location.href,record.id),'Enlace del servidor copiado.');};
    const row=document.createElement('div');row.append(b,copy);return row;
   }));
   const known=new Set(records.map(r=>r.id));
@@ -77,7 +77,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   ui.hidden.pairRecentEmpty=links.length!==0;
   recentList.replaceChildren(...links.map(r=>{
    const a=document.createElement('a');a.href=matchLink(location.href,r.id);
-   a.textContent='Sala '+short(r.id)+' · Abrir servidor';
+   a.textContent='Servidor '+short(r.id)+' · Abrir servidor';
    return a;
   }));
  }
@@ -104,24 +104,24 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   ui.hidden.pairOutput=!['offer','answer','handoff-missing'].includes(step);
   ui.hidden.pairEntry=!['join','offer'].includes(step);
   ui.disabled.pairSubmit=step==='working';
-  ui.text.pairSubmit=step==='offer'?'Conectar al invitado':initial.offer?'Solicitar unirme':'Generar respuesta';
+  ui.text.pairSubmit=step==='offer'?'Conectar al invitado':initial.offer?'Solicitar unirme':'Crear respuesta';
   ui.text.pairInputLabel=step==='offer'?'Código de respuesta del invitado':'Código de invitación del anfitrión';
   ui.text.pairOutputLabel=step==='offer'?'Invitación para el invitado':'Respuesta para el anfitrión';
   ui.text.pairInstructions=({
-   idle:'El creador no es dueño. Cualquiera de los dos pilotos puede continuar el servidor desde su copia. Conecta ambos al mismo Wi-Fi.',
-   join:'Pega la invitación del anfitrión. Si abriste el enlace de invitación, ya está listo para generar la respuesta.',
-   working:'Preparando la conexión local…',
+   idle:'Juega con otro piloto conectado al mismo Wi-Fi. Cualquiera de los dos puede continuar la partida más tarde.',
+   join:'Pega la invitación del anfitrión. Si abriste el enlace de invitación, ya puedes crear la respuesta.',
+   working:'Preparando la conexión…',
    offer:'Comparte el enlace de invitación (o el código). Pega aquí la respuesta del invitado.',
-   answer:'Envía el enlace de respuesta al anfitrión. Déjalo abrir en el mismo navegador que tiene la partida. Mantén abierta esta página.',
-   approve:online?.admission?online.admission.name+' solicitó entrada desde el hangar. Autorizarlo no inicia el vuelo en su navegador.':online?.host?'Un invitado solicitó entrar. Si aceptas y conecta, ese navegador podrá volver a entrar a esta sala sin otra aprobación.':'Llegó una solicitud para unirse. Acepta solo si reconoces el enlace que acabas de abrir.',
-   bookmark:'El mismo enlace sirve para entrar al servidor o retomarlo desde este navegador.',
-   lobby:'El servidor está en marcha. Comparte el enlace permanente con el otro piloto.',
-   'guest-wait':'Esperando que el anfitrión prepare la conexión…',
-   'handoff':'Entregando la solicitud a la pestaña anfitriona de este navegador…',
-   'handoff-ok':'Vuelve a la pestaña anfitriona. Allí puedes aceptar o rechazar al invitado.',
-   'handoff-missing':'No se entregó la solicitud. Puedes copiar la respuesta y pegarla en la pestaña anfitriona.',
+   answer:'Envía el enlace de respuesta al anfitrión. Debe abrirlo en el navegador donde tiene la partida. No cierres esta página.',
+   approve:online?.admission?online.admission.name+' quiere entrar. Si lo aceptas, podrá unirse desde su hangar.':online?.host?'Otro piloto quiere entrar. Si lo aceptas, podrá volver más tarde sin pedir permiso.':'Llegó una solicitud para unirse. Acéptala solo si conoces a quien te envió el enlace.',
+   bookmark:'Usa este mismo enlace siempre que quieras volver al servidor.',
+   lobby:'El servidor está abierto. Comparte el enlace con el otro piloto.',
+   'guest-wait':'Esperando al otro piloto…',
+   'handoff':'Enviando la solicitud a la pestaña donde está tu partida…',
+   'handoff-ok':'Vuelve a la pestaña de tu partida para aceptar o rechazar al invitado.',
+   'handoff-missing':'No se pudo enviar la solicitud. Copia la respuesta y pégala en la pestaña de tu partida.',
    waiting:'Conectando los dos dispositivos…',
-   recovering:'El vuelo sigue abierto. El juego está comprobando quién puede continuar la simulación.',
+   recovering:'Tu vuelo sigue abierto. Estamos recuperando la conexión.',
    active:'Si un piloto sale, el otro puede seguir en el mismo servidor.',
   })[step]??'';
   ui.text.pairStatus=message??(step==='active'&&session?.host&&session.saved!==undefined?(session.saved?'Progreso guardado en este navegador.':'No se pudo guardar en este navegador.'):'');
@@ -132,7 +132,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   if(!recentPlan.length){listMatches();return;}
   ui.hidden.pairRecentCleanup=true;ui.hidden.pairRecentConfirm=false;
   const n=recentPlan.length;
-  ui.text.pairRecentDetails='Se olvidarán '+n+(n===1?' sala reciente':' salas recientes')+' de este navegador. Tus partidas guardadas y sus enlaces siguen funcionando.';
+  ui.text.pairRecentDetails='Se quitarán '+n+(n===1?' servidor reciente':' servidores recientes')+' de la lista. Tus partidas guardadas y sus enlaces siguen funcionando.';
   queueMicrotask(()=>{by('pairRecentCancel').focus();});
  };
  by('pairRecentCancel').onclick=()=>{closeRecentConfirm();queueMicrotask(()=>{cleanRecent.focus();});};
@@ -140,8 +140,8 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   if(!recentPlan)return;
   const result=recent.clearReviewed(recentPlan);
   closeRecentConfirm();listMatches();
-  ui.text.pairStatus=!result.ok?'No se pudo limpiar la lista.':result.cleared===0?'No quedaban salas de la lista anterior.':
-    result.cleared===1?'Se olvidó una sala reciente.':'Se olvidaron '+result.cleared+' salas recientes.';
+  ui.text.pairStatus=!result.ok?'No se pudo limpiar la lista.':result.cleared===0?'La lista ya estaba vacía.':
+    result.cleared===1?'Se quitó un servidor de la lista.':'Se quitaron '+result.cleared+' servidores de la lista.';
   queueMicrotask(()=>{(ui.hidden.pairRecentSection?exit:cleanRecent).focus();});
  };
  function localSize(bytes){
@@ -173,8 +173,8 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   const summary=outcome.removed.length?'Se borraron '+matches(outcome.removed.length)+' ('+localSize(outcome.bytes)+' aprox.).':'';
   const failure={
    busy:'Hay una partida abierta en otra pestaña. Ciérrala antes de borrar.',
-   changed:'Los guardados cambiaron. Revisa la lista y vuelve a confirmar.',
-   'no-locks':'Este navegador no puede comprobar si hay otras pestañas guardando partidas.',
+   changed:'Las partidas guardadas cambiaron. Revisa la lista y vuelve a confirmar.',
+   'no-locks':'No se pudo comprobar si hay partidas abiertas en otras pestañas. Ciérralas e inténtalo de nuevo.',
    storage:'El navegador no permitió completar el borrado.',
   }[outcome.status]??'';
   draw('idle',[summary,failure].filter(Boolean).join(' '));
@@ -209,8 +209,8 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   if(online?.host){
    if(old?.auto&&!old.playing)void onlineCall(online,'retry',{attempt:old.auto}).catch(()=>{});
    online.pending=null;
-   draw('lobby',(message+saved+' Compartiendo la sala para que el invitado pueda volver.').trim());
-   ui.text.network='Sala abierta';
+   draw('lobby',(message+saved+' El otro piloto puede volver a entrar.').trim());
+   ui.text.network='Servidor abierto';
   }else{
    if(online)stopOnline(false);
    if(linkedMatch){showLinked();if(message)ui.text.pairStatus=(message+saved).trim();}
@@ -222,11 +222,11 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
  function fail(error,s){
   if(session!==s)return;
   const known=error instanceof Error&&error.constructor===Error;
-  finish(known?error.message:'No se pudo conectar. Genera nuevos códigos y verifica que ambos estén en el mismo Wi-Fi.');
+  finish(known?error.message:'No se pudo conectar. Crea códigos nuevos y comprueba que ambos estén en el mismo Wi-Fi.');
  }
  function wait(s,ms){
   clearTimeout(s.timer);
-  s.timer=setTimeout(()=>{if(session===s)finish('No se completó la conexión. Revisa que estén en el mismo Wi-Fi, no en una red de invitados, y genera nuevos códigos.');},ms);
+  s.timer=setTimeout(()=>{if(session===s)finish('No se completó la conexión. Revisa que estén en el mismo Wi-Fi, no en una red de invitados, y crea códigos nuevos.');},ms);
  }
  function resumeSolo(lobby,checkpoint,{preserve=false}={}){
   if(!checkpoint||!onSolo||!owns(lobby))return false;
@@ -242,7 +242,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
     dispose();
     const saved=saves.read(s.matchId);
     if(saved&&resumeSolo(lobby,saved,{preserve:true})){
-     draw('lobby','El otro piloto salió. El servidor sigue activo.');
+     draw('lobby','El otro piloto salió. Puedes seguir jugando.');
      return;
     }
    }
@@ -315,14 +315,14 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   session=s;
   peer.addEventListener('connectionstatechange',()=>{
    if(session!==s)return;
-   if(['failed','closed'].includes(peer.connectionState))disconnected(s,'No hay conexión directa con el otro dispositivo.');
+   if(['failed','closed'].includes(peer.connectionState))disconnected(s,'No se pudo conectar con el otro dispositivo.');
   });
   if(host)bind(s,peer.createDataChannel(CHANNEL,{ordered:true}));
   else peer.addEventListener('datachannel',event=>bind(s,event.channel));
   return s;
  }
  toggle.onclick=()=>{
-  if(typeof RTCPeerConnection!=='function')draw('idle','Este navegador no permite WebRTC. Abre el juego en otro navegador.');
+  if(typeof RTCPeerConnection!=='function')draw('idle','Este navegador no permite jugar en red. Prueba con otro.');
   if(!session&&linkedMatch&&!temporaryCode&&!online)showLinked();
   if(!dialog.open)dialog.showModal();
  };
@@ -364,7 +364,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
      return 'received';
     });}catch{}
    }
-  }catch(error){if(s)fail(error,s);else finish('No se pudo crear la sala en este navegador.');}
+  }catch(error){if(s)fail(error,s);else finish('No se pudo crear la partida en este navegador.');}
  }
  by('pairHost').onclick=()=>hostOnline();
  manualHost.onclick=()=>{
@@ -433,7 +433,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
  };
  stable.onclick=()=>{
   const id=session?.matchId??linkedMatch;
-  if(id){recent.remember(id);return copyText(matchLink(location.href,id),'Enlace permanente copiado. No muestra si la sala está abierta.');}
+  if(id){recent.remember(id);return copyText(matchLink(location.href,id),'Enlace del servidor copiado.');}
  };
  async function forward(code){
   temporaryCode=code;out.value=code;draw('handoff');
@@ -442,8 +442,8 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   let result;
   try{result=await forwardReply(code,{signal:abort.signal});}catch{}
   if(abort.signal.aborted)return;
-  if(result==='received')draw('handoff-ok','Solicitud entregada a la pestaña anfitriona. Aún no se ha aceptado.');
-  else draw('handoff-missing',result==='busy'?'La pestaña anfitriona no puede recibir otra solicitud.':'No encontré la pestaña que generó esta invitación en este navegador.');
+  if(result==='received')draw('handoff-ok','Solicitud enviada a la pestaña de tu partida. Falta aceptarla.');
+  else draw('handoff-missing',result==='busy'?'Tu partida no puede recibir otra solicitud ahora.':'No se encontró en este navegador la partida de esta invitación.');
  }
  exit.onclick=async()=>{
   if(session?.transferring)return;
@@ -452,7 +452,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   if(bridge&&active)bridge.depart?.();
   if(s?.playing&&s.transferReady&&s.transfer&&online?.host){
    s.transferring=true;ui.hidden.pairExit=true;
-   ui.text.pairStatus='Guardando y dejando el servidor al otro piloto…';
+   ui.text.pairStatus='Guardando la partida…';
    const result=await s.transfer(crypto.randomUUID());
    if(session!==s)return;
    if(result!==false){
@@ -462,10 +462,10 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
     // our flight presence, not the room or the new coordinator's lease.
     stopOnline(false);
     if(key)void signalHangar('leave-flight',s.matchId,{},key).catch(()=>{});
-    message=result===true?'El otro piloto recibió el mando. El enlace sigue siendo el mismo.':
-     'El otro piloto comprobará quién tiene el mando antes de continuar.';
+    message=result===true?'Saliste del servidor. El otro piloto sigue jugando y el enlace es el mismo.':
+     'Saliste del servidor. El otro piloto podrá continuar en un momento.';
    }
-   else message='Saliste del servidor. El otro piloto puede continuar con su última copia.';
+   else message='Saliste del servidor. El otro piloto puede continuar la partida.';
   }
   finish(message,{closeOnline:true});
   if(bridge&&active)bridge.back(message);
@@ -521,7 +521,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
      if(!resuming||decision.mode!=='busy'||performance.now()-started>=26000)break;
      // The previous tab's keepalive close can arrive after this request.
      // Retry through the normal lease gate, keeping the local room lock.
-     bridge?.note?.('Esperando que el servidor confirme la sesión anterior…');
+     bridge?.note?.('Cerrando tu sesión anterior…');
      await new Promise(resolve=>setTimeout(resolve,800));
     }while(online===lobby);
     if(online!==lobby)return false;
@@ -544,12 +544,12 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
     if(online!==lobby)return false;
     lobby.deadline=started+22000;
    }
-   if(!owns(lobby))throw Error('La red tardó demasiado en confirmar el mando.');
+   if(!owns(lobby))throw Error('La conexión tardó demasiado. Inténtalo de nuevo.');
    if(lobby.key!==lobbyKey('host',room))adoptHostKey(room);
    rememberHost(room);setStanding(room);
    const checkpoint=saved?.state?{...saved,hostSlot:saved.hostSlot??'a',managed:true}:seedCheckpoint(crypto.randomUUID());
-   if(!saves.write(room,checkpoint)||!resumeSolo(lobby,checkpoint))throw Error('No se pudo guardar la copia del servidor en este navegador.');
-   draw('lobby','Servidor activo. Puedes jugar mientras se conecta el otro piloto.');
+   if(!saves.write(room,checkpoint)||!resumeSolo(lobby,checkpoint))throw Error('No se pudo guardar la partida en este navegador.');
+   draw('lobby','Ya puedes jugar mientras llega el otro piloto.');
    ui.text.network='Partida en red';
    if(onWire(room))lobby.unregister=bridge.register('host',channel=>viaFlight(lobby,channel));
    void hostPoll(lobby);
@@ -570,12 +570,12 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
     if(outcome===true||outcome===false)return outcome;
     if(outcome==='join'){await connectGuest(room);return true;}
     const messages={
-     wait:'El servidor está en espera. Para tu primer vuelo, espera a que el otro piloto pulse Jugar.',
-     paused:'Las nuevas entradas a este servidor están pausadas.',
+     wait:'Nadie está jugando. En tu primer vuelo, espera a que el otro piloto pulse Jugar.',
+     paused:'Este servidor no admite más pilotos por ahora.',
      busy:'Este navegador ya tiene el servidor abierto en otra pestaña.',
     };
     showLinked();
-    ui.text.pairStatus=messages[outcome]??'No se pudo determinar el estado del servidor.';
+    ui.text.pairStatus=messages[outcome]??'No se pudo comprobar el servidor.';
     return false;
    }
    if(saved?.managed)
@@ -598,7 +598,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   if(!onWire(room))return joinOnline(room);
   if(held&&online!==held)return;
   if(!held){stopOnline(false);dispose();}
-  if(!held?.reconnecting)draw('guest-wait','Esperando el canal directo de vuelo dentro de esta misma conexión.');
+  if(!held?.reconnecting)draw('guest-wait','Conectando con el otro piloto…');
   const lobby=held??{shared:true,host:false,managed:true,room,key:nodeKey(room),abort:new AbortController()};
   online=lobby;
   try{
@@ -615,9 +615,9 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
    }
    bridge.watch(state=>{
     if(online!==lobby||!dialog.open)return;
-    ui.text.pairStatus=state==='connected'?'Canal del hangar conectado. Esperando el canal de vuelo.':
-     state==='other-tab'?'El canal de este dispositivo está en otra pestaña del hangar.':
-     'Buscando la conexión directa con quien está jugando. Mantengan el mismo Wi-Fi.';
+    ui.text.pairStatus=state==='connected'?'Conectado. Entrando al vuelo…':
+     state==='other-tab'?'Ya tienes el hangar abierto en otra pestaña.':
+     'Conectando con el otro piloto. Sigan en el mismo Wi-Fi.';
    });
   }catch(error){
    if(online!==lobby)return;
@@ -640,7 +640,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   if(soloSave){soloSave();soloSave=null;}
   background=recovery;
   onTransition('Recuperando el vuelo…');
-  draw('recovering','El relevo se está comprobando en segundo plano.');
+  draw('recovering','Recuperando la conexión…');
   const current=()=>background===recovery;
   async function attempt(){
    if(!current())return;
@@ -677,8 +677,8 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
       lobby.release=null;stopOnline(false);background=recovery;
      }
     }
-    if(decision.mode==='paused')onTransition('Entradas pausadas · esperando al otro piloto');
-    if(decision.mode==='wait'&&!checkpoint)onTransition('Sin copia sincronizada · esperando al otro piloto');
+    if(decision.mode==='paused')onTransition('Servidor en pausa · esperando al otro piloto');
+    if(decision.mode==='wait'&&!checkpoint)onTransition('Esperando al otro piloto');
    }catch(error){
     if(!current())return;
     if(error.code==='room-deleted'||error.code==='forbidden'){
@@ -696,7 +696,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   cancelRecovery();
   const ticket=recoveryEpoch,end=Date.now()+38000;
   if(!dialog.open)dialog.showModal();
-  draw('bookmark','Se perdió la conexión. Buscando una forma de continuar con tu copia…');
+  draw('bookmark','Se perdió la conexión. Intentando continuar tu partida…');
   async function attempt(){
    if(ticket!==recoveryEpoch||session||online)return;
    // A graceful handoff may already have committed. Verify its receipt
@@ -734,7 +734,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   try{
    await signalHangar('decide',lobby.room,{request:current.id,accept},lobby.key);
    if(online===lobby){
-    lobby.admission=null;draw('lobby',accept?'Piloto autorizado. Puede entrar desde su hangar.':'Solicitud rechazada.');
+    lobby.admission=null;draw('lobby',accept?'Piloto aceptado. Puede entrar desde su hangar.':'Solicitud rechazada.');
    }
   }catch(error){
    if(online===lobby){
@@ -752,7 +752,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
     if(!dialog.open)dialog.showModal();
     queueMicrotask(()=>{by('pairAccept').focus();});
    }else if(!incoming&&lobby.admission){
-    lobby.admission=null;if(!lobby.pending)draw('lobby','La solicitud ya se resolvió o venció.');
+    lobby.admission=null;if(!lobby.pending)draw('lobby','Esta solicitud ya se respondió o caducó.');
    }
   }).catch(()=>{}).finally(()=>{lobby.hangarBusy=false;});
  }
@@ -760,7 +760,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
   if(online!==lobby)return;
   try{
    const started=performance.now();
-   if(!owns(lobby))throw Object.assign(Error('Venció el permiso temporal.'),{code:'lease'});
+   if(!owns(lobby))throw Object.assign(Error('La conexión tardó demasiado.'),{code:'lease'});
    const {request}=await onlineCall(lobby,'heartbeat');
    if(online!==lobby)return;
    lobby.deadline=started+22000;
@@ -822,13 +822,13 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
     const {accepted}=await lobbyCall('transfer-status',room,{key,lease:staged.lease});
     if(accepted){
      hasReceipt=true;
-     if(!saves.write(room,staged.checkpoint))throw Error('No se pudo guardar el relevo.');
+     if(!saves.write(room,staged.checkpoint))throw Error('No se pudo guardar la partida.');
      await hostOnline({id:room,...staged.checkpoint},staged.lease,key);
      promoted=Boolean(soloSave);
      if(promoted)replicas.remove(room);
     }
    }
-  }catch{if(dialog.open)ui.text.pairStatus='No se pudo confirmar el mando. Puedes reabrir el enlace y volver a intentar.';}
+  }catch{if(dialog.open)ui.text.pairStatus='No se pudo continuar la partida. Abre el enlace otra vez.';}
   finally{checking=false;}
   if(promoted)return;
   if(Date.now()<until)probeTimer=setTimeout(()=>void probePromotion(room,until),1200);
@@ -847,7 +847,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
    if(online===lobby){setStanding(room);await guestPoll(lobby);}
   }catch(error){
    if(online!==lobby&&lobby)return;
-   stopOnline(false);if(error.code==='room-deleted')deleted(room);else showLinked();ui.text.pairStatus=error.code==='offline'&&auto?'El anfitrión todavía no abrió la sala.':error.message;
+   stopOnline(false);if(error.code==='room-deleted')deleted(room);else showLinked();ui.text.pairStatus=error.code==='offline'&&auto?'El otro piloto todavía no abrió la partida.':error.message;
   }
  }
  async function guestPoll(lobby){
@@ -859,7 +859,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
    if(Date.now()>=lobby.until||data.status==='rejected'){finish(data.status==='rejected'?'No se aceptó esta solicitud.':'No se completó la conexión. Vuelve a intentarlo.',{open:true});return;}
    if(data.status==='offered'&&!session){
     const code=decodeCode(data.offer,'offer');
-    if(code.match!==lobby.room)throw Error('La invitación pertenece a otra sala.');
+    if(code.match!==lobby.room)throw Error('La invitación es de otra partida.');
     const s=begin(false,code.room);s.auto=lobby.attempt;s.matchId=lobby.room;
     await s.peer.setRemoteDescription({type:'offer',sdp:code.sdp});
     if(online!==lobby||session!==s)return;
@@ -867,7 +867,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
     if(online!==lobby||session!==s)return;
     await onlineCall(lobby,'answer',{code:answer});
    }
-   if(online===lobby)ui.text.pairStatus=data.status==='pending'?'Solicitud enviada. El anfitrión debe aceptarla.':'Conectando directamente con el anfitrión…';
+   if(online===lobby)ui.text.pairStatus=data.status==='pending'?'Solicitud enviada. Espera a que te acepten.':'Conectando con el otro piloto…';
   }catch(error){
    if(online!==lobby)return;
    if(error.code==='room-deleted'){deleted(lobby.room);finish(error.message,{open:true});return;}
@@ -893,7 +893,7 @@ export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=(
     // Keep it available for genuine admission/connection errors.
     const blocked=!online&&!soloSave&&!background;
     if(blocked&&!dialog.open)dialog.showModal();
-    if(!blocked&&!soloSave&&!session?.playing)bridge.note?.('Sincronizando tu nave con el servidor…');
+    if(!blocked&&!soloSave&&!session?.playing)bridge.note?.('Preparando tu nave…');
     onInitial({blocked});
    });
   }else{

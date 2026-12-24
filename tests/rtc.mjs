@@ -16,9 +16,9 @@ test('two copyable codes are typed and tied to the same room',()=>{
  assert.deepEqual(decodeCode(offer.slice(0,10)+'\n'+offer.slice(10),'offer'),{type:'offer',room:pc,sdp});
  assert.throws(()=>decodeCode(offer,'answer',pc),/respuesta/);
  assert.throws(()=>decodeCode(encodeCode('answer',tablet,sdp),'answer',pc),/otra/);
- assert.throws(()=>decodeCode(encodeCode('offer',pc,base),'offer'),/conexión local/);
- assert.throws(()=>decodeCode(encodeCode('offer',pc,sdp+'m=audio 9 UDP/TLS/RTP/SAVPF 111\r\n'),'offer'),/conexión local/);
- assert.throws(()=>decodeCode('O0.broken','offer'),/versión/);
+ assert.throws(()=>decodeCode(encodeCode('offer',pc,base),'offer'),/no es válido/);
+ assert.throws(()=>decodeCode(encodeCode('offer',pc,sdp+'m=audio 9 UDP/TLS/RTP/SAVPF 111\r\n'),'offer'),/no es válido/);
+ assert.throws(()=>decodeCode('O0.broken','offer'),/no sirve/);
 });
 test('complete ICE is awaited, including candidates added after setLocalDescription',async()=>{
  const abort=new AbortController(),peer=new EventTarget();
@@ -83,7 +83,7 @@ test('congestion coalesces steer/snapshots without queuing unbounded data; a rel
  assert.equal(a.h.frames.length,before);
  assert.equal(a.ends.length,0);
  assert.equal(a.guest.input({kind:'stop'}),false);
- assert.match(a.ends[0],/saturada/);
+ assert.match(a.ends[0],/demasiado lenta/);
 });
 test('an explicit host exit ends the guest session; silence also times out',()=>{
  const a=arena();a.host.close();
@@ -293,7 +293,7 @@ test('a peer keeps a replica, resumes without the creator and merges its own new
  authoritative=false;
  assert.equal(a.host.input({kind:'move',x:900,y:590}),false);
  a.advance(50);
- assert.match(a.ends[0],/sin permiso/);
+ assert.match(a.ends[0],/Se perdió la partida/);
  let soloState,restarted;
  const solo=connectSoloRoom({id:tablet,checkpoint:backup,clock:a.clock,scheduler:a.scheduler,
   onState:s=>soloState=s,onSave:c=>{restarted=c;return true;}});
