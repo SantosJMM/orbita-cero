@@ -1,11 +1,11 @@
-import {projectEscortReadout} from './escort-readout.mjs?v=99';
-import {salvageGoal} from '../cells/pvp/domain/loot.mjs?v=99';
-import {BOUNTY_CREDITS,bountyOn,creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=99';
+import {projectEscortReadout} from './escort-readout.mjs?v=100';
+import {salvageGoal} from '../cells/pvp/domain/loot.mjs?v=100';
+import {BOUNTY_CREDITS,bountyOn,creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=100';
 import {sectorTitle} from '../sectors.js?v=3-v40';
 import {RANGE,docked} from '../sim.js?v=98';
 import {contractOf} from '../cells/missions/contracts.mjs?v=98';
 import {MAX_LEVEL,dangerLevel,pendingCredits} from '../cells/missions/danger.mjs?v=99';
-import {canBoost} from '../cells/ships/loadout.mjs?v=98';
+import {canBoost,guarded} from '../cells/ships/loadout.mjs?v=100';
 import {LAB_CELL} from '../lab-geometry.js?v=2-v40';
 
 // Presentation only. Consumes the visible sector snapshot; never mutates it.
@@ -77,7 +77,7 @@ export function projectFlightReadout({
   const disposition=observedDrone.kind==='scout'?'No dispara salvo que lo provoques':observedDrone.kind==='interceptor'?'Acude cuando otro dron pide ayuda':'Vigila su territorio';
   const awareness=observedDrone.mode==='scan'?'Está escaneando: dispárale para interrumpirlo':observedDrone.mode==='investigate'?'Investiga la última posición conocida':observedDrone.mode==='withdraw'?'Vuelve a su base':observedDrone.mode==='retreat'?'Casco crítico: se está retirando':observedDrone.mode==='return'?'Regresa a su zona':observedDrone.aim?.id===id?'Está apuntando: cambia de rumbo':alert?'En alerta por tu disparo':observedDrone.tracking===id?'Te está siguiendo':observedDrone.tracking?'Sigue al otro piloto':playableCells?disposition:'Sin contacto';
   data.alert=String(alert);
-  text.droneAwareness=pilotTarget?'Piloto rival · '+(bountyOn(observedDrone)?'derribarlo da '+BOUNTY_CREDITS+' cr.':'sin recompensa hasta su próxima entrega'):awareness;
+  text.droneAwareness=pilotTarget?'Piloto rival · '+(guarded(observedDrone)?'acaba de reaparecer, aún no puedes dañarlo':bountyOn(observedDrone)?'derribarlo da '+BOUNTY_CREDITS+' cr.':'sin recompensa hasta su próxima entrega'):awareness;
  }
  const hostiles=Object.values(state.enemies??{}),enemyCount=hostiles.filter(d=>d.hp>0).length;
  if(playableCells){

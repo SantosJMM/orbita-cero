@@ -1,8 +1,8 @@
-import {ShipView} from './ship-view.mjs?v=98';
+import {ShipView} from './ship-view.mjs?v=100';
 import {destructionHistory,shipExplosions} from './ship-explosion.mjs?v=1';
-import {artFor} from './ship-art.mjs?v=99';
+import {artFor} from './ship-art.mjs?v=100';
 import {enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=99';
-import {DEFAULT_SHIP,SHIP_PROFILES,shieldCapacity} from '../cells/ships/loadout.mjs?v=98';
+import {DEFAULT_SHIP,SHIP_PROFILES,shieldCapacity} from '../cells/ships/loadout.mjs?v=100';
 import {DRONE,DRONE_HP,clamp} from '../sim.js?v=98';
 import {C,FIGHTER,DRONE_HULL,font,bake,disk,polygon} from './phaser-shapes.js?v=1';
 

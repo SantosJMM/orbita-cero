@@ -96,6 +96,10 @@ Cada núcleo entregado da 50 créditos de juego. En la estación puedes subir el
 
 Tras tu primer derribo, el peligro sube cada 30 segundos que pases fuera de la estación, hasta el nivel 3. Los enemigos hacen más daño, vuelven antes y, desde el nivel 2, un Interceptor sale a buscarte. A cambio, cada derribo suma 30, 60 o 90 créditos extra. Los cobras al entrar en la estación y los pierdes si te destruyen. [Reglas](docs/cells-economy.md#rising-danger).
 
+## Protección al reaparecer en Celdas
+
+Al reaparecer tienes 3 segundos en los que ni los enemigos ni otros pilotos pueden dañarte. La protección termina antes si disparas o recoges un núcleo que soltó otro piloto. [Reglas](docs/cells-ship-loadout.md#protection-after-respawn).
+
 ## Contrato cooperativo: rescate escoltado
 
 El piloto que interrumpe una amenaza real contra quien transporta un núcleo recibe 25 créditos. El transportista cobra 75 al entregarlo. El rescate sin escolta sigue pagando 50 créditos; un mismo núcleo no puede pagar dos escoltas. [Reglas y pruebas](docs/cells-economy.md).

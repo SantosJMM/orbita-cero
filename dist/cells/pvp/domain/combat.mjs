@@ -2,8 +2,8 @@
 // or either player's browser. The same fitting governs PvE and PvP.
 import {RANGE,distance,docked,obstruction} from '../../../sim.js?v=98';
 import {LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
-import {impactShip,shieldContact,startWeaponCycle,weaponOf,weaponReady} from '../../ships/loadout.mjs?v=98';
-import {claimBounty} from '../../ships/economy.mjs?v=99';
+import {guarded,impactShip,shieldContact,startWeaponCycle,weaponOf,weaponReady} from '../../ships/loadout.mjs?v=100';
+import {claimBounty} from '../../ships/economy.mjs?v=100';
 import {isPilotId} from '../../../rtc-peer.js?v=96';
 
 const life=n=>Number.isSafeInteger(n)&&n>0;
@@ -19,7 +19,7 @@ export function createPilotCombat({pilots,onBeam=()=>{},onDefeat=()=>{}}){
  function fire(id,cmd,t){
   const p=pilots[id],q=pilots[cmd.target];
   if(id===cmd.target||!p?.hp||!q?.hp||!p.fit||!q.fit||
-    p.life!==cmd.attackerLife||q.life!==cmd.life||
+    p.life!==cmd.attackerLife||q.life!==cmd.life||guarded(q)||
     !weaponReady(p,t)||docked(p,LAB_SECTOR)||docked(q,LAB_SECTOR)||distance(p,q)>RANGE)return false;
   startWeaponCycle(p,t);
   const rock=obstruction(p,q,LAB_SECTOR);

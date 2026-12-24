@@ -1,5 +1,5 @@
 import {mapPaint,preloadMapArt} from './render/map-art.mjs?v=1';
-import {preloadVigiaEffects} from './render/ship-view.mjs?v=98';
+import {preloadVigiaEffects} from './render/ship-view.mjs?v=100';
 import {preloadDestruction} from './render/ship-explosion.mjs?v=1';
 import {DRONE,RANGE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE} from './sim.js?v=98';
 
@@ -8,9 +8,9 @@ import {sectorOf,SECTOR_IDS,sectorTitle} from './sectors.js?v=3-v40';
 import {LAB_CELL,LAB_SECTOR} from './lab-geometry.js?v=2-v40';
 
 import {C,TAU,font,line,ring,disk,dashedRing,polygon,bake} from './render/phaser-shapes.js?v=1';
-import {flightObjects,droneColor} from './render/phaser-flight-objects.js?v=99';
+import {flightObjects,droneColor} from './render/phaser-flight-objects.js?v=100';
 
-import {preloadShipArt} from './render/ship-art.mjs?v=99';
+import {preloadShipArt} from './render/ship-art.mjs?v=100';
 
 const STAR_W=578,STAR_H=448;
 const STARS=Array.from({length:72},(_,i)=>({x:((i*1579+73)%2671)/2671,y:((i*i*179+19)%2711)/2711,r:i%8===0?1.7:.7,l:(i%3+1)/3}));

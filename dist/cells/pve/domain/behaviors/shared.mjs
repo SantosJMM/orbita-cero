@@ -1,4 +1,4 @@
-import {impactShip,shieldContact} from '../../../ships/loadout.mjs?v=98';
+import {impactShip,shieldContact} from '../../../ships/loadout.mjs?v=100';
 import {distance,obstruction} from '../../../../sim.js?v=98';
 import {LAB_SECTOR} from '../../../../lab-geometry.js?v=2-v40';
 import {enemyDamage} from '../../../missions/danger.mjs?v=99';

@@ -1,4 +1,4 @@
-import {DEFAULT_SHIP,SHIP_PROFILES,resetFit,startWeaponCycle,weaponOf,weaponReady,REINFORCED_SHIELD,isModule} from '../../ships/loadout.mjs?v=98';
+import {DEFAULT_SHIP,SHIP_PROFILES,guarded,resetFit,startGuard,startWeaponCycle,weaponOf,weaponReady,REINFORCED_SHIELD,isModule} from '../../ships/loadout.mjs?v=100';
 // The authoritative rules. A read-only replica lookup only informs population
 // pacing. Network I/O, message validation, and rendering stay outside this module.
 import {RANGE,docked,distance,obstruction} from '../../../sim.js?v=98';
@@ -6,11 +6,11 @@ import {LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
 import {WAVE_DELAY,HUNT_DELAY,HUNT_LEVEL,SPAWN_GAP,ALERT_MS,ENEMIES,slots,cell,stats,spawnSlots,slotFor,slotsForSimulation} from './profiles.mjs?v=99';
 import {positions,pilotReturn,near,rangeCell,pickSpawn} from './arena.mjs?v=99';
 import {adoptScout,mobile,newest,offerScout,otherCell,unitCell} from './scout-transfer.mjs?v=99';
-import {enemyStrategies} from './behaviors/index.mjs?v=99';
+import {enemyStrategies} from './behaviors/index.mjs?v=100';
 
-import {purchaseModule} from '../../ships/economy.mjs?v=99';
+import {purchaseModule} from '../../ships/economy.mjs?v=100';
 import {dangerLevel,returnFactor} from '../../missions/danger.mjs?v=99';
-import {protectCarrier} from '../../missions/escort.mjs?v=99';
+import {protectCarrier} from '../../missions/escort.mjs?v=100';
 
 export const combatCommand=m=>m?.kind==='purchase-shield'?{kind:'purchase-module',module:REINFORCED_SHIELD}:
  m?.kind==='purchase-module'&&isModule(m.module)?{kind:'purchase-module',module:m.module}:m?.kind==='respawn'?{kind:'respawn'}:
@@ -60,7 +60,7 @@ export function createCombat({army,waves,gates,readReplica,onBeam,onDefeat=()=>{
    const clearance=q=>Math.min(...threats.map(d=>distance(q,d)),3200);
    const spawn=[...pilotReturn[k]].filter(q=>near(q.x,q.y)).sort((a,b)=>clearance(b)-clearance(a))[0];
    Object.assign(p,spawn,{hp:SHIP_PROFILES[p.fit?.profile??DEFAULT_SHIP].hull,life:p.life+1,back:0,hurt:0,cool:t+800,x2:null,y2:null,route:null,routeGoal:null,steerUntil:0});
-   resetFit(p);
+   resetFit(p);startGuard(p);
    return true;
   }
   const k=cmd.target.slice(6),d=army[k];
@@ -82,6 +82,7 @@ export function createCombat({army,waves,gates,readReplica,onBeam,onDefeat=()=>{
   const moved=new Set();
   for(const base of owns){
    const live=Object.entries(pilots).filter(([id,p])=>id!==exclude&&p.hp&&rangeCell(p,base)&&!docked(p,LAB_SECTOR));
+   const targets=live.filter(([,p])=>!guarded(p));
    heat[base]=Math.max(0,...live.map(([,p])=>dangerLevel(p)));
    if(live.length&&army[slotFor(base,'guard')])waves[base]??=t+WAVE_DELAY;
    for(const k of slotsForSimulation(base)){
@@ -108,7 +109,7 @@ export function createCombat({army,waves,gates,readReplica,onBeam,onDefeat=()=>{
     d.home??=positions[k][0];
     const mates=Object.entries(army).filter(([other,p])=>other!==k&&unitCell(other,p)===base&&p.hp).map(([,p])=>p);
     const reportSlot=slotFor(base,'interceptor'),reinforcement=army[reportSlot];
-    enemyStrategies[spec.kind]({d,k,base,spec,live,dt,t,mates,reinforcementActive:Boolean(reinforcement?.hp),onBeam,onCross(){
+    enemyStrategies[spec.kind]({d,k,base,spec,live:targets,dt,t,mates,reinforcementActive:Boolean(reinforcement?.hp),onBeam,onCross(){
      offerScout(d);
      if(owns.includes(otherCell(base))){Object.assign(d,adoptScout(k,d));moved.add(k);}
     },onReport(report){
@@ -118,7 +119,7 @@ export function createCombat({army,waves,gates,readReplica,onBeam,onDefeat=()=>{
     }});
     if(arrival==='hunt'&&!d.hp)d.back=t+HUNT_DELAY;
    }
-   hunt(base,live,pilots,t);
+   hunt(base,targets,pilots,t);
   }
  }
  return {fire,step};

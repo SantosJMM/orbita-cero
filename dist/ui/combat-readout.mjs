@@ -1,6 +1,6 @@
 import {enemyBrief,enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=99';
 import {enemyDamage} from '../cells/missions/danger.mjs?v=99';
-import {SHIP_PROFILES,WEAPONS,shieldCapacity,weaponOf} from '../cells/ships/loadout.mjs?v=98';
+import {SHIP_PROFILES,guarded,WEAPONS,shieldCapacity,weaponOf} from '../cells/ships/loadout.mjs?v=100';
 import {DRONE} from '../sim.js?v=98';
 
 export const EMPTY_COMBAT_READOUT=Object.freeze({
@@ -28,7 +28,7 @@ export function projectCombatReadout({cells=false,own=null,targetId=null,target=
  if(!profile||!weapon)return {...EMPTY_COMBAT_READOUT,...aim};
 
  const maxShield=shieldCapacity(fit);
- const shieldStatus=own.hp>0&&fit.shield<maxShield?
+ const shieldStatus=own.hp>0&&guarded(own)?'Protección '+Math.ceil(fit.guardLeft/1000)+' s':own.hp>0&&fit.shield<maxShield?
   fit.shieldWait>0?'Recarga en '+Math.ceil(fit.shieldWait/1000)+' s':'Recuperando escudo':'';
  return {fitted:true,shield:Math.floor(fit.shield),maxShield,shieldStatus,
   weapon:weapon.name+(fit.weaponModule?' · '+weaponOf(own).damage+' daño':'')+(fit.weaponWait>0?' · Recargando':''),...aim};

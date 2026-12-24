@@ -2,7 +2,8 @@
 // worth the same as any other delivery but keeps its own count, because its
 // new owner never defeated the drone it came from.
 import {CORE_TTL,distance} from '../../../sim.js?v=98';
-import {emptyProgress} from '../../ships/economy.mjs?v=99';
+import {endGuard} from '../../ships/loadout.mjs?v=100';
+import {emptyProgress} from '../../ships/economy.mjs?v=100';
 
 const PICKUP=58,LIMIT=50;
 
@@ -24,6 +25,7 @@ export function collectLoot(loot,pilots,t){
   if(!near)return true;
   const {slot,life,x,y}=item;
   (near.progress??=emptyProgress()).core={slot,life,x,y,carried:true,looted:true};
+  endGuard(near);
   return false;
  });
 }
