@@ -55,6 +55,7 @@ export async function handleCellsMulti(req, db, now = Date.now()) {
  if (p.op === 'admissions')
   return json({status: 'approved', creator: isCreator, pending: isCreator ? await pendingRequests(ctx) : []});
  if (p.op === 'admission-decision' || p.op === 'decide') return decideAdmission(ctx, r, m, isCreator);
+ if (p.op === 'remove') return removePilot(ctx, isCreator);
  if (p.op === 'resume') return resumeFlight(ctx, r);
 
  if (m.connection !== p.connection) return fail('connection-replaced', 409);
@@ -147,6 +148,8 @@ async function joinFlight({now, p, sql, hash}, r, m) {
  const stale = now - REQUEST_LIFE;
  if (m?.status === 'approved' || (m?.status === 'pending' && m.seen > stale))
   return json({status: m.status, expires: r.expires});
+ // A refused or removed pilot has to wait before asking again.
+ if (m && m.status !== 'pending' && m.seen > stale) return json({status: m.status, expires: r.expires});
  await sql(`DELETE FROM cell_pilots WHERE flight=? AND status!='approved' AND seen<=?`, p.id, stale).run();
  const result = await sql(
   `INSERT INTO cell_pilots(flight,id,key_hash,name,weapon,status,joined,seen,connection)
@@ -199,10 +202,11 @@ async function decideAdmission(ctx, r, m, isCreator) {
  const viaFlight = p.op === 'decide' && m.connection === p.connection && holdsLease(ctx, r);
  if (!(isCreator || viaFlight) || !uuid(p.target) || typeof p.approve !== 'boolean') return fail('forbidden', 403);
  const change = await sql(
-  `UPDATE cell_pilots SET status=? WHERE flight=? AND id=? AND status='pending' AND seen>?
+  `UPDATE cell_pilots SET status=?,seen=MAX(seen,?) WHERE flight=? AND id=? AND status='pending' AND seen>?
    AND (?=1 OR EXISTS(SELECT 1 FROM cell_flights WHERE id=? AND leader=? AND epoch=? AND lease_until>?
     AND EXISTS(SELECT 1 FROM cell_pilots WHERE flight=? AND id=? AND connection=?)))`,
   p.approve ? 'approved' : 'denied',
+  p.approve ? 0 : now,
   p.id,
   p.target,
   now - REQUEST_LIFE,
@@ -216,6 +220,27 @@ async function decideAdmission(ctx, r, m, isCreator) {
   p.connection,
  ).run();
  return change.meta.changes ? json({ok: true}) : fail('request-expired', 409);
+}
+
+// Only the creator removes pilots: any member can win the simulation lease, so
+// that role must not be able to expel the others. A new connection value also
+// fences requests of the removed pilot that are already on their way.
+async function removePilot({db, now, p, sql}, isCreator) {
+ if (!isCreator || !uuid(p.target) || p.target === p.pilot) return fail('forbidden', 403);
+ const [change] = await db.batch([
+  sql(
+   `UPDATE cell_pilots SET status='removed',seen=?,connection=?,commands='[]'
+    WHERE flight=? AND id=? AND status='approved'`,
+   now,
+   crypto.randomUUID(),
+   p.id,
+   p.target,
+  ),
+  // Free the lease at once so another pilot continues from the last save.
+  sql('UPDATE cell_flights SET lease_until=0 WHERE id=? AND leader=?', p.id, p.target),
+  sql('DELETE FROM cell_signals WHERE flight=? AND (sender=? OR recipient=?)', p.id, p.target, p.target),
+ ]);
+ return change.meta.changes ? json({ok: true}) : fail('unknown-pilot', 409);
 }
 
 // Only a newly resumed connection can supersede the old one; old heartbeats
@@ -354,7 +379,9 @@ async function syncFlight(ctx, r, isCreator) {
  if (leaving) return json({ok: true});
 
  r = await ctx.room();
- if ((await ctx.pilot())?.connection !== p.connection) return fail('connection-replaced', 409);
+ const current = await ctx.pilot();
+ if (current && current.status !== 'approved') return json({status: current.status, expires: r.expires});
+ if (current?.connection !== p.connection) return fail('connection-replaced', 409);
  if (r.lease_until <= now) {
   // Election: first active approved browser to CAS after old lease expiry.
   // Never elect a new simulator without the last checkpoint, except before
@@ -405,6 +432,7 @@ async function flightState(ctx, r, isCreator, checkpointAck) {
   epoch: r.epoch,
   lease: Math.max(0, Math.min(LEADER_LEASE, r.lease_until - now)),
   expires: r.expires,
+  creator: isCreator,
   members: approved.map(({id, name, weapon, connection, online}) => ({id, name, weapon, connection, online})),
   pending: isLeader || isCreator ? await pendingRequests(ctx) : [],
   inputs: isLeader ? approved.filter(x => x.online).map(x => ({id: x.id, commands: JSON.parse(x.commands)})) : [],
