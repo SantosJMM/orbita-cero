@@ -59,8 +59,9 @@ button:disabled{cursor:default}
 @media(max-width:680px),(max-height:545px){#mapScale{padding:0 6px 4px;font-size:.7rem}}
 .partner{padding:6px 10px}#position{white-space:nowrap;font-size:.69rem}.rangeDistance b{white-space:nowrap}
 .tacStats{padding-bottom:8px}
-#targetStatus,#droneState,.tally,.rangeLegend{padding:0 10px}
+#targetStatus,#enemyBrief,#droneState,.tally,.rangeLegend{padding:0 10px}
 #targetStatus{color:#b7d6ee}
+#enemyBrief{font-size:.72rem;color:#c3d6e8}
 #droneState{margin-top:3px;font-weight:680}
 .tally{display:grid;gap:2px;margin-top:6px;color:#a5bbce;font-size:.74rem}
 .rangeLegend{margin-top:8px;padding-top:6px;border-top:1px solid var(--edge)}
@@ -115,7 +116,7 @@ button:disabled{cursor:default}
  .brand{gap:7px}.brand h1{font-size:1rem;letter-spacing:.1em}.sector{font-size:.7rem;margin-top:4px}
  .connection{display:none}#network,.hudMenu summary{padding:0 9px;font-size:.77rem}.hudMenu summary span{display:none}
  .tactical{top:max(62px,calc(env(safe-area-inset-top) + 49px));width:145px;gap:4px}.railHead{padding:5px 6px}.tacStats{padding-bottom:5px}
- #targetStatus,#droneState,.tally,.rangeLegend{padding-inline:6px}.tally{font-size:.71rem}.rangeKey{font-size:.7rem}
+ #targetStatus,#enemyBrief,#droneState,.tally,.rangeLegend{padding-inline:6px}.tally{font-size:.71rem}.rangeKey{font-size:.7rem}
  .bottom{bottom:max(8px,env(safe-area-inset-bottom));flex-direction:column;align-items:stretch;gap:5px}
  .pilot{flex:none;padding:6px 9px}.pilotTop{font-size:.78rem}.mission{font-size:.76rem}
  #hp{margin:5px 0;height:5px}#hint{font-size:.72rem;line-height:1.25;margin:2px 0 0}
