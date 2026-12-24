@@ -1,7 +1,7 @@
 import {handleCellsMulti} from './cells-multi.mjs';
-import {handleCellsRelay} from './cells-relay.mjs';
 import {creatorLabAccess, handleCreator} from './creator.mjs';
 import {handleHangar} from './hangar.mjs';
+import {fail} from './http.mjs';
 import {handleLobby} from './lobby.mjs';
 
 const types = {
@@ -20,7 +20,9 @@ export const router = assets => ({
   if (url.pathname === '/api/hangar') return handleHangar(request, env?.DB);
   if (url.pathname === '/api/creator') return handleCreator(request, env);
   if (url.pathname === '/api/cells-v2') return handleCellsMulti(request, env?.DB);
-  if (url.pathname === '/api/cells') return handleCellsRelay(request, env?.DB);
+  // Two-seat flights are gone. Tabs that still run the old code treat 410 as
+  // an expired flight, so they stop and offer a new one.
+  if (url.pathname === '/api/cells') return fail('expired', 410);
   if (url.pathname === '/api/lobby') return handleLobby(request, env?.DB);
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Método no permitido', {status: 405});
   const path = url.pathname === '/' ? '/index.html' : url.pathname === '/favicon.ico' ? '/favicon.svg' : url.pathname;

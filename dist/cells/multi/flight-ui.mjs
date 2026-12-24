@@ -1,11 +1,9 @@
-import {mountCellsView} from '../../ui/cells-view.mjs?v=92';
-import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from '../ships/loadout.mjs?v=82';
-import {P01} from '../cells-node.mjs?v=92';
+import {mountCellsView} from '../../ui/cells-view.mjs?v=93';
+import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from '../ships/loadout.mjs?v=93';
 import {fresh} from '../../sim.js?v=waypoint1-v40';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
-import {multiLink,multiURL,multiRecovery} from './identity.mjs?v=92';
-import {multiTransport} from './transport.mjs?v=92';
-export {P01};
+import {multiLink,multiURL,multiRecovery} from './identity.mjs?v=93';
+import {multiTransport} from './transport.mjs?v=93';
 export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}){
  const {model:ui}=mountCellsView(document),dialog=by('cellDialog'),select=by('cellWeapon');
  const intent=multiLink(location.href);
@@ -20,9 +18,8 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
  let seat=null,busy=false,closed=false,request=null,wasReady=false,admissionStatus=null,crewShown='';
  const text=(id,value)=>{ui.text[id]=value;};
  text('cellLiveTitle','Vuelo por Celdas');text('cellPairTitle','Invitación a Celdas');
- text('cellPairOpen','Invitación');by('cellJoinArmed').textContent='Solicitar entrada';by('cellApprove').textContent='Admitir piloto';ui.hidden.cellStart=true;ui.hidden.cellOnlineSetup=false;ui.hidden.cellManualSetup=true;
- ui.hidden.cellHome=true;ui.hidden.cellLeaveFlight=false;ui.hidden.cellFlightHint=false;
- for(const key of ['cellDropAtCommit','cellDisconnect','cellResend','cellRetries'])ui.hidden[key]=true;
+ text('cellPairOpen','Invitación');by('cellJoinArmed').textContent='Solicitar entrada';by('cellApprove').textContent='Admitir piloto';
+ ui.hidden.cellLeaveFlight=false;ui.hidden.cellFlightHint=false;
  ui.hidden.cellJoinArmed=!intent?.invite;ui.hidden.cellCreateLink=!!intent;ui.hidden.cellFitting=!!restored;
  text('cellOnlineHelp',intent?.invite?'Elige tu arma y pulsa Solicitar entrada. Solo podrás volar cuando acepten tu solicitud.':'Inicia un vuelo e invita a tus amigos. No necesitan una cuenta ChatGPT.');
  text('cellLabStatus','Sin conexión');

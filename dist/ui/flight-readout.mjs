@@ -1,5 +1,5 @@
-import {projectEscortReadout} from './escort-readout.mjs?v=83r1';
-import {creditsOf} from '../cells/ships/economy.mjs?v=83r1';
+import {projectEscortReadout} from './escort-readout.mjs?v=93';
+import {creditsOf} from '../cells/ships/economy.mjs?v=93';
 import {sectorTitle} from '../sectors.js?v=3-v40';
 import {RANGE,docked} from '../sim.js?v=waypoint1-v40';
 import {LAB_CELL} from '../lab-geometry.js?v=2-v40';
@@ -7,7 +7,7 @@ import {LAB_CELL} from '../lab-geometry.js?v=2-v40';
 // Presentation only. Consumes the visible sector snapshot; never mutates it.
 export function projectFlightReadout({
  state,own,id,sector,demo,measurement,visibleView,inCellLab,now,targetId,observedDrone,preferredEnemyAlive,
- gateAvailable,localMission,playableCells,pvpEnabled=false,pilotTarget=false,nativeCells,launch,host,inNetwork,continuing,recovering,autoTarget,
+ gateAvailable,localMission,playableCells,pilotTarget=false,launch,host,inNetwork,continuing,recovering,autoTarget,
  ownCallsign,steering,touchMode,
 }){
  const count=state.pilotCount??0;
@@ -23,7 +23,7 @@ export function projectFlightReadout({
  text.sectorLabel=banner;
  text.hullText=own?Math.ceil(own.hp)+'%':'—';
  const partner=state.partnerSector;
- hidden.partnerSector=nativeCells||partner==null;
+ hidden.partnerSector=playableCells||partner==null;
  if(partner!=null)text.partnerSector=inCellLab?'Compañero · mismo mapa':'Compañero · '+sectorTitle(partner);
  const nextGate=gateAvailable?'Cruzar al '+sectorTitle(sector.gate.to).toLowerCase():'Ir al portal';
  hidden.portal=!sector.gate;
@@ -43,7 +43,7 @@ export function projectFlightReadout({
  text.navigation=routeLabel??'';
  value.hp=own?.hp??0;
  text.score=state.score.a+' : '+state.score.b;
- hidden.pvpStats=!pvpEnabled;
+ hidden.pvpStats=!playableCells;
  text.pvpStats='PvP · Bajas '+(own?.pvp?.kills??0)+' · Derrotas '+(own?.pvp?.deaths??0);
  hidden.laserStatus=!autoTarget;
  const label=autoTarget?'Cortar láser':'Láser';

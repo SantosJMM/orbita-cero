@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import {newFit,stepFit} from '../dist/cells/ships/loadout.mjs';
 import {salvage,settleSalvage,creditsOf,readProgress} from '../dist/cells/ships/economy.mjs';
 import {cellCombat} from '../dist/cells/cells-pve.mjs';
-import {createCellNode,P01,P03} from '../dist/cells/cells-node.mjs';
+import {multiSimulation} from '../dist/cells/multi/simulation.mjs';
 import {escortTarget} from '../dist/cells/missions/escort.mjs';
 import {projectEscortReadout} from '../dist/ui/escort-readout.mjs';
 import {sectorOf} from '../dist/sectors.js';
 import {LAB_SECTOR} from '../dist/lab-geometry.js';
 
+const P01=crypto.randomUUID(),P03=crypto.randomUUID();
 const fit={profile:'vigia',weapon:'laser'},dock=sectorOf(LAB_SECTOR).dock;
 const ship=(x,y,slot='a')=>({x,y,a:0,hp:100,life:1,slot,fit:newFit(fit)});
 const hostile=(x,y,hp=160)=>({x,y,a:0,hp,life:1,cool:1000,back:0,hurt:0,home:{x,y}});
@@ -121,66 +122,29 @@ test('a lossy extraction does not pay a carrier, and valid receipts are copied a
  assert.equal(carrier.progress.core,null);
 });
 
-test('remote escort action reaches the one cell owner, survives transfer, reload and survivor takeover',()=>{
- let t=10000,queue=[],A,B;
- const session=crypto.randomUUID(),instances={A:crypto.randomUUID(),B:crypto.randomUUID()};
- const spawn=(side,restore)=>createCellNode({side,session,instance:instances[side],clock:()=>t,
-  playable:true,combat:true,managed:true,loadout:fit,restore});
- const connect=()=>{
-  A.attach(p=>{queue.push([B,structuredClone(p)]);return true;});
-  B.attach(p=>{queue.push([A,structuredClone(p)]);return true;});
- };
- const lease=()=>{for(const n of [A,B])n.authority({epoch:0,until:t+6500,peerPresent:true});};
- const frames=(n,renew=true)=>{
-  for(let i=0;i<n;i++){
-   t+=50;if(renew)lease();
-   A.step();B.step();const due=queue;queue=[];
-   for(const [to,p] of due)to.receive(p);
-  }
- };
- const until=(done,limit=240)=>{
-  for(let i=0;i<limit&&!done();i++)frames(1);
-  assert.ok(done());
- };
- const pilot=(n,id)=>n.world().sectors[1].pilots[id];
- A=spawn('A');B=spawn('B');lease();connect();frames(15);
- assert.ok(A.begin());frames(10);
- assert.ok(B.input({kind:'waypoint',x:1250,y:1000}));
- until(()=>A.inspect().guest.owns&&!B.inspect().guest.owns);
- // Seed a deterministic scenario into a real saved flight, not into the
- // render replica. B remains the remote controller of the second seat.
- const sa=structuredClone(A.save()),sb=structuredClone(B.save());
- const carrier=Object.assign(sa.pilots[P01],ship(1090,995),{x2:null,y2:null,route:null,routeGoal:null,steerUntil:0});
- const escort=Object.assign(sa.pilots[P03],ship(1250,1000,'b'),{x2:null,y2:null,route:null,routeGoal:null,steerUntil:0});
+test('an escort reward is paid once and survives delivery, crossing and takeover',()=>{
+ let t=10000;
+ const clock=()=>t,crew=[P01,P03].map(id=>({id,name:'Piloto',weapon:'laser',online:true})),seq={[P01]:0,[P03]:0};
+ const start=(leader,restore)=>{const s=multiSimulation({instance:leader,clock,restore});s.members(crew);return s;};
+ let sim=start(P01);
+ const world=JSON.parse(JSON.stringify(sim.save()));
+ const carrier=world.pilots[P01]=ship(1090,995);world.pilots[P03]=ship(1250,1000,'b');
+ for(const p of [carrier,world.pilots[P03]])Object.assign(p,{x2:null,y2:null,seen:t});
  carry(carrier);
- const guard=hostile(1100,820);
- guard.tracking=P01;guard.mode='aim';guard.aim={id:P01,life:carrier.life,x:carrier.x,y:carrier.y,at:t+5000};
- sa.pve.army={A:guard};sa.pve.waves={A:t+60000};
- A=spawn('A',sa);B=spawn('B',sb);queue=[];lease();connect();frames(15);
- assert.equal(A.inspect().guest.owns,true);
- assert.equal(creditsOf(pilot(B,P03)),0);
- assert.ok(B.input(fire('A')));
- frames(6);
- assert.equal(creditsOf(pilot(B,P03)),25);
- assert.equal(pilot(A,P01).progress.core.escorted,true);
- // Repeat the command: no extra payout; the state belongs to both seats.
- assert.ok(B.input(fire('A')));frames(15);
- assert.equal(creditsOf(pilot(A,P03)),25);
- assert.ok(A.input({kind:'dock'}));
- until(()=>pilot(A,P01).progress?.delivered===1);
- assert.equal(creditsOf(pilot(A,P01)),75);
- assert.equal(creditsOf(pilot(B,P03)),25);
- // Take the paid escort across the seam and verify its receipt at the new node.
- assert.ok(B.input({kind:'waypoint',x:1840,y:1000}));
- until(()=>B.inspect().guest.owns&&!A.inspect().guest.owns);
- frames(10);
- assert.equal(creditsOf(pilot(B,P03)),25);
- assert.equal(creditsOf(pilot(A,P01)),75);
- const ca=JSON.parse(JSON.stringify(A.save())),cb=JSON.parse(JSON.stringify(B.save()));
- A=spawn('A',ca);B=spawn('B',cb);queue=[];lease();connect();frames(24);
- assert.equal(creditsOf(pilot(A,P01)),75);
- assert.equal(creditsOf(pilot(B,P03)),25);
- A.detach();B.detach();B.authority({epoch:1,until:t+6500,peerPresent:false,solo:'B'});frames(18,false);
- assert.equal(creditsOf(pilot(B,P01)),75);
- assert.equal(creditsOf(pilot(B,P03)),25);
+ world.pve.army={A:{...hostile(1100,820),tracking:P01,mode:'aim',aim:{id:P01,life:1,x:carrier.x,y:carrier.y,at:t+5000}}};
+ world.pve.waves={A:t+60000};
+ sim=start(P01,world);
+ const pilot=id=>sim.view().sectors[1].pilots[id],send=(id,command)=>sim.input(id,{seq:++seq[id],command});
+ const until=done=>{for(let i=0;i<300&&!done();i++){t+=50;sim.step();}assert.ok(done());};
+ assert.ok(send(P03,fire('A')));
+ assert.equal(creditsOf(pilot(P03)),25);assert.equal(pilot(P01).progress.core.escorted,true);
+ // The same command again, before and after the weapon recharges, adds nothing.
+ assert.equal(send(P03,fire('A')),false);
+ until(()=>pilot(P03).fit.weaponWait===0);assert.ok(send(P03,fire('A')));
+ assert.equal(creditsOf(pilot(P03)),25);
+ send(P01,{kind:'dock'});until(()=>pilot(P01).progress.delivered===1);
+ assert.equal(creditsOf(pilot(P01)),75);
+ send(P03,{kind:'waypoint',x:1840,y:1000});until(()=>sim.cellOf(P03)==='B');
+ sim=start(P03,JSON.parse(JSON.stringify(sim.save())));t+=50;sim.step();
+ assert.equal(creditsOf(pilot(P01)),75);assert.equal(creditsOf(pilot(P03)),25);
 });

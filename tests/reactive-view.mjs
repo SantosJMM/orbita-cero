@@ -44,7 +44,7 @@ test('flight HUD projects movement, personal and shared counters, without replac
 });
 
 test('Celdas HUD hides a missing target, enables fire on selection and distinguishes hostile territory',()=>{
- const opts={playableCells:true,nativeCells:true,preferredEnemyAlive:true};
+ const opts={playableCells:true,preferredEnemyAlive:true};
  const none=projectFlightReadout(input(opts));
  assert.equal(none.hidden.distanceReadout,true);
  assert.equal(none.disabled.fire,true);assert.equal(none.disabled.lockdrone,false);
@@ -60,7 +60,7 @@ test('Celdas HUD hides a missing target, enables fire on selection and distingui
 
 test('Celdas separates the wallet and salvage objective from ship integrity',()=>{
  const sector=sectorOf(LAB_SECTOR),own={x:100,y:100,hp:62.4,fit:{},progress:{delivered:1,core:{carried:false}}};
- const opts={playableCells:true,nativeCells:true,own,sector,state:{...input().state,sector:sector.id}};
+ const opts={playableCells:true,own,sector,state:{...input().state,sector:sector.id}};
  const view=projectFlightReadout(input(opts));
  assert.equal(view.text.self,'Piloto Azul');
  assert.equal(view.text.hullText,'63%');

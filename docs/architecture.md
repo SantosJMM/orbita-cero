@@ -92,9 +92,9 @@ source does not change access to the privately hosted game.
 
 ### Identity header
 
-The lobby, hangar, creator, and legacy Celdas endpoints identify visitors by the
+The lobby, hangar and creator endpoints identify visitors by the
 `oai-authenticated-user-id` header. The hosting gateway must set it and discard
-any value sent by a browser; the Worker cannot tell the two apart. Celdas v2
+any value sent by a browser; the Worker cannot tell the two apart. Celdas
 does not use it. After each hosting or access change, send a forged header from
 outside a signed-in session (replace the address with your site):
 

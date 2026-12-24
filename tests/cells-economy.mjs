@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createCellNode,P01,P03} from '../dist/cells/cells-node.mjs';
+import {multiSimulation} from '../dist/cells/multi/simulation.mjs';
 import {creditsOf,moduleOffer,purchaseModule,purchaseShield,readProgress,salvage,settleSalvage} from '../dist/cells/ships/economy.mjs';
 import {newFit,readFit,resetFit,shieldCapacity,stepFit,weaponOf,WEAPON_AMPLIFIER,REINFORCED_SHIELD} from '../dist/cells/ships/loadout.mjs';
 import {combatCommand,cellCombat} from '../dist/cells/cells-pve.mjs';
@@ -44,82 +44,49 @@ test('destroyed hull drops unclaimed cargo but does not erase delivered credits'
  assert.equal(readProgress({...p.progress,delivered:99}),null);
 });
 
-test('real NPC defeat, collection, crossing, payout, purchases, checkpoint and lease takeover',()=>{
- const session=crypto.randomUUID(),ids={A:crypto.randomUUID(),B:crypto.randomUUID()};
- let t=10000,queue=[],A,B;
- const spawn=(side,restore)=>createCellNode({side,session,instance:ids[side],clock:()=>t,playable:true,combat:true,
-  managed:true,loadout:fit,restore});
- A=spawn('A');B=spawn('B');
- const go=()=>{A.attach(p=>{queue.push([B,structuredClone(p)]);return true;});B.attach(p=>{queue.push([A,structuredClone(p)]);return true;});};
- const frames=(n,update)=>{for(let i=0;i<n;i++){
-  t+=50;update?.();A.step();B.step();const due=queue;queue=[];
-  for(const [to,p] of due)to.receive(p);
- }};
- const own=n=>n.world().sectors[1].pilots[P01];
- const grant=()=>{for(const n of [A,B])n.authority({epoch:0,until:t+6500,peerPresent:true});};
- const npc=()=>A.world().sectors[1].enemies['enemy-A'];
- grant();go();frames(15,grant);assert.ok(A.begin());frames(16,grant);
- const life=npc().life;
- for(let i=0;i<5;i++){
-  assert.ok(A.input({kind:'fire',target:'enemy-A',life}),'heavy shot '+i);
-  frames(22,grant);
- }
- assert.equal(own(A).progress.kills,1);
- const core=own(A).progress.core;assert.ok(core&&!core.carried);
- A.input({kind:'waypoint',x:core.x,y:core.y});
- for(let i=0;i<100&&!own(A).progress?.core?.carried;i++)frames(1,grant);
- assert.ok(own(A).progress.core.carried);
- assert.equal(creditsOf(own(A)),0);
+test('real NPC defeat, collection, crossing, payout, purchases, checkpoint and takeover',()=>{
+ let t=10000;
+ const clock=()=>t,crew=['heavy','laser'].map((weapon,i)=>({id:crypto.randomUUID(),name:'P'+i,weapon,online:true}));
+ const [me,other]=crew.map(m=>m.id),seq={[me]:0,[other]:0};
+ const start=(leader,restore)=>{const s=multiSimulation({instance:leader,clock,restore});s.members(crew);return s;};
+ let sim=start(me);
+ const world=()=>sim.view().sectors[1],own=()=>world().pilots[me];
+ const send=(command,id=me)=>sim.input(id,{seq:++seq[id],command});
+ const frames=n=>{for(let i=0;i<n;i++){t+=50;sim.step();}};
+ const until=(done,limit=300)=>{for(let i=0;i<limit&&!done();i++)frames(1);assert.ok(done());};
+ frames(16);
+ const life=world().enemies['enemy-A'].life;
+ for(let i=0;i<5;i++){assert.ok(send({kind:'fire',target:'enemy-A',life}),'heavy shot '+i);frames(22);}
+ assert.equal(own().progress.kills,1);
+ const core=own().progress.core;assert.ok(core&&!core.carried);
+ send({kind:'waypoint',x:core.x,y:core.y});until(()=>own().progress.core.carried);
+ assert.equal(creditsOf(own()),0);
  // Deliberately cross away from the dock with cargo in transit.
- A.input({kind:'waypoint',x:1870,y:630});frames(136,grant);
- assert.equal(A.inspect().current,'B');
- assert.equal(own(B).progress.core.carried,true);
- assert.equal(creditsOf(own(A)),0);
- assert.equal(B.world().sectors[1].pilots[P03].progress,undefined);
- A.input({kind:'dock'});frames(105,grant);
- assert.equal(own(A).progress.delivered,1);
- assert.equal(creditsOf(own(A)),50);
- assert.equal(own(B).progress.core,null);
- A.input({kind:'purchase-shield'});A.input({kind:'purchase-shield'});frames(15,grant);
- assert.equal(own(B).fit.shieldModule,'reinforced');
- assert.equal(own(A).fit.shieldModule,'reinforced');
- assert.equal(creditsOf(own(A)),0);
- // The station still rejects an unaffordable purchase, including one routed
- // from A to B, the simulator now owning P01.
- assert.ok(A.input({kind:'purchase-module',module:WEAPON_AMPLIFIER}));
- frames(8,grant);
- assert.equal(own(B).fit.weaponModule,undefined);
- // Seed two further core receipts via the same domain boundary. The first
- // receipt above came from actual combat; these shorten the network fixture.
- assert.equal(A.inspect().current,'B');
+ send({kind:'waypoint',x:1870,y:630});until(()=>own().x>1800);
+ assert.equal(sim.cellOf(me),'B');
+ assert.ok(own().progress.core.carried);
+ assert.equal(world().pilots[other].progress,undefined);
+ send({kind:'dock'});until(()=>own().progress.delivered===1);
+ assert.equal(creditsOf(own()),50);assert.equal(own().progress.core,null);
+ // The payout arrives at the edge of the station, where purchases are allowed.
+ assert.ok(send({kind:'purchase-shield'}));assert.equal(send({kind:'purchase-shield'}),false);
+ assert.equal(own().fit.shieldModule,REINFORCED_SHIELD);assert.equal(creditsOf(own()),0);
+ assert.equal(send({kind:'purchase-module',module:WEAPON_AMPLIFIER}),false);
+ // Two further receipts through the same domain functions shorten the fixture.
+ const saved=JSON.parse(JSON.stringify(sim.save())),ship=saved.pilots[me];
  for(const next of [life+1,life+2]){
-  const ship=own(B);
-  assert.ok(salvage(ship,'A',{x:ship.x,y:ship.y,life:next}));
-  assert.ok(settleSalvage(ship));
+  assert.ok(salvage(ship,'A',{x:ship.x,y:ship.y,life:next}));assert.ok(settleSalvage(ship));
  }
- frames(8,grant);
- assert.equal(creditsOf(own(A)),100);
- for(let retry=0;retry<2;retry++)assert.ok(A.input({kind:'purchase-module',module:WEAPON_AMPLIFIER}));
- frames(12,grant);
- assert.equal(own(B).fit.weaponModule,WEAPON_AMPLIFIER);
- assert.equal(own(A).fit.weaponModule,WEAPON_AMPLIFIER);
- assert.equal(weaponOf(own(A)).damage,45);
- assert.equal(creditsOf(own(A)),0);
- assert.equal(B.world().sectors[1].pilots[P03].fit.weaponModule,undefined);
- assert.equal(creditsOf(B.world().sectors[1].pilots[P03]),0);
- // Reload both pilots from serialized data and let the surviving simulator take the lease.
- const sa=JSON.parse(JSON.stringify(A.save())),sb=JSON.parse(JSON.stringify(B.save()));
- A=spawn('A',sa);B=spawn('B',sb);go();grant();frames(35,grant);
- assert.equal(own(A).progress.delivered,3);
- assert.equal(own(A).fit.weaponModule,WEAPON_AMPLIFIER);
- A.detach();B.detach();B.authority({epoch:1,until:t+6500,peerPresent:false,solo:'B'});
- frames(25);
- assert.equal(own(B).progress.delivered,3);
- assert.equal(own(B).fit.weaponModule,WEAPON_AMPLIFIER);
- assert.equal(own(B).fit.shieldModule,'reinforced');
- assert.equal(creditsOf(own(B)),0);
+ sim=start(me,saved);
+ assert.equal(creditsOf(own()),100);
+ assert.ok(send({kind:'purchase-module',module:WEAPON_AMPLIFIER}));
+ assert.equal(weaponOf(own()).damage,45);assert.equal(creditsOf(own()),0);
+ sim=start(other,JSON.parse(JSON.stringify(sim.save())));frames(18);
+ assert.equal(own().progress.delivered,3);
+ assert.equal(own().fit.weaponModule,WEAPON_AMPLIFIER);assert.equal(own().fit.shieldModule,REINFORCED_SHIELD);
+ assert.equal(creditsOf(own()),0);
+ assert.equal(world().pilots[other].fit.weaponModule,undefined);assert.equal(creditsOf(world().pilots[other]),0);
 });
-
 
 test('module catalogue supports independent slots, bounded purchases and real damage',()=>{
  for(const weapon of ['laser','heavy']){

@@ -3,7 +3,7 @@
 // Presentation may use the read-only opportunity selector, never creditEscort.
 import {RANGE,distance,docked,obstruction} from '../../sim.js?v=waypoint1-v40';
 import {LAB_SECTOR,LAB_CELL} from '../../lab-geometry.js?v=2-v40';
-import {creditEscort} from '../ships/economy.mjs?v=83r1';
+import {creditEscort} from '../ships/economy.mjs?v=93';
 
 export const ESCORT_DISTANCE=600;
 const inCell=(p,cell)=>p&&((p.x<LAB_CELL.w)===(cell==='A'));

@@ -3,7 +3,7 @@
 import {distance,docked} from '../../sim.js?v=waypoint1-v40';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
 import {slots} from '../pve/domain/profiles.mjs?v=3-v72';
-import {MODULES,REINFORCED_SHIELD,equippedModules,isModule} from './loadout.mjs?v=82';
+import {MODULES,REINFORCED_SHIELD,equippedModules,isModule} from './loadout.mjs?v=93';
 
 export const CORE_CREDITS=50;
 export const ESCORT_CREDITS=25;
@@ -46,10 +46,6 @@ export function readProgress(raw){
  return {kills:raw.kills,delivered:raw.delivered,lastLife,
   core:c&&{slot:c.slot,life:c.life,x:c.x,y:c.y,carried:c.carried,...(c.escorted?{escorted:true}:{})},
   ...(escort?{escort}:{}),...(escorted!==undefined?{escortedDeliveries:escorted}:{})};
-}
-export function economyFields(progress){
- const value=readProgress(progress);
- return value?{progress:value}:{};
 }
 export function salvage(ship,slot,enemy){
  if(!ship?.fit||!ship.hp||!ownSlot(slot)||!Number.isSafeInteger(enemy?.life)||enemy.life<1||

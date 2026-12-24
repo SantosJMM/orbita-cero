@@ -1,6 +1,6 @@
 # Celdas: salvage, credits and fitting
 
-Each resumable flight has up to two seats, each with its own progress. A finishing hit
+Each pilot in a resumable flight has its own progress. A finishing hit
 makes an exclusive salvage core appear for that pilot if they do not already
 have one waiting or aboard. The radar marks it and **Ir al núcleo** plots a
 normal route. Fly within 58 map units to recover it, then enter the station's
@@ -32,7 +32,7 @@ durable transaction server.
 
 This release applies only to **Vuelo por Celdas**, with the same browser seats
 and a 48-hour inactivity window for a started flight, including solo flights.
-An unused legacy invitation still expires after one hour of inactivity. It does not create a permanent cross-flight
+The economy does not create a permanent cross-flight
 account wallet. Both pilots must update to combat rules 16; existing eligible
 checkpoints retain their fit, deliveries and previous shield purchase. Old
 checkpoints without economy data start at zero. The amplifier is optional
@@ -60,8 +60,7 @@ succeeds, even if the carrier later loses the cargo, because the protective
 action actually occurred. The same cargo life can only award one escort
 receipt; later protection still works without extra pay. Both records travel
 with the respective ships during authority transfer, and the wallet is derived
-from reward counts, not a client-supplied amount. The whole flight is still
-limited to two seats and uses its existing checkpoint recovery guarantees;
+from reward counts, not a client-supplied amount. The flight uses its existing checkpoint recovery guarantees;
 there is no global wallet or promise beyond the latest replicated snapshot.
 
 The contract panel explains the current role and individual counters. The
@@ -75,7 +74,7 @@ rewards, repeated action rejection, shipment and loss, and authority changes.
 
 ## Station supply terminal
 
-The flight HUD uses separate instruments: hull and shield in the lower-left ship panel, the equipped weapon beside combat controls, wallet and station access in their own service card, and salvage navigation in the operation card. Cooperative mission details can be expanded independently. In playable Celdas, invitation, connection diagnostics and the graceful return to the hangar are available under the flight menu, not on the game map. The creator’s live network lab keeps its visible controls.
+The flight HUD uses separate instruments: hull and shield in the lower-left ship panel, the equipped weapon beside combat controls, wallet and station access in their own service card, and salvage navigation in the operation card. Cooperative mission details can be expanded independently. In playable Celdas, invitation, connection diagnostics and the graceful return to the hangar are available under the flight menu, not on the game map. 
 **Tienda** is enabled only for a living pilot with a fitting, inside the
 station's safe radius and with a current simulation lease. It opens a native
 modal over the current Phaser scene, stops local steering and continuous fire,
