@@ -1,9 +1,9 @@
 import {mountCellsView} from '../../ui/cells-view.mjs?v=93';
-import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from '../ships/loadout.mjs?v=98';
+import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from '../ships/loadout.mjs?v=100';
 import {fresh} from '../../sim.js?v=98';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
 import {forgetRetiredFlights,isRetiredLink,multiLink,multiURL,multiRecovery} from './identity.mjs?v=96';
-import {multiTransport} from './transport.mjs?v=99';
+import {multiTransport} from './transport.mjs?v=100';
 export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}){
  const {model:ui}=mountCellsView(document),dialog=by('cellDialog'),select=by('cellWeapon');
  const intent=multiLink(location.href),retired=isRetiredLink(location.href);

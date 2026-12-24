@@ -5,7 +5,7 @@ import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
 import {slots} from '../pve/domain/profiles.mjs?v=99';
 import {contractCredits,readContracts} from '../missions/contracts.mjs?v=98';
 import {dangerCredits,readDanger} from '../missions/danger.mjs?v=99';
-import {MODULES,REINFORCED_SHIELD,isModule,moduleLevel} from './loadout.mjs?v=98';
+import {MODULES,REINFORCED_SHIELD,isModule,moduleLevel} from './loadout.mjs?v=100';
 
 export const CORE_CREDITS=50;
 export const ESCORT_CREDITS=25;

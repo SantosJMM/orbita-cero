@@ -52,6 +52,7 @@ test('every world produced by a long fight passes the check and reloads',()=>{
   if(world.loot.length)seen.add('loot');
   for(const p of Object.values(world.pilots)){
    if(p.progress?.delivered)seen.add('delivered');
+   if(p.fit.guardLeft)seen.add('guard');
    if(p.pvp?.kills)seen.add('pvp');
    if(p.progress?.contracts)seen.add('contract');
    if(p.progress?.danger?.units)seen.add('danger');
@@ -62,7 +63,7 @@ test('every world produced by a long fight passes the check and reloads',()=>{
   }
  }
  // The run is only evidence if it reached the states that carry extra fields.
- for(const state of ['patrol','aim','chase','scan','investigate','delivered','pvp','loot','contract','danger'])assert.ok(seen.has(state),state);
+ for(const state of ['patrol','aim','chase','scan','investigate','delivered','pvp','loot','contract','danger','guard'])assert.ok(seen.has(state),state);
 });
 
 test('malformed worlds are refused by the Worker and leave the last save intact',async()=>{

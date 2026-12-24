@@ -36,6 +36,14 @@ resets on respawn. Enemies aim for the cruise course, so a boost during their
 charge makes the shot miss. The simulator keeps both timers in the fitting
 (`boostLeft`, `boostWait`), only while they run. It exists only in Celdas.
 
+## Protection after respawn
+
+A ship that returns after being destroyed cannot be hurt for 3 seconds
+(`guardLeft` in the fitting). Enemies do not scan, aim at or hunt it, and other
+pilots cannot fire at it. Firing or picking up a dropped core ends the
+protection at once; moving and boosting do not. A ring marks the ship for every
+pilot. Joining a flight does not give protection. It exists only in Celdas.
+
 ## Shield presentation
 
 `dist/render/ship-view.mjs` owns the local Phaser Container for the hull, exhaust, and shield. The shield fades with charge. An absorbed PvE hit lights an arc on the shooter's side, including the hit that consumes the last point. The charge bar and recharge status remain outside the rotating Container.

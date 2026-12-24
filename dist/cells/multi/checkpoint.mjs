@@ -3,7 +3,7 @@
 // they restore one. These rules protect the format, not fair play.
 import {readContracts} from '../missions/contracts.mjs?v=98';
 import {readDanger} from '../missions/danger.mjs?v=99';
-import {readFit} from '../ships/loadout.mjs?v=98';
+import {readFit} from '../ships/loadout.mjs?v=100';
 
 // Frame numbers advance about 20 times per second and are saved twice per
 // second, so an honest step stays far below this limit.

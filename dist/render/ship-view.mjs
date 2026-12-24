@@ -1,4 +1,4 @@
-import {SHIELD_FLASH_MS,SHIELD_VISUAL_RADIUS,shieldCapacity} from '../cells/ships/loadout.mjs?v=98';
+import {SHIELD_FLASH_MS,guarded,SHIELD_VISUAL_RADIUS,shieldCapacity} from '../cells/ships/loadout.mjs?v=100';
 import {bake} from './phaser-shapes.js?v=1';
 
 const ARC='orbita-shield-arc-v3', THRUST='orbita-vigia-thrust-v1', FRAME=96, radius=SHIELD_VISUAL_RADIUS;
@@ -24,8 +24,9 @@ export class ShipView {
    [scene.add.image(-28,0,exhaust).setTint(color).setVisible(false)];
   this.shield=scene.add.circle(0,0,radius,0x2c7ccc,.035).setStrokeStyle(1.15,0x5fb9f0,.86).setVisible(false);
   this.bloom=scene.add.circle(0,0,38).setStrokeStyle(3,0xbbecff,.85).setVisible(false);
+  this.guard=scene.add.circle(0,0,radius+7).setStrokeStyle(2.5,0xfff0b8,.95).setVisible(false);
   this.arc=scene.add.image(0,0,shieldArc(scene)).setVisible(false);
-  this.root=scene.add.container(0,0,[...this.engines,this.shield,body,this.bloom,this.arc]).setDepth(3).setVisible(false);
+  this.root=scene.add.container(0,0,[...this.engines,this.shield,body,this.bloom,this.guard,this.arc]).setDepth(3).setVisible(false);
   this.reducedMotion=reducedMotion;
  }
  draw(now,ship,pose){
@@ -37,6 +38,8 @@ export class ShipView {
    if(this.twinThrust)engine.setVisible(true).setAlpha(moving?.96:.64).setScale((moving?.48:.24)*pulse*burst,(moving?.47:.37)*(burst>1?1.25:1));
    else engine.setVisible(moving).setScale(pulse*burst,1);
   }
+  // Protection after returning: steady first, fading in the last second.
+  this.guard.setVisible(guarded(ship)).setAlpha(Math.min(1,.25+(fit?.guardLeft??0)/1000));
   const max=shieldCapacity(fit),charge=max?Math.max(0,Math.min(1,fit.shield/max)):0;
   this.shield.setVisible(charge>0).setAlpha(.33+.61*charge);
   const flash=Math.max(0,Math.min(1,(fit?.shieldFlash??0)/SHIELD_FLASH_MS)), directional=Number.isFinite(fit?.shieldBearing);

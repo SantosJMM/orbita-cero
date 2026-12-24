@@ -106,7 +106,7 @@ current simulator owns both geometric cells, ships may engage across the
 border when in range. PvP and NPC fire share the same weapon cooldown and
 fitting; shield impacts and destruction use the existing effects. A
 destroyed pilot may respawn after 2.5 seconds with its modules and earned
-credits intact. Individual PvP kills/deaths are persisted with pilot state,
+credits intact, and with [3 seconds of protection](cells-ship-loadout.md#protection-after-respawn). Individual PvP kills/deaths are persisted with pilot state,
 separate from NPC rewards. Equipment is never transferred.
 Defeating a pilot pays a 50-credit bounty if that pilot has delivered a core
 since the last bounty paid on them, so repeated defeats earn nothing. Refresh every client before testing PvP.
