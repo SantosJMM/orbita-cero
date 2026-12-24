@@ -1,7 +1,7 @@
 # Órbita Cero
 
-Arena espacial 2D para dos pilotos, inspirada en los controles y la exploración
-de DarkOrbit. Los gráficos y sonidos del juego son propios. Este repositorio
+Arena espacial 2D para el navegador, inspirada en los controles y la exploración
+de DarkOrbit. Las salas normales admiten dos pilotos; los vuelos por Celdas, hasta 64. Los gráficos y sonidos del juego son propios. Este repositorio
 respalda la edición Phaser, no la edición Canvas original.
 
 [Architecture, diagrams, and references (English)](docs/README.md) · [PvE in Celdas](docs/cells-pve.md)
@@ -33,20 +33,27 @@ un servidor de señalización. Ambos dispositivos necesitan acceder al juego y
 poder conectarse directamente, normalmente en la misma Wi-Fi. No incluye TURN.
 
 El modo de enlace permanente usa un Worker y D1 para presencia y negociación.
-La autoridad de la partida sigue en el navegador anfitrión. El progreso se
-guarda en ese navegador, no en el Worker. `npm run dev` usa SQLite en memoria y
+En estas salas, la autoridad de la partida sigue en el navegador anfitrión y el
+progreso se guarda en ese navegador, no en el Worker. `npm run dev` usa SQLite en memoria y
 una identidad de prueba; no expongas ese servidor a Internet. En producción
 el Worker requiere un proveedor de identidad confiable que inyecte el encabezado
 de identidad; no debe aceptar un valor enviado por el cliente.
+[Cómo comprobarlo](docs/architecture.md#identity-header).
 
 ## Vuelo por Celdas (beta)
 
-En el hangar selecciona **Jugar en Celdas**, crea un vuelo y abre el enlace en
-la segunda pestaña. En local, `npm run dev` proporciona la señalización y
-una identidad de prueba. Este modo admite dos pilotos y no modifica el
-progreso del modo normal.
+En el hangar selecciona **Jugar en Celdas**, inicia un vuelo y comparte la
+invitación. Admite hasta 64 pilotos, que no necesitan cuenta: cada navegador
+guarda la clave de su piloto. Quien creó el vuelo decide las solicitudes y
+puede retirar pilotos desde **Invitación → Pilotos en el vuelo**. Este modo no
+modifica el progreso del modo normal.
 
-- `dist/cells/pve/domain/`: perfiles, comportamiento, navegación y combate PvE.
+Un navegador simula el vuelo y otro puede relevarlo, porque el Worker guarda en
+D1 la última copia del estado. [Funcionamiento y límites](docs/cells-multiplayer.md).
+
+- `dist/cells/multi/`: vuelos compartidos, transporte y formato del estado guardado.
+- `dist/cells/pve/domain/`: perfiles, comportamiento, navegación y combate PvE
+  (jugador contra entorno, *Player versus Environment*).
 - `dist/cells/pve/adapters/`: serialización y validación del estado en red.
 - `dist/cells/cells-pve.mjs`: une la simulación y la réplica de cada celda.
 
@@ -61,11 +68,14 @@ npm run build
 - `dist/phaser-arena.js`: presentación con Phaser 4.3.0. Su licencia MIT está
   en `dist/vendor/phaser-LICENSE.md` y corresponde a Phaser.
 - `dist/sim.js`, `dist/nav.js`, `dist/world.js`: reglas, rutas y sectores.
-- `worker/`, `drizzle/`: señalización y migración de la base.
+- `worker/`, `drizzle/`: API (interfaz de programación, *Application Programming
+  Interface*) y migraciones de la base. `scripts/bundle.mjs` une los módulos del
+  Worker en el único archivo que se publica.
 - `tools/synthesize.py`: generación de efectos de sonido.
 
 Para restaurar en ChatGPT Sites, añade el identificador de **tu** proyecto a
-`.openai/hosting.json` y aprovisiona el binding D1 `DB` antes de publicar.
+`.openai/hosting.json`, aprovisiona el binding D1 `DB` y aplica todas las
+migraciones de `drizzle/` antes de publicar.
 Este respaldo no contiene partidas, datos de jugadores ni la configuración
 privada de la instancia desplegada.
 
