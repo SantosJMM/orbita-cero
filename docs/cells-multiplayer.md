@@ -48,7 +48,9 @@ establish a path. No paid TURN service is added. A 50-pilot data
 fixture exercises the simulation, not network throughput. The automated
 transport acceptance exercises three independent clients.
 
-The two-seat flights that preceded v2 were removed. Current links use
+The two-seat flights that preceded v2 were removed. Their `#vuelo=` and
+`#reanudar=` links open the Celdas dialog with a notice, their saved seats are
+deleted from the browser, and `/api/cells` answers 410. Current links use
 `vuelo2`. In-game currency remains non-monetary. This is a trusted-friends simulation: an elected
 browser can manipulate its own code, and there is no anti-cheat or consensus
 protocol. The shared signaling database contains the last checkpoint for

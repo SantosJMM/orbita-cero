@@ -2,12 +2,14 @@ import {mountCellsView} from '../../ui/cells-view.mjs?v=93';
 import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from '../ships/loadout.mjs?v=93';
 import {fresh} from '../../sim.js?v=waypoint1-v40';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
-import {multiLink,multiURL,multiRecovery} from './identity.mjs?v=93';
+import {forgetRetiredFlights,isRetiredLink,multiLink,multiURL,multiRecovery} from './identity.mjs?v=93';
 import {multiTransport} from './transport.mjs?v=93';
 export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}){
  const {model:ui}=mountCellsView(document),dialog=by('cellDialog'),select=by('cellWeapon');
- const intent=multiLink(location.href);
+ const intent=multiLink(location.href),retired=isRetiredLink(location.href);
+ if(retired)history.replaceState(null,'',location.pathname+location.search);
  let storage;try{storage=localStorage;}catch{}
+ forgetRetiredFlights(storage);
  const admissionButton=document.createElement('button');
  admissionButton.type='button';admissionButton.className='cellAdmissionBadge';admissionButton.hidden=true;
  admissionButton.setAttribute('aria-haspopup','dialog');admissionButton.setAttribute('aria-controls','cellDialog');
@@ -125,6 +127,7 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
  ui.hidden.cellResumeFlights=!!intent||!list.children.length;
  const preview=fresh(LAB_SECTOR);preview.drone.hp=0;preview.drone.back=Infinity;
  onState({sectors:{1:preview,2:fresh(2)},transits:0},false);dialog.showModal();
+ if(retired)text('cellPairStatus','Este enlace es de un vuelo antiguo de dos plazas, que ya no está disponible. Inicia un vuelo nuevo o pide otra invitación.');
  if(restored)void operate('Reanudando vuelo…',()=>init(()=>network.resume(restored)));
  else if(intent?.pilot){text('cellPairStatus','No existe una copia de este piloto en el navegador.');ui.hidden.cellCreateLink=false;}
  const recheck=()=>{if(!document.hidden)network.wake();};

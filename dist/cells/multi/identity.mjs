@@ -6,6 +6,16 @@ export function multiLink(href){
  const h=new URLSearchParams(new URL(href).hash.slice(1)),id=h.get('vuelo2'),invite=h.get('acceso'),pilot=h.get('piloto');
  return isPilotId(id)&&validKey(invite)?{id,invite}:isPilotId(id)&&isPilotId(pilot)?{id,pilot}:null;
 }
+// Links and saved seats of the two-seat flights that existed before v2.
+export const isRetiredLink=href=>/^#(?:vuelo|reanudar)=/.test(new URL(href).hash);
+export function forgetRetiredFlights(storage){
+ try{
+  for(let i=storage.length-1;i>=0;i--){
+   const key=storage.key(i);
+   if(key?.startsWith('orbita-cero:cells:recovery:v1:'))storage.removeItem(key);
+  }
+ }catch{}
+}
 export function multiURL(href,{id,pilot,invite}){
  const u=new URL('arena.html',new URL('./',href));u.searchParams.set('modo','celdas');
  u.hash=new URLSearchParams({vuelo2:id,...(invite?{acceso:invite}:{piloto:pilot})}).toString();return u.href;
