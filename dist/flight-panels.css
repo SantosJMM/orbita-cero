@@ -102,7 +102,7 @@
 .touch-mode #openStationShop,.touch-mode .networkActions button,.touch-mode #salvageRoute{min-height:44px}
 
 /* The Celdas sector has no portal; avoid a permanently empty control slot. */
-:root[data-cell-lab=playable] .navDeck{grid-template-columns:minmax(var(--key-width),1fr)}
+:root[data-cell-lab=playable] .navDeck{grid-template-columns:repeat(2,minmax(var(--key-width),1fr))}
 /* A short screen can scroll the utility rail without steering the ship. */
 @media(max-height:655px),(max-width:680px){.leftRail{pointer-events:auto}}
 /* Debug telemetry floats beside the utility rail rather than behind it. */

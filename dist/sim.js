@@ -6,7 +6,9 @@ export {W,H,DOCK,ROCKS};
 export const RANGE=430;
 export const SHIP_SPEED=290,CORE_SPEED=182,SALVAGE_SPEED=200;
 // Practice stores the shared core in the sector; Celdas stores each pilot's own.
-export const pilotSpeed=(p,hasSectorCore=false)=>hasSectorCore?CORE_SPEED:p.progress?.core?.carried?SALVAGE_SPEED:SHIP_SPEED;
+export const cruiseSpeed=(p,hasSectorCore=false)=>hasSectorCore?CORE_SPEED:p.progress?.core?.carried?SALVAGE_SPEED:SHIP_SPEED;
+export const BOOST=2.4;
+export const pilotSpeed=(p,hasSectorCore)=>cruiseSpeed(p,hasSectorCore)*(p.fit?.boostLeft>0?BOOST:1);
 export const DRONE='drone', DRONE_HP=160, DRONE_FIRE_RANGE=285, DRONE_DETECT_RANGE=405, DRONE_ALERT_MS=7000, DRONE_RETURN=4500, CORE_TTL=55000;
 const droneStart=(t=0,id=1)=>({...sectorOf(id).drone,a:0,life:t,hp:DRONE_HP,cool:t+1200,hurt:0,back:0,alert:null,tracking:null,chase:null,hitMask:0});
 export const fresh=(sector=1)=>({sector,pilots:{},shots:[],score:{a:0,b:0},pilotStats:blankPilotStats(),drone:droneStart(0,sector),droneKills:0,core:null,deliveries:0,lastEvent:null,soundSeq:0});

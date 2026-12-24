@@ -1,9 +1,9 @@
 // PvP authority belongs to the temporary world simulator, not the renderer
 // or either player's browser. The same fitting governs PvE and PvP.
-import {RANGE,distance,docked,obstruction} from '../../../sim.js?v=97';
+import {RANGE,distance,docked,obstruction} from '../../../sim.js?v=98';
 import {LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
-import {impactShip,shieldContact,startWeaponCycle,weaponOf,weaponReady} from '../../ships/loadout.mjs?v=97';
-import {claimBounty} from '../../ships/economy.mjs?v=97';
+import {impactShip,shieldContact,startWeaponCycle,weaponOf,weaponReady} from '../../ships/loadout.mjs?v=98';
+import {claimBounty} from '../../ships/economy.mjs?v=98';
 import {isPilotId} from '../../../rtc-peer.js?v=96';
 
 const life=n=>Number.isSafeInteger(n)&&n>0;

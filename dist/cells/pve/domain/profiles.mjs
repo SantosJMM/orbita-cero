@@ -1,5 +1,5 @@
 // Stable slot IDs and balance data shared by simulation and replication.
-import {DRONE_HP} from '../../../sim.js?v=97';
+import {DRONE_HP} from '../../../sim.js?v=98';
 
 export const WAVE_DELAY=7500;
 export const SPAWN_GAP=1100,MAX_DOWN=3600000,ALERT_MS=6500,ESCAPE_REPLAN=650;

@@ -28,6 +28,14 @@ continue to load with the original weapon damage until a module is purchased.
 
 Validation: node --test tests/cells-ship-loadout.mjs tests/cells-multi.mjs.
 
+## Boost
+
+**Impulso** (key E) multiplies the ship's speed by 2.4 for 0.4 seconds and is
+ready again after 6 seconds. It needs a course, works with a core aboard and
+resets on respawn. Enemies aim for the cruise course, so a boost during their
+charge makes the shot miss. The simulator keeps both timers in the fitting
+(`boostLeft`, `boostWait`), only while they run. It exists only in Celdas.
+
 ## Shield presentation
 
 `dist/render/ship-view.mjs` owns the local Phaser Container for the hull, exhaust, and shield. The shield fades with charge. An absorbed PvE hit lights an arc on the shooter's side, including the hit that consumes the last point. The charge bar and recharge status remain outside the rotating Container.

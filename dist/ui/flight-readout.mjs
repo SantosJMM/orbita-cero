@@ -1,8 +1,9 @@
-import {projectEscortReadout} from './escort-readout.mjs?v=97';
-import {salvageGoal} from '../cells/pvp/domain/loot.mjs?v=97';
-import {BOUNTY_CREDITS,bountyOn,creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=97';
+import {projectEscortReadout} from './escort-readout.mjs?v=98';
+import {salvageGoal} from '../cells/pvp/domain/loot.mjs?v=98';
+import {BOUNTY_CREDITS,bountyOn,creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=98';
 import {sectorTitle} from '../sectors.js?v=3-v40';
-import {RANGE,docked} from '../sim.js?v=97';
+import {RANGE,docked} from '../sim.js?v=98';
+import {canBoost} from '../cells/ships/loadout.mjs?v=98';
 import {LAB_CELL} from '../lab-geometry.js?v=2-v40';
 
 // Presentation only. Consumes the visible sector snapshot; never mutates it.
@@ -33,6 +34,10 @@ export function projectFlightReadout({
  data.portal=gateReady;
  text.portalLabel=gateReady==='true'?'Cruzar '+String(sector.gate.to).padStart(2,'0'):'Portal';
  disabled.portal=!own?.hp;
+ hidden.boost=!playableCells;
+ const boostWait=own?.fit?.boostWait??0;
+ disabled.boost=!canBoost(own);
+ text.boostLabel=boostWait>0?'Listo en '+Math.ceil(boostWait/1000)+' s':'Impulso';
  text.position=own?'Pos. '+Math.round(own.x)+', '+Math.round(own.y):'Pos. --';
  const nav=own?.hp?steering?'Pilotaje manual':{
   routing:own.routeKind==='gate'?'Rumbo al portal':own.routeKind==='waypoint'?'Rumbo al destino':'Piloto automático',

@@ -1,10 +1,10 @@
 // First cooperative contract: an actual hit interrupts a live threat targeting
 // the other seat's cargo. Geometry and target life are checked at hit time.
 // Presentation may use the read-only opportunity selector, never creditEscort.
-import {RANGE,distance,docked,obstruction,pilotSpeed} from '../../sim.js?v=97';
+import {RANGE,distance,docked,obstruction,pilotSpeed} from '../../sim.js?v=98';
 import {LAB_SECTOR,LAB_CELL} from '../../lab-geometry.js?v=2-v40';
-import {HIT_RADIUS} from '../pve/domain/behaviors/shared.mjs?v=97';
-import {creditEscort} from '../ships/economy.mjs?v=97';
+import {HIT_RADIUS} from '../pve/domain/behaviors/shared.mjs?v=98';
+import {creditEscort} from '../ships/economy.mjs?v=98';
 
 export const ESCORT_DISTANCE=600;
 const inCell=(p,cell)=>p&&((p.x<LAB_CELL.w)===(cell==='A'));

@@ -1,6 +1,6 @@
-import {newWorld,joinWorld,leaveWorld,actWorld,tickWorld,pilotFor,allPilots,worldSnapshot} from './world.js?v=97';
-import {validInput} from './room.js?v=97';
-import {makeCheckpoint,restoreCheckpoint,SAVE_EVERY,arrivalFrom,reconcileArrival,recordProgress} from './match-save.js?v=97';
+import {newWorld,joinWorld,leaveWorld,actWorld,tickWorld,pilotFor,allPilots,worldSnapshot} from './world.js?v=98';
+import {validInput} from './room.js?v=98';
+import {makeCheckpoint,restoreCheckpoint,SAVE_EVERY,arrivalFrom,reconcileArrival,recordProgress} from './match-save.js?v=98';
 import {isPilotId} from './rtc-peer.js?v=96';
 import {MAP_REVISION} from './lab-geometry.js?v=2-v40';
 const updateMessage='Los mapas no coinciden. Recarguen el juego en ambos dispositivos y vuelvan a entrar.';

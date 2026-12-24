@@ -1,7 +1,7 @@
-import {docked,distance,obstruction} from '../../../../sim.js?v=97';
+import {docked,distance,obstruction} from '../../../../sim.js?v=98';
 import {LAB_SECTOR} from '../../../../lab-geometry.js?v=2-v40';
-import {bounds,clamp,near,walk} from '../arena.mjs?v=97';
-import {attack,provoked,resolveAim} from './shared.mjs?v=97';
+import {bounds,clamp,near,walk} from '../arena.mjs?v=98';
+import {attack,provoked,resolveAim} from './shared.mjs?v=98';
 
 const offsets=[[-80,-60],[-34,70],[78,52],[30,-70]];
 

@@ -1,4 +1,4 @@
-import {SHIELD_FLASH_MS,SHIELD_VISUAL_RADIUS,shieldCapacity} from '../cells/ships/loadout.mjs?v=97';
+import {SHIELD_FLASH_MS,SHIELD_VISUAL_RADIUS,shieldCapacity} from '../cells/ships/loadout.mjs?v=98';
 import {bake} from './phaser-shapes.js?v=1';
 
 const ARC='orbita-shield-arc-v3', THRUST='orbita-vigia-thrust-v1', FRAME=96, radius=SHIELD_VISUAL_RADIUS;
@@ -32,10 +32,10 @@ export class ShipView {
   const {x,y}=pose,angle=pose.a??ship.a??0,alive=ship.hp>0,fit=ship.fit;
   this.root.setVisible(alive).setPosition(x,y).setRotation(angle);
   if(!alive)return;
-  const moving=ship.x2!=null,pulse=this.reducedMotion?1:1+Math.sin(now/54)*.10;
+  const moving=ship.x2!=null,burst=fit?.boostLeft>0?1.8:1,pulse=this.reducedMotion?1:1+Math.sin(now/54)*.10;
   for(const engine of this.engines){
-   if(this.twinThrust)engine.setVisible(true).setAlpha(moving?.96:.64).setScale((moving?.48:.24)*pulse,moving?.47:.37);
-   else engine.setVisible(moving).setScale(pulse,1);
+   if(this.twinThrust)engine.setVisible(true).setAlpha(moving?.96:.64).setScale((moving?.48:.24)*pulse*burst,(moving?.47:.37)*(burst>1?1.25:1));
+   else engine.setVisible(moving).setScale(pulse*burst,1);
   }
   const max=shieldCapacity(fit),charge=max?Math.max(0,Math.min(1,fit.shield/max)):0;
   this.shield.setVisible(charge>0).setAlpha(.33+.61*charge);

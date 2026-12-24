@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="es" data-flight-reveal="waiting"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Órbita Cero · Vuelo</title><link rel="stylesheet" href="./flight-hud.css?v=97"><link rel="stylesheet" href="./station-shop.css?v=85"><link rel="stylesheet" href="./flight-panels.css?v=91"><link rel="icon" type="image/svg+xml" href="./favicon.svg"></head><body>
+<html lang="es" data-flight-reveal="waiting"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Órbita Cero · Vuelo</title><link rel="stylesheet" href="./flight-hud.css?v=97"><link rel="stylesheet" href="./station-shop.css?v=85"><link rel="stylesheet" href="./flight-panels.css?v=98"><link rel="icon" type="image/svg+xml" href="./favicon.svg"></head><body>
 <svg class="svg-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <symbol id="i-station" viewBox="0 0 24 24"><path d="M12 2 3.5 7v10l8.5 5 8.5-5V7L12 2Z"/><circle cx="12" cy="12" r="4"/><path d="M12 2v6m0 8v6M3.5 7l5 3m7 4 5 3M3.5 17l5-3m7-4 5-3"/></symbol>
 <symbol id="i-portal" viewBox="0 0 24 24"><path d="M7 3H4v18h3m10-18h3v18h-3M8 12h8m-4-4 4 4-4 4"/></symbol>
 <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="1"/></symbol>
 <symbol id="i-laser" viewBox="0 0 24 24"><path d="m4 20 9-9m4-4 3-3m-3 8 4 1m-9-6-1-4m5 13 1 5M3 13l5 1m5-1 1-4 4-1-1 4-4 1Z"/></symbol>
 <symbol id="i-return" viewBox="0 0 24 24"><path d="M20 12v2a8 8 0 1 1-8-8h7m-4-4 4 4-4 4"/></symbol>
+<symbol id="i-boost" viewBox="0 0 24 24"><path d="m5 5 7 7-7 7m7-14 7 7-7 7"/></symbol>
 <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="10" cy="18" r="1"/></symbol>
 </svg>
 <div id="field" role="img" aria-label="Arena espacial"></div>
@@ -130,6 +131,7 @@
    <div class="deckLabel" aria-hidden="true">Navegación</div>
    <button class="flightKey" id="dock" type="button" aria-label="Ir a la estación"><svg class="icon" aria-hidden="true"><use href="#i-station"/></svg><span>Estación</span></button>
    <button class="flightKey" id="portal" type="button" aria-label="Ir al portal" disabled><svg class="icon" aria-hidden="true"><use href="#i-portal"/></svg><span id="portalLabel">Portal</span></button>
+   <button class="flightKey" id="boost" type="button" aria-label="Impulso" hidden disabled><svg class="icon" aria-hidden="true"><use href="#i-boost"/></svg><span id="boostLabel">Impulso</span><kbd>E</kbd></button>
   </div>
   <div class="deckGroup combatDeck" aria-label="Combate">
    <div class="deckLabel combatLabel"><span>Combate</span><span id="shipWeaponReadout" hidden><span id="shipWeaponText"></span></span></div>
@@ -283,4 +285,4 @@
 </div>
 </dialog>
 <div id="labFlag" hidden><span id="labFlagLabel">LABORATORIO · SIN PROGRESO REAL</span> <span id="labHudCredits">· 0 créditos de prueba</span></div>
-<script type="module" src="./boot-flight.js?v=97"></script></body></html>
+<script type="module" src="./boot-flight.js?v=98"></script></body></html>

@@ -1,9 +1,9 @@
 // Browser-independent geometry, navigation and safe spawn locations for Celdas.
-import {docked,distance,obstruction,pilotSpeed} from '../../../sim.js?v=97';
+import {docked,distance,obstruction,cruiseSpeed} from '../../../sim.js?v=98';
 import {LAB_CELL,LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
 import {sectorOf} from '../../../sectors.js?v=3-v40';
 import {routeTo,clearLeg} from '../../../nav.js?v=7';
-import {cell} from './profiles.mjs?v=97';
+import {cell} from './profiles.mjs?v=98';
 
 export const bounds=k=>cell(k)==='A'?[36,LAB_CELL.w-16]:[LAB_CELL.w+16,3164];
 export const positions={
@@ -51,12 +51,12 @@ export function walk(d,q,k,speed,dt,t,spacing,xBounds=bounds(k)){
   }
  }
 }
-// Where the pilot will be if the current course does not change. Turning or
-// stopping while the shot charges is what makes it miss.
+// Where the pilot will be at cruise speed if the course does not change.
+// Turning, stopping or boosting while the shot charges makes it miss.
 export function leadPoint(p,seconds){
  const at=copyPoint(p);
  const legs=p.route?.length?p.route:p.x2!=null?[{x:p.x2,y:p.y2}]:[];
- let left=pilotSpeed(p)*seconds;
+ let left=cruiseSpeed(p)*seconds;
  for(const leg of legs){
   const gap=distance(at,leg);
   if(!gap)continue;

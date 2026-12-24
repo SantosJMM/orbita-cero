@@ -1,10 +1,32 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {cellCombat} from '../dist/cells/cells-pve.mjs';
+import {fresh,tick} from '../dist/sim.js';
+import {LAB_SECTOR} from '../dist/lab-geometry.js';
+import {leadPoint} from '../dist/cells/pve/domain/arena.mjs';
 import {resolveAim} from '../dist/cells/pve/domain/behaviors/shared.mjs';
-import {SHIELD_VISUAL_RADIUS,impactShip,newFit,readFit,resetFit,startWeaponCycle,stepFit,weaponReady} from '../dist/cells/ships/loadout.mjs';
+import {SHIELD_VISUAL_RADIUS,impactShip,newFit,readFit,resetFit,startBoost,startWeaponCycle,stepFit,weaponReady} from '../dist/cells/ships/loadout.mjs';
 
 const fitted=(weapon='laser')=>({id:'pilot',x:1365,y:582,hp:100,life:1,slot:'a',fit:newFit({profile:'vigia',weapon})});
+test('a boost needs a course, outruns the predicted mark and recharges in six seconds',()=>{
+ const run=boosted=>{
+  const s=fresh(LAB_SECTOR);s.drone.hp=0;s.drone.back=Infinity;
+  const p=s.pilots.p={...fitted(),x:300,y:1200,a:0,x2:1500,y2:1200,seen:1000,steerUntil:0,route:null};
+  if(boosted)assert.ok(startBoost(p));
+  assert.deepEqual(leadPoint(p,.43),{x:300+290*.43,y:1200});
+  for(let t=1050;t<=1450;t+=50){tick(s,.05,t);stepFit(p,.05);}
+  return p;
+ };
+ const plain=run(false),fast=run(true);
+ assert.ok(fast.x-plain.x>100&&fast.x-plain.x<175);
+ assert.equal(fast.fit.boostLeft,undefined);assert.deepEqual(readFit(fast.fit),fast.fit);
+ assert.equal(startBoost(fast),false);
+ stepFit(fast,5.6);assert.equal(fast.fit.boostWait,undefined);
+ fast.x2=null;assert.equal(startBoost(fast),false);
+ fast.x2=900;assert.ok(startBoost(fast));
+ resetFit(fast);assert.equal(fast.fit.boostWait,undefined);
+ fast.hp=0;assert.equal(startBoost(fast),false);
+});
 test('damage consumes the shield before hull and only time beyond the lockout regenerates it',()=>{
  const p=fitted();impactShip(p,32,1000);
  assert.equal(p.hp,100);assert.equal(p.fit.shield,8);

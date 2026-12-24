@@ -1,15 +1,15 @@
-import {DEFAULT_SHIP,SHIP_PROFILES,resetFit,startWeaponCycle,weaponOf,weaponReady,REINFORCED_SHIELD,isModule} from '../../ships/loadout.mjs?v=97';
+import {DEFAULT_SHIP,SHIP_PROFILES,resetFit,startWeaponCycle,weaponOf,weaponReady,REINFORCED_SHIELD,isModule} from '../../ships/loadout.mjs?v=98';
 // The authoritative rules. A read-only replica lookup only informs population
 // pacing. Network I/O, message validation, and rendering stay outside this module.
-import {RANGE,docked,distance,obstruction} from '../../../sim.js?v=97';
+import {RANGE,docked,distance,obstruction} from '../../../sim.js?v=98';
 import {LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
-import {WAVE_DELAY,SPAWN_GAP,ALERT_MS,ENEMIES,slots,stats,spawnSlots,slotFor,slotsForSimulation} from './profiles.mjs?v=97';
-import {positions,pilotReturn,near,rangeCell,pickSpawn} from './arena.mjs?v=97';
-import {adoptScout,mobile,newest,offerScout,otherCell,unitCell} from './scout-transfer.mjs?v=97';
-import {enemyStrategies} from './behaviors/index.mjs?v=97';
+import {WAVE_DELAY,SPAWN_GAP,ALERT_MS,ENEMIES,slots,stats,spawnSlots,slotFor,slotsForSimulation} from './profiles.mjs?v=98';
+import {positions,pilotReturn,near,rangeCell,pickSpawn} from './arena.mjs?v=98';
+import {adoptScout,mobile,newest,offerScout,otherCell,unitCell} from './scout-transfer.mjs?v=98';
+import {enemyStrategies} from './behaviors/index.mjs?v=98';
 
-import {purchaseModule} from '../../ships/economy.mjs?v=97';
-import {protectCarrier} from '../../missions/escort.mjs?v=97';
+import {purchaseModule} from '../../ships/economy.mjs?v=98';
+import {protectCarrier} from '../../missions/escort.mjs?v=98';
 
 export const combatCommand=m=>m?.kind==='purchase-shield'?{kind:'purchase-module',module:REINFORCED_SHIELD}:
  m?.kind==='purchase-module'&&isModule(m.module)?{kind:'purchase-module',module:m.module}:m?.kind==='respawn'?{kind:'respawn'}:
