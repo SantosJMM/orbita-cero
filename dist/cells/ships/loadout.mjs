@@ -30,15 +30,6 @@ export function newFit(config){
  return {profile:config.profile,weapon:config.weapon,shield:SHIP_PROFILES[config.profile].shield,shieldWait:0,weaponWait:0,shieldFlash:0};
 }
 
-// Migrate a legacy seat only where this browser actually simulates it.
-export function fitLegacySeat(ship,t){
- if(ship.fit)return ship;
- const fit=newFit({profile:DEFAULT_SHIP,weapon:DEFAULT_WEAPON});
- if(!ship.hp)fit.shield=0;
- fit.weaponWait=Math.min(800,Math.max(0,(ship.cool??t)-t));
- return {...ship,fit};
-}
-
 export function shieldContact(ship,source){
  const dx=source.x-ship.x,dy=source.y-ship.y,d=Math.hypot(dx,dy);
  if(!d)return {x:ship.x,y:ship.y};

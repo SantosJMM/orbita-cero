@@ -29,8 +29,7 @@ Existing NPC cell rules operate over the two geometric halves of the map;
 the starting single browser currently simulates both cells, just as a solo
 v88 flight did. This version **does not yet distribute the simulation of
 individual cells among multiple simultaneous browsers**. Distributed
-per-cell ownership and boundary handoff remain a separate scaling step;
-the earlier two-seat laboratory is retained.
+per-cell ownership and boundary handoff remain a separate scaling step.
 
 The Site assigns a time-limited epoch through atomic SQL updates. Only a
 matching, unexpired leader and connection may persist checkpoints. The
@@ -49,9 +48,8 @@ establish a path. No paid TURN service is added. A 50-pilot data
 fixture exercises the simulation, not network throughput. The automated
 transport acceptance exercises three independent clients.
 
-Existing v1 room links are retained for legacy return paths; new links use
-`vuelo2`. Create fresh invitations rather than reusing v1 URLs. In-game
-currency remains non-monetary. This is a trusted-friends simulation: an elected
+The two-seat flights that preceded v2 were removed. Current links use
+`vuelo2`. In-game currency remains non-monetary. This is a trusted-friends simulation: an elected
 browser can manipulate its own code, and there is no anti-cheat or consensus
 protocol. The shared signaling database contains the last checkpoint for
 recovery, not a server-side game simulation.
@@ -108,5 +106,4 @@ fitting; shield impacts and destruction use the existing effects. A
 destroyed pilot may respawn after 2.5 seconds with its modules and earned
 credits intact; unclaimed cargo is lost. Individual PvP kills/deaths are
 persisted with pilot state, separate from NPC rewards. PvP never pays
-credits or transfers equipment. Legacy two-seat flights retain their
-previous rules. Refresh every client before testing PvP.
+credits or transfers equipment. Refresh every client before testing PvP.

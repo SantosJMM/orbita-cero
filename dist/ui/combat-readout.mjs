@@ -1,5 +1,5 @@
 import {enemyBrief,enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=3-v72';
-import {SHIP_PROFILES,WEAPONS,shieldCapacity,weaponOf,WEAPON_AMPLIFIER} from '../cells/ships/loadout.mjs?v=82';
+import {SHIP_PROFILES,WEAPONS,shieldCapacity,weaponOf,WEAPON_AMPLIFIER} from '../cells/ships/loadout.mjs?v=93';
 import {DRONE} from '../sim.js?v=waypoint1-v40';
 
 export const EMPTY_COMBAT_READOUT=Object.freeze({

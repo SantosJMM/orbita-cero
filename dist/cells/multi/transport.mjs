@@ -1,7 +1,7 @@
 import {openCellDirect} from '../cells-direct.mjs?v=92';
-import {multiCommand,multiSimulation} from './simulation.mjs?v=92';
-import {isWorld} from './checkpoint.mjs?v=92';
-import {randomKey} from './identity.mjs?v=92';
+import {multiCommand,multiSimulation} from './simulation.mjs?v=93';
+import {isWorld} from './checkpoint.mjs?v=93';
+import {randomKey} from './identity.mjs?v=93';
 const MAX_FRAME=180000;
 const ERRORS={
  'flight-capacity':'Este vuelo alcanzó su capacidad operativa.',

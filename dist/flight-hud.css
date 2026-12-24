@@ -218,12 +218,9 @@ dialog.plate[open]::backdrop{opacity:1}
 #cellLive summary,#cellLive a{display:flex;align-items:center;min-height:44px}
 #cellLive a{color:#b2ddff;text-decoration:underline}
 #cellEvents{white-space:pre-wrap;overflow:auto;max-height:105px;margin:0}
-#cellDropAtCommit[aria-pressed=true]{color:#fff0ca;border-color:#ffc268;background:#5b4629}
 #cellDialog{width:min(550px,calc(100% - 24px));padding:0;max-height:calc(100dvh - 24px);overflow:auto}
 #cellDialog :is(button,textarea){min-height:44px}
 #cellDialog textarea{width:100%;margin:5px 0 10px;background:#0b1727;color:inherit;border:1px solid #385875;border-radius:8px;font:1rem ui-monospace,monospace}
-#cellDialog #cellCopy{background:#183149;border:1px solid #567b9e;color:inherit;border-radius:7px;padding:0 10px}
-:root[data-cell-lab=native] .flightDeck{display:none}
 
 /* Celdas fitting: room-scoped test equipment, no persistent progression. */
 .shipFitReadout{margin:4px 0 7px;color:#a9d6ff;font-size:.74rem}

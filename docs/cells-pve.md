@@ -14,7 +14,7 @@ The cell authority owns scan deadlines and sorties. The replica stores the conta
 
 ```text
 dist/cells/
-  cells-node.mjs              # owns authority, input routing, and transport
+  multi/simulation.mjs        # owns pilots, input and the PvE tick
   cells-pve.mjs               # composes domain, wire codec and replica
   pve/
     domain/
@@ -44,7 +44,7 @@ translated state from the replica and continues instead of replaying the report.
 The rules-11 handshake requires both pilots to load the new client. Checkpoints without a mobile-owner entry still start at the scout's birth cell.
 
 Run the headless behavior, replication and authority checks with
-`node --test tests/cells-pve.mjs tests/cells-pve-boundaries.mjs tests/cells-node.mjs`.
+`node --test tests/cells-pve.mjs tests/cells-pve-boundaries.mjs tests/cells-multi.mjs`.
 
 
 ## Mobile scout ownership (v68)
@@ -81,3 +81,40 @@ The ScoutReported event is still resolved synchronously by the cell's
 authority. The receiving cell restores the same stable ID from a snapshot
 and uses the same registry to choose its strategy. Rules-11 packets and
 existing checkpoint formats did not change in this version.
+
+## Spawning and roles
+
+### Staggered encounters
+
+An occupied cell starts with one guard and gains a scout no sooner than 7.5
+seconds after the guard spawns. The total roster is capped at four drones;
+empty cells do not spawn or refill. Spawn points rotate, are checked against
+asteroids and the safe zone, and must be clear of nearby ships. A guard has
+160 hull and a heavier beam; the 80-hull scout is faster and backs off at
+close range. Both patrol and disengage away from their home area. A beam
+marks the point it will hit before firing, so pilots can move out of the
+marked area or cover up behind an asteroid. Spawn delays, hull and aim
+replicate with the cell snapshot. Only the hostile shot mix is louder; the
+master volume and limiter are unchanged.
+
+### Population-aware reinforcements
+
+The simulator recalculates a defeated drone's delay using living enemies
+in both cells. With no living enemies the base delays are 3.3 seconds
+(guard) and 4.4 seconds (scout); each living drone in the same cell adds
+2.9 seconds and each living drone across the border adds one second.
+Elapsed time is retained when the count changes. No cell produces
+reinforcements without an active pilot outside the safe zone, and local
+arrivals are separated by at least 1.1 seconds. Replicas preserve the age
+of a defeat and the spawn gap when simulation authority changes.
+
+### Distinct enemy roles
+
+Scouts are neutral unless hit. They retaliate against the pilot that hit
+them (for that pilot's current ship life only) and stop shooting at 25%
+hull, cancelling any queued beam and retreating within their own cell.
+Guards engage visible intruders near their marked post. They drop a
+departing target and return to their post; shots from outside the marked
+territory can provoke them within a bounded leash. Neither checks the
+other cell for targets. Aggro, active retreat and a readied beam replicate
+for browser handoff. Spawn density, countdown and asteroids are unchanged.

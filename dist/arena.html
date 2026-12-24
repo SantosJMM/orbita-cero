@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" data-flight-reveal="waiting"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Órbita Cero · Phaser</title><link rel="stylesheet" href="./flight-hud.css?v=86"><link rel="stylesheet" href="./station-shop.css?v=85"><link rel="stylesheet" href="./flight-panels.css?v=91"><link rel="icon" type="image/svg+xml" href="./favicon.svg"></head><body>
+<html lang="es" data-flight-reveal="waiting"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Órbita Cero · Phaser</title><link rel="stylesheet" href="./flight-hud.css?v=93"><link rel="stylesheet" href="./station-shop.css?v=85"><link rel="stylesheet" href="./flight-panels.css?v=91"><link rel="icon" type="image/svg+xml" href="./favicon.svg"></head><body>
 <svg class="svg-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <symbol id="i-station" viewBox="0 0 24 24"><path d="M12 2 3.5 7v10l8.5 5 8.5-5V7L12 2Z"/><circle cx="12" cy="12" r="4"/><path d="M12 2v6m0 8v6M3.5 7l5 3m7 4 5 3M3.5 17l5-3m7-4 5-3"/></symbol>
 <symbol id="i-portal" viewBox="0 0 24 24"><path d="M7 3H4v18h3m10-18h3v18h-3M8 12h8m-4-4 4 4-4 4"/></symbol>
@@ -94,22 +94,16 @@
  </section>
  <section id="cellLive" class="plate" hidden aria-labelledby="cellLiveTitle">
 <details id="cellNetworkDetails" class="networkDetails">
-<summary><span class="panelEyebrow">Red</span><strong id="cellLiveTitle">Celdas · WebRTC real</strong><span id="cellLabStatus" role="status">Sin enlace WebRTC</span></summary>
-<p id="cellLabNode">Elige el nodo de esta pestaña</p>
-<p id="cellAuthority" role="status">Pilotos de prueba · sin progreso real</p>
+<summary><span class="panelEyebrow">Red</span><strong id="cellLiveTitle">Vuelo por Celdas</strong><span id="cellLabStatus" role="status">Sin conexión</span></summary>
+<p id="cellLabNode"></p>
+<p id="cellAuthority" role="status">Mando en espera</p>
 <p id="cellFlightHint" hidden></p>
-<p id="cellRetries">Reenvíos descartados aquí: 0</p>
 <details><summary>Mensajes de este nodo</summary><pre id="cellEvents"></pre></details>
 </details>
 <div class="flightDemoActions networkActions">
- <button type="button" id="cellPairOpen">Emparejar</button>
+ <button type="button" id="cellPairOpen">Invitación</button>
  <button type="button" id="cellLeaveFlight" hidden>Volver al hangar</button>
- <button type="button" id="cellStart" disabled>Simular cruce</button>
- <button type="button" id="cellDropAtCommit" aria-pressed="false" disabled>Cortar al ceder</button>
- <button type="button" id="cellDisconnect" disabled>Cortar ahora</button>
- <button type="button" id="cellResend" disabled>Reenviar impacto</button>
 </div>
-<a id="cellHome" href="./creator.html">Volver al panel del creador</a>
 </section>
 
 </aside>
@@ -258,12 +252,12 @@
 </div>
 </section>
 <dialog id="cellDialog" class="plate" aria-labelledby="cellPairTitle">
-<header class="pairHead"><h2 id="cellPairTitle">Conectar dos celdas</h2><button type="button" id="cellPairBack" autofocus>Cerrar</button></header>
+<header class="pairHead"><h2 id="cellPairTitle">Invitación a Celdas</h2><button type="button" id="cellPairBack" autofocus>Cerrar</button></header>
 <div class="pairContent">
- <div id="cellOnlineSetup" hidden>
+ <div>
   <p id="cellOnlineHelp">Inicia el vuelo en solitario o comparte la invitación para que otro piloto se una después. Funciona incluso en redes distintas.</p>
   <fieldset id="cellFitting" class="cellFitting">
-   <legend>Equipamiento de prueba</legend>
+   <legend>Equipamiento</legend>
    <p id="cellHullInfo"></p>
    <label for="cellWeapon">Arma principal</label>
    <select id="cellWeapon" aria-describedby="cellWeaponInfo"></select>
@@ -275,7 +269,7 @@
   <div id="cellResumeFlights" hidden><strong>Reanudar en este navegador</strong><ul id="cellResumeList"></ul></div>
   <div id="cellAdmission" hidden>
    <p id="cellAdmissionText"></p>
-   <button id="cellApprove" type="button">Admitir cuenta</button>
+   <button id="cellApprove" type="button">Admitir piloto</button>
    <button id="cellDeny" type="button">Rechazar</button>
   </div>
   <div id="cellCrew" hidden><strong>Pilotos en el vuelo</strong><ul id="cellCrewList"></ul></div>
@@ -285,15 +279,8 @@
    <button id="cellShareLink" type="button">Copiar enlace</button>
   </div>
  </div>
- <div id="cellManualSetup">
- <p>Abre este laboratorio del creador en dos pestañas o dispositivos de la misma red. A genera una oferta, B la pega y genera una respuesta, y A aplica esa respuesta. No se usa ninguna partida guardada.</p>
- <label for="cellCodeIn">Código del otro navegador</label><textarea id="cellCodeIn" rows="3" maxlength="36000" spellcheck="false" autocomplete="off"></textarea>
- <div class="flightDemoActions"><button type="button" id="cellOffer">Crear oferta (A)</button><button type="button" id="cellAnswer">Responder oferta (B)</button><button type="button" id="cellAccept" disabled>Aplicar respuesta (A)</button></div>
- <label for="cellCodeOut">Código para copiar</label><textarea id="cellCodeOut" rows="3" readonly spellcheck="false"></textarea>
- <button type="button" id="cellCopy">Copiar código</button>
- </div>
  <p id="cellPairStatus" role="status"></p>
 </div>
 </dialog>
 <div id="labFlag" hidden><span id="labFlagLabel">LABORATORIO · SIN PROGRESO REAL</span> <span id="labHudCredits">· 0 créditos de prueba</span></div>
-<script type="module" src="./boot-flight.js?v=92"></script></body></html>
+<script type="module" src="./boot-flight.js?v=93"></script></body></html>

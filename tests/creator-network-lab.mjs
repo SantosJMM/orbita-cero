@@ -57,10 +57,9 @@ test('normal flight entry never statically loads protected creator modules',asyn
  const response=await site.fetch(new Request(origin+'/game.js'),{});
  assert.equal(response.status,200);
  const source=await response.text();
- assert.doesNotMatch(source,/^import .*(?:lab-room\.js|cells\/cells-flight-ui\.mjs)/m);
- assert.match(source,/launch\.lab&&!nativeCells\?await import\('\.\/lab-room\.js\?/);
- assert.match(source,/await import\('\.\/cells\/cells-flight-ui\.mjs\?/);
- assert.match(source,/nativeCells\?playableCells&&!legacyCells\?await import\('\.\/cells\/multi\/flight-ui\.mjs\?/);
+ assert.doesNotMatch(source,/^import .*(?:lab-room\.js|cells\/multi\/flight-ui\.mjs)/m);
+ assert.match(source,/launch\.lab\?await import\('\.\/lab-room\.js\?/);
+ assert.match(source,/playableCells\?await import\('\.\/cells\/multi\/flight-ui\.mjs\?/);
  assert.equal((await site.fetch(new Request(origin+'/creator-lab/mock-wire.mjs'),{})).status,401);
 });
 
@@ -71,15 +70,14 @@ test('hangar exposes playable cells without granting access to the creator labor
  assert.equal(parseFlight(url).requested,true);
  assert.equal(parseFlight(url).lab,false);
  assert.equal(safeInvitation(url,origin),null);
- for(const name of ['cells-peer','cells-node','cells-flight-ui']){
-  assert.equal((await site.fetch(new Request(origin+'/cells/'+name+'.mjs'),{})).status,200);
- }
+ for(const name of ['flight-ui','transport','simulation'])
+  assert.equal((await site.fetch(new Request(origin+'/cells/multi/'+name+'.mjs'),{})).status,200);
  assert.equal((await site.fetch(new Request(origin+'/creator-lab/index.html'),{})).status,401);
  const hangar=await (await site.fetch(new Request(origin+'/'),{})).text();
  assert.match(hangar,/03 \/ Beta/);
  assert.match(hangar,/href="\.\/arena\.html\?modo=celdas">Jugar en Celdas/);
  const game=await (await site.fetch(new Request(origin+'/game.js'),{})).text();
- assert.match(game,/labFlag'\)\.hidden=playableCells/);
+ assert.match(game,/labFlag'\)\.hidden=true/);
  assert.match(game,/mountFlightHud/);
  const ui=await site.fetch(new Request(origin+'/ui/flight-readout.mjs'),{});
  assert.equal(ui.status,200);

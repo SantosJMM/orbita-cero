@@ -1,8 +1,8 @@
-import {escortTarget} from './cells/missions/escort.mjs?v=83r1';
-import {mountStationShop} from './ui/station-shop.mjs?v=85';
-import {mountFlightHud} from './ui/flight-hud.mjs?v=91';
+import {escortTarget} from './cells/missions/escort.mjs?v=93';
+import {mountStationShop} from './ui/station-shop.mjs?v=93';
+import {mountFlightHud} from './ui/flight-hud.mjs?v=93';
 import {createFlightNotice} from './ui/flight-notice.mjs?v=88';
-import {mountCombatHud} from './ui/combat-hud.mjs?v=91';
+import {mountCombatHud} from './ui/combat-hud.mjs?v=93';
 import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=waypoint1-v40';
 import {connectRoom} from './room.js?v=waypoint1-v40';
 import {connectRtcRoom} from './rtc-room.js?v=92';
@@ -11,13 +11,13 @@ import {pairPanel} from './rtc-panel.js?v=92';
 import {hostFlight} from './host-flight.js?v=1';
 import {viewOf,portalReady} from './world.js?v=4-v40';
 import {sectorOf,sectorTitle} from './sectors.js?v=3-v40';
-import {parseFlight,readPilot,homeURL} from './pilot.js?v=92';
+import {parseFlight,readPilot,homeURL} from './pilot.js?v=93';
 import {touchAim,TAP_TRAVEL} from './touch-aim.js?v=1';
 import {beginFlightPress,updateFlightPress,finishFlightPress,shouldSteerFlightPress} from './flight-gesture.js?v=2-v41';
 import {bindRadarInput,radarBounds} from './radar-input.js?v=1';
 import {targetClick} from './target-click.js?v=9';
 import {performanceWindow} from './perf.js?v=10';
-import {startArena} from './phaser-arena.js?v=91';
+import {startArena} from './phaser-arena.js?v=93';
 import {droneDistance} from './drone-distance.js?v=91';
 import {createAudio} from './audio.js?v=5';
 import {flightReveal} from './flight-reveal.js?v=2-v43';
@@ -73,14 +73,10 @@ function paintDebug(m,canvas,dpr){
 }
 const url=new URL(location.href);
 const launch=parseFlight(url.href);let ownCallsign='Piloto';
-// Experimental flight shares the cell protocol, not creator authentication or room saves.
+// Celdas flights use neither creator authentication nor room saves.
 const playableCells=launch.cells;
-const nativeCells=playableCells||(launch.lab&&url.hash==='#celdas-webrtc');
-const labModule=launch.lab&&!nativeCells?await import('./lab-room.js?v=92'):null;
-// Keep already-issued two-seat flight links resumable; new flights use the N-pilot protocol.
-const legacyCells=playableCells&&(/^(?:#vuelo=|#reanudar=)/.test(url.hash));
-const pvpEnabled=playableCells&&!legacyCells;
-const cellsModule=nativeCells?playableCells&&!legacyCells?await import('./cells/multi/flight-ui.mjs?v=92'):await import('./cells/cells-flight-ui.mjs?v=92'):null;
+const labModule=launch.lab?await import('./lab-room.js?v=92'):null;
+const cellsModule=playableCells?await import('./cells/multi/flight-ui.mjs?v=93'):null;
 try{ownCallsign=readPilot(localStorage)?.name??ownCallsign;}catch{}
 if(launch.offer!==null||launch.answer!==null){url.hash='';history.replaceState(null,'',url);}
 const coarsePointer=matchMedia('(pointer: coarse)');
@@ -98,7 +94,7 @@ if(launch.id||!url.searchParams.has('sala')){
 localUrl.searchParams.set('modo','practica');
 $('join').href=localUrl.href;
 const name='orbita-cero:phaser:v13:'+localUrl.searchParams.get('sala');
-let id=nativeCells?cellsModule.P01:crypto.randomUUID();
+let id=crypto.randomUUID();
 let held=false,nextHeld=0,autoTarget=null,ctrlTap=false,gesture=null,nextSteer=0,selectedLife=null,selectedByLife=null,aimPointer=null,previousAim=null,previousTap=null,skipTouchClickUntil=0;
 let inNetwork=false,continuing=false,recovering=null,frozenAt=null;
 let state=fresh(),host=false,room=null,last=Date.now(),lastFrame=0,started=false,cam={x:W/2,y:H/2},scale=1,viewW=1,viewH=1,selected=null;
@@ -109,7 +105,7 @@ const combatHud=mountCombatHud({
 });
 function syncCombatHud(){
  const targetId=currentTarget();
- const pilotTarget=pvpEnabled&&!!targetId&&Object.hasOwn(state.pilots,targetId);
+ const pilotTarget=playableCells&&!!targetId&&Object.hasOwn(state.pilots,targetId);
  combatHud.update({cells:playableCells,own:state.pilots[id],targetId,target:targetId?findTarget(targetId):null,pilotTarget,
   targetName:pilotTarget?room?.snapshot().demo?.roles?.[targetId]?.label:null});
 }
@@ -186,23 +182,22 @@ const pairing=launch.lab||playableCells?null:pairPanel({
 addEventListener('pagehide',()=>{room?.close();pairing?.close();});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 if(launch.local)localRoom();
-if(nativeCells){
- $('network').hidden=true;$('labFlag').hidden=playableCells;$('cellLive').hidden=false;$('cellNetworkDetails').open=!playableCells;
- $('labHudCredits').hidden=true;document.documentElement.dataset.cellLab=playableCells?'playable':'native';
+if(playableCells){
+ $('network').hidden=true;$('labFlag').hidden=true;$('cellLive').hidden=false;$('cellNetworkDetails').open=false;
+ $('labHudCredits').hidden=true;document.documentElement.dataset.cellLab='playable';
  continuing=true;started=true;
- if(playableCells){
-  for(const key of ['join','backToHangar'])$(key).hidden=true;
-  // One live instance of the existing network controls keeps its bindings
-  // and graceful departure path. The creator's WebRTC lab stays on the HUD.
-  const menuNetwork=$('flightMenuNetwork');
-  menuNetwork.append($('cellLive'));menuNetwork.hidden=false;
-  $('cellPairOpen').addEventListener('click',()=>{hudMenu.open=false;});
-  document.title='Órbita Cero · Vuelo por Celdas';
-  hud.text.matchStatsLabel='Combate';
-  $('score').hidden=true;
-  for(const selector of ['.personalStats','.sharedStats'])document.querySelector(selector).hidden=true;
- }
- queueMicrotask(()=>{room=cellsModule.connectNativeCells({by:$,onState:receiveState,playable:playableCells,callsign:ownCallsign,
+ for(const key of ['join','backToHangar'])$(key).hidden=true;
+ // One live instance of the existing network controls keeps its bindings
+ // and graceful departure path.
+ const menuNetwork=$('flightMenuNetwork');
+ menuNetwork.append($('cellLive'));menuNetwork.hidden=false;
+ $('cellPairOpen').addEventListener('click',()=>{hudMenu.open=false;});
+ document.title='Órbita Cero · Vuelo por Celdas';
+ hud.text.matchStatsLabel='Combate';
+ $('score').hidden=true;
+ for(const selector of ['.personalStats','.sharedStats'])document.querySelector(selector).hidden=true;
+
+ queueMicrotask(()=>{room=cellsModule.connectNativeCells({by:$,onState:receiveState,callsign:ownCallsign,
   onPilot(next){if(next!==id){id=next;resetAim();resetVisual();}}});});
 }else if(launch.lab){
  $('network').hidden=true;$('labOpen').hidden=false;$('labFlag').hidden=false;
@@ -311,7 +306,7 @@ function shoot(){
  if(!q?.hp){ hint('Fija al dron o a la otra nave antes de disparar.');return; }
  if(docked(p,state.sector)||(q!==state.drone&&docked(q,state.sector))){hint('No se puede disparar dentro del área segura.');return;}
  if(Math.hypot(p.x-q.x,p.y-q.y)>RANGE){hint('Fuera de alcance. Acércate al blanco.');return;}
- const pilotTarget=pvpEnabled&&Object.hasOwn(state.pilots,target);
+ const pilotTarget=playableCells&&Object.hasOwn(state.pilots,target);
  if(playableCells&&!pilotTarget&&(p.x<LAB_CELL.w)!==(q.x<LAB_CELL.w)){hint('Cruza a la celda del dron para atacarlo.');return;}
  if(obstruction(p,q,state.sector))hint('Un asteroide corta el tiro. Busca otro ángulo.');
  post({kind:'fire',target,life:q.life,...(pilotTarget?{attackerLife:p.life}:{})});
@@ -395,14 +390,14 @@ function toggleLaser(){
  startLaser();
 }
 addEventListener('keydown',e=>{
- if((nativeCells&&!playableCells)||$('cellDialog').open||$('pairDialog').open||$('labDialog').open||$('stationShop').open)return;
+ if($('cellDialog').open||$('pairDialog').open||$('labDialog').open||$('stationShop').open)return;
  if(e.key==='Control'){if(!e.repeat)ctrlTap=true;}else ctrlTap=false;
  if(e.code==='Space'&&!e.target.closest?.('button,a,input,textarea')){
   e.preventDefault();if(!held){held=true;shoot();nextHeld=Date.now()+550;}
  }
 });
 addEventListener('keyup',e=>{
- if((nativeCells&&!playableCells)||$('cellDialog').open||$('pairDialog').open||$('labDialog').open||$('stationShop').open)return;
+ if($('cellDialog').open||$('pairDialog').open||$('labDialog').open||$('stationShop').open)return;
  if(e.code==='Space')held=false;
  if(e.key==='Control'&&ctrlTap){ctrlTap=false;toggleLaser();}
 });
@@ -424,7 +419,7 @@ function setWaypoint({x,y}){
   hint('Destino marcado. Mantén pulsado el mapa para pilotar manualmente.');
 }
 const cancelRadar=bindRadarInput(radarSlot,{
- canUse:()=>(!nativeCells||playableCells)&&started&&!$('cellDialog').open&&!!state.pilots[id]?.hp&&!$('pairDialog').open&&!$('stationShop').open,
+ canUse:()=>started&&!$('cellDialog').open&&!!state.pilots[id]?.hp&&!$('pairDialog').open&&!$('stationShop').open,
  onTouch:noteTouch,
  onWaypoint:({x,y})=>{
   const {w,h}=sectorOf(state.sector);
@@ -440,7 +435,7 @@ surface.addEventListener('pointerdown',e=>{
  const isTouch=e.pointerType==='touch';
  if(isTouch)noteTouch();
  if(!isTouch&&e.button===0)skipTouchClickUntil=0;
- if((nativeCells&&!playableCells)||$('cellDialog').open||$('stationShop').open||!started||!state.pilots[id]?.hp||(!isTouch&&e.button!==0)||e.isPrimary===false||gesture)return;
+ if($('cellDialog').open||$('stationShop').open||!started||!state.pilots[id]?.hp||(!isTouch&&e.button!==0)||e.isPrimary===false||gesture)return;
  aimPointer=null;
  const px=e.clientX,py=e.clientY;
  const {x,y}=worldPoint(px,py);
@@ -448,7 +443,7 @@ surface.addEventListener('pointerdown',e=>{
  if(portal&&Math.hypot(x-portal.x,y-portal.y)<=portal.r){gate();return;}
  const radius=(isTouch?49:36)/Math.min(1,scale);
  let hit=null,best=radius;
- for(const [i,p] of playableCells?[...Object.entries(state.enemies??{}),...(pvpEnabled?Object.entries(state.pilots):[])]:[...Object.entries(state.pilots),[DRONE,state.drone]]){
+ for(const [i,p] of playableCells?[...Object.entries(state.enemies??{}),...Object.entries(state.pilots)]:[...Object.entries(state.pilots),[DRONE,state.drone]]){
   const d=Math.hypot(motion[i]?.x-x,motion[i]?.y-y);
   if(i!==id&&p.hp&&d<best){hit=[i,p];best=d;}
  }
@@ -570,7 +565,7 @@ function makeView(canvas,width,height){
  if((held||autoTarget)&&localTime>=nextHeld){shoot();nextHeld=localTime+(playableCells&&state.pilots[id]?.fit?100:550);}
  viewW=width;viewH=height;
  const dpr=width?canvas.width/width:1;
- const own=state.pilots[id],aim=currentTarget(),pilotTarget=pvpEnabled&&!!aim&&Object.hasOwn(state.pilots,aim);
+ const own=state.pilots[id],aim=currentTarget(),pilotTarget=playableCells&&!!aim&&Object.hasOwn(state.pilots,aim);
  const measurement=droneDistance(own,playableCells?findTarget(aim):state.drone,pilotTarget?{range:RANGE,detect:RANGE}:undefined);
  const demo=launch.lab||playableCells?room?.snapshot().demo:null;
  scoreAudio(own,now,dt);
@@ -603,7 +598,7 @@ function makeView(canvas,width,height){
   if(key!==DRONE&&!Object.hasOwn(state.pilots,key)&&!Object.hasOwn(state.enemies??{},key))delete motion[key];
  }
  if(localTime-last>120){last=localTime;sfx.readLevel();if(started){
-  if(launch.lab&&!nativeCells)paintFlightDemo(demo);
+  if(launch.lab)paintFlightDemo(demo);
   const surfaceSector=String(state.sector);
   if(surface.dataset.sector!==surfaceSector)surface.dataset.sector=surfaceSector;
   const targetId=currentTarget();
@@ -614,7 +609,7 @@ function makeView(canvas,width,height){
    preferredEnemyAlive:playableCells?Boolean(findTarget(localDrone())?.hp):Boolean(state.drone.hp),
    gateAvailable:portalReady(state,own,id),
    localMission:playableCells||demo?.border!=null?null:missionText(now),
-   playableCells,pvpEnabled,pilotTarget,nativeCells,launch,host,inNetwork,continuing,recovering,autoTarget,
+   playableCells,pilotTarget,launch,host,inNetwork,continuing,recovering,autoTarget,
    ownCallsign,steering:gesture?.steering,touchMode,
   });
  }}

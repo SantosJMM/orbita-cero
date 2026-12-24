@@ -1,6 +1,6 @@
 import {mountHangarRoster,nodeCountLabel} from './ui/hangar-roster.mjs?v=1';
 import {mountHangarView} from './ui/hangar-view.mjs?v=1';
-import {readPilot,savePilot,normalizedName,parseFlight,flightURL,roomFlightURL,roomHangarURL,previewURL,safeInvitation,homeURL} from './pilot.js?v=92';
+import {readPilot,savePilot,normalizedName,parseFlight,flightURL,roomFlightURL,roomHangarURL,previewURL,safeInvitation,homeURL} from './pilot.js?v=93';
 import {matchLink,recentMatches} from './match-links.js?v=92';
 import {matchStore,seedCheckpoint} from './match-save.js?v=92';
 import {rememberRemoved,isRemoved} from './removed-rooms.js?v=92';
@@ -11,8 +11,7 @@ import {settleOpacity} from './scene-motion.js?v=1';
 import {openHangarWire} from './hangar-wire.js?v=92';
 import {flightResumeDecision} from './flight-resume.js?v=1';
 import {flightAdmission} from './cells/multi/admissions.mjs?v=90';
-import {multiRecovery,multiURL} from './cells/multi/identity.mjs?v=92';
-import {flightRecovery,recoveryURL} from './cells/recovery.mjs?v=92';
+import {multiRecovery,multiURL} from './cells/multi/identity.mjs?v=93';
 const here=location.href,intent=parseFlight(here),by=id=>document.getElementById(id);
 const {model:ui}=mountHangarView(document);
 const updateRoster=mountHangarRoster(by('rosterRooms'),id=>matchLink(homeURL(here),id));
@@ -47,10 +46,9 @@ function render(){
  ui.text.activePilot=pilot.name;
  ui.text.activeId='ID · '+pilot.id.slice(0,8).toUpperCase();
  ui.text.deckIntro='Mira quién está en línea y elige cuándo entrar a volar.';
- const lastMulti=multiRecovery(storage).list()[0],lastCells=flightRecovery(storage).list()[0],resumeCells=by('returnToCells');
- ui.hidden.returnToCells=!lastMulti&&!lastCells;
+ const lastMulti=multiRecovery(storage).list()[0],resumeCells=by('returnToCells');
+ ui.hidden.returnToCells=!lastMulti;
  if(lastMulti)resumeCells.href=multiURL(here,{id:lastMulti.id,pilot:lastMulti.pilot});
- else if(lastCells)resumeCells.href=recoveryURL(resumeCells.href,lastCells.seat.id,lastCells.seat.role);
  ui.hidden.arrival=!arrivalRoom;
  if(arrivalRoom){
   ui.text.arrivalTitle='Servidor '+arrivalRoom.slice(0,8).toUpperCase();
