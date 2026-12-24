@@ -49,7 +49,9 @@ button:disabled{cursor:default}
 #radarSlot{height:clamp(78px,14vh,126px);width:100%;pointer-events:auto;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 /* Phaser draws below this transparent input surface. Only the radar area takes input. */
 .radarCard{background:none}
-.radarCard .railHead,.partner{background:#0b1825eb}
+.radarCard .railHead,#mapScale,.partner{background:#0b1825eb}
+#mapScale{padding:0 10px 6px}
+@media(max-width:680px),(max-height:545px){#mapScale{padding:0 6px 4px;font-size:.7rem}}
 .partner{padding:6px 10px}#position{white-space:nowrap;font-size:.69rem}.rangeDistance b{white-space:nowrap}
 .tacStats{padding-bottom:8px}
 #targetStatus,#droneState,.tally,.rangeLegend{padding:0 10px}
