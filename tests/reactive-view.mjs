@@ -35,6 +35,8 @@ test('flight HUD projects movement, personal and shared counters, without replac
  const p=projectFlightReadout(input());
  assert.equal(p.text.navigation,'Rumbo al destino · 2 tramos');
  assert.equal(p.text.position,'Pos. 450, 313');
+ assert.equal(projectFlightReadout(input({steering:true})).text.position,'Pos. 450, 313 · Cursor');
+ assert.equal(projectFlightReadout(input({steering:true,touchMode:true})).text.position,'Pos. 450, 313');
  assert.equal(p.value.hp,78);
  assert.equal(p.text.self,'Piloto Azul');
  assert.equal(p.text.hullText,'78%');
