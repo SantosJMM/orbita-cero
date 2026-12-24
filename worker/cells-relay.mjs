@@ -1,8 +1,9 @@
+import {accountOf,fail,fingerprint,json,readBounded,secret,uuid} from './http.mjs';
 // Same-site two-seat mailboxes. Flight simulation never runs on the Worker.
-async function handleCellsRelay(req,db,now=Date.now()){
+export async function handleCellsRelay(req,db,now=Date.now()){
  if(req.method!=='POST')return fail('method',405);
  if(req.headers.get('origin')!==new URL(req.url).origin)return fail('origin',403);
- const account=req.headers.get('oai-authenticated-user-id');
+ const account=accountOf(req);
  if(!account)return fail('auth',401);
  if(!req.headers.get('content-type')?.startsWith('application/json'))return fail('format',415);
  if(!db)return fail('unavailable',503);

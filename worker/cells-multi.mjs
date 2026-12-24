@@ -1,10 +1,11 @@
+import {fail,fingerprint,json,readBounded,secret,uuid} from './http.mjs';
 // Browser-owned pilots, invitation capability, lease-fenced temporary simulator.
 // No OpenAI account or caller-supplied account/user headers are trusted.
 const MULTI_LIFE=48*3600000,MULTI_LEASE=6000,MULTI_GUEST=120000;
 const multiName=s=>typeof s==='string'&&[...s].length>=2&&[...s].length<=24&&!/[\p{Cc}\p{Cf}\p{Cs}]/u.test(s)?s:null;
 const multiWeapon=s=>['laser','heavy'].includes(s);
 const multiSeq=n=>Number.isSafeInteger(n)&&n>=0;
-async function handleCellsMulti(req,db,now=Date.now()){
+export async function handleCellsMulti(req,db,now=Date.now()){
  if(req.method!=='POST')return fail('method',405);
  if(req.headers.get('origin')!==new URL(req.url).origin)return fail('origin',403);
  if(!req.headers.get('content-type')?.startsWith('application/json'))return fail('format',415);

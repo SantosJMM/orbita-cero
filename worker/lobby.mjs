@@ -1,33 +1,12 @@
-const uuid=p=>typeof p==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(p);
-const secret=p=>typeof p==='string'&&/^[a-f0-9]{64}$/.test(p);
-const rtcCode=p=>typeof p==='string'&&p.length<=32000&&/^OC2\.[A-Za-z0-9_-]+$/.test(p);
+import {accountOf,fail,fingerprint,json,readBounded,rtcCode,secret,uuid} from './http.mjs';
 const LEASE=24000, REQUEST_LIFE=120000;
-const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{
- 'content-type':'application/json; charset=utf-8','cache-control':'private, no-store','x-content-type-options':'nosniff',
-}});
-const fail=(error,status)=>json({error},status);
-const fingerprint=async key=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key))),n=>n.toString(16).padStart(2,'0')).join('');
 const hostOps=new Set(['open','heartbeat','close','decide','offer','complete','retry','transfer','claim']);
-
-async function readBounded(request,max=35000){
- const stream=request.body?.getReader();
- if(!stream)return null;
- const decoder=new TextDecoder();let bytes=0,body='';
- while(true){
-  const {done,value}=await stream.read();
-  if(done)break;
-  bytes+=value.length;
-  if(bytes>max){await stream.cancel();return null;}
-  body+=decoder.decode(value,{stream:true});
- }
- try{return JSON.parse(body+decoder.decode());}catch{return null;}
-}
 
 export async function handleLobby(req,db,now=Date.now()){
  if(req.method!=='POST')return fail('method',405);
  const source=req.headers.get('origin');
  if(source!==new URL(req.url).origin)return fail('origin',403);
- const account=req.headers.get('oai-authenticated-user-id');
+ const account=accountOf(req);
  if(!account)return fail('auth',401);
  if(!req.headers.get('content-type')?.startsWith('application/json'))return fail('format',415);
  if(!db)return fail('unavailable',503);

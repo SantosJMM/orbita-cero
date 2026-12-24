@@ -1,3 +1,9 @@
+import {handleCellsMulti} from './cells-multi.mjs';
+import {handleCellsRelay} from './cells-relay.mjs';
+import {creatorLabAccess,handleCreator} from './creator.mjs';
+import {handleHangar} from './hangar.mjs';
+import {handleLobby} from './lobby.mjs';
+
 const types={png:'image/png',svg:'image/svg+xml',css:'text/css; charset=utf-8',html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',mjs:'text/javascript; charset=utf-8',wav:'audio/wav',txt:'text/plain; charset=utf-8'};
 export const router=assets=>({
  async fetch(request,env){

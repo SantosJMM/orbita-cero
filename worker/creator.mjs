@@ -1,3 +1,4 @@
+import {accountOf,fail,fingerprint,json,readBounded,secret,uuid} from './http.mjs';
 const CREATOR_COOKIE='__Host-oc-creator';
 const CREATOR_DURATION=8*60*60;
 const creatorActions=new Set(['session','login','logout','logout-all','overview','moderate','cleanup-plan','cleanup-commit']);
@@ -22,8 +23,8 @@ function creatorResponse(data,session,age){
 const creatorSessionRow=(db,digest,account,credential,now)=>digest&&db.prepare(
  'SELECT digest FROM creator_sessions WHERE digest=? AND account=? AND credential=? AND expires>?'
 ).bind(digest,account,credential,now).first();
-async function creatorLabAccess(req,env,now=Date.now()){
- const account=req.headers.get('oai-authenticated-user-id');
+export async function creatorLabAccess(req,env,now=Date.now()){
+ const account=accountOf(req);
  if(!account)return 401;
  const db=env?.DB,credential=env?.OC_CREATOR_ACCESS_HASH;
  if(!db)return 503;
@@ -38,7 +39,7 @@ export async function handleCreator(req,env,now=Date.now()){
  const origin=new URL(req.url).origin;
  if(req.headers.get('origin')!==origin)return fail('origin',403);
  if(!req.headers.get('content-type')?.startsWith('application/json'))return fail('format',415);
- const account=req.headers.get('oai-authenticated-user-id');
+ const account=accountOf(req);
  if(!account)return fail('auth',401);
  const db=env?.DB,credential=env?.OC_CREATOR_ACCESS_HASH;
  if(!db)return fail('unavailable',503);
