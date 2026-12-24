@@ -1,6 +1,6 @@
-import {flightURL,homeURL,parseFlight,readPilot,roomHangarURL,previewURL} from './pilot.js?v=93';
-import {creatorCall} from './creator-client.js?v=92';
-import {signalHangar} from './hangar-client.js?v=92';
+import {flightURL,homeURL,parseFlight,readPilot,roomHangarURL,previewURL} from './pilot.js?v=96';
+import {creatorCall} from './creator-client.js?v=96';
+import {signalHangar} from './hangar-client.js?v=96';
 const here=location.href,intent=parseFlight(here);
 function backFromInvalid(message){
  try{if(parent!==window&&parent.orbitaRoomBridge?.room===intent.id){parent.orbitaRoomBridge.back(message);return;}}catch{}
@@ -32,7 +32,7 @@ function start(){
  const script=document.createElement('script');
  script.src='./vendor/phaser-4.3.0.min.js';
  const failed=()=>{
-  const message='No se pudo cargar el motor de vuelo. Intenta entrar de nuevo.';
+  const message='No se pudo cargar el juego. Intenta entrar de nuevo.';
   if(parent!==window)backFromInvalid(message);
   else{document.documentElement.dataset.flightReveal='failed';document.getElementById('status').textContent=message;}
  };

@@ -1,17 +1,17 @@
-import {mountHangarRoster,nodeCountLabel} from './ui/hangar-roster.mjs?v=1';
+import {mountHangarRoster,nodeCountLabel} from './ui/hangar-roster.mjs?v=96';
 import {mountHangarView} from './ui/hangar-view.mjs?v=1';
-import {readPilot,savePilot,normalizedName,parseFlight,flightURL,roomFlightURL,roomHangarURL,previewURL,safeInvitation,homeURL} from './pilot.js?v=93';
-import {matchLink,recentMatches} from './match-links.js?v=92';
-import {matchStore,seedCheckpoint} from './match-save.js?v=92';
-import {rememberRemoved,isRemoved} from './removed-rooms.js?v=92';
-import {lobbyKey,rememberHost} from './lobby-client.js?v=92';
-import {signalHangar} from './hangar-client.js?v=92';
+import {readPilot,savePilot,normalizedName,parseFlight,flightURL,roomFlightURL,roomHangarURL,previewURL,safeInvitation,homeURL} from './pilot.js?v=96';
+import {matchLink,recentMatches} from './match-links.js?v=96';
+import {matchStore,seedCheckpoint} from './match-save.js?v=96';
+import {rememberRemoved,isRemoved} from './removed-rooms.js?v=96';
+import {lobbyKey,rememberHost} from './lobby-client.js?v=96';
+import {signalHangar} from './hangar-client.js?v=96';
 
 import {settleOpacity} from './scene-motion.js?v=1';
-import {openHangarWire} from './hangar-wire.js?v=92';
+import {openHangarWire} from './hangar-wire.js?v=96';
 import {flightResumeDecision} from './flight-resume.js?v=1';
-import {flightAdmission} from './cells/multi/admissions.mjs?v=90';
-import {forgetRetiredFlights,multiRecovery,multiURL} from './cells/multi/identity.mjs?v=93';
+import {flightAdmission} from './cells/multi/admissions.mjs?v=96';
+import {forgetRetiredFlights,multiRecovery,multiURL} from './cells/multi/identity.mjs?v=96';
 const here=location.href,intent=parseFlight(here),by=id=>document.getElementById(id);
 const {model:ui}=mountHangarView(document);
 const updateRoster=mountHangarRoster(by('rosterRooms'),id=>matchLink(homeURL(here),id));
@@ -33,7 +33,7 @@ if(pilot&&target)location.replace(target);
 else{
  if(invited&&!pilot){
   ui.text.headline='Invitación de vuelo';
-  ui.text.deckIntro='Crea un piloto para ver el servidor antes de decidir si quieres pedir entrada.';
+  ui.text.deckIntro='Crea tu piloto para ver el servidor. Después decides si quieres entrar.';
   ui.text.savePilotButton='Crear piloto y continuar';
   ui.hidden.abortInvite=false;
  }else if(intent.invalid)ui.text.deckIntro='El enlace no es válido o está incompleto. Puedes abrir tu hangar y pegar otro.';
@@ -46,7 +46,7 @@ function render(){
  ui.text.headline='Tu hangar privado';ui.hidden.abortInvite=true;
  ui.text.activePilot=pilot.name;
  ui.text.activeId='ID · '+pilot.id.slice(0,8).toUpperCase();
- ui.text.deckIntro='Mira quién está en línea y elige cuándo entrar a volar.';
+ ui.text.deckIntro='Mira quién está conectado y elige cómo volar.';
  const lastMulti=multiRecovery(storage).list()[0],resumeCells=by('returnToCells');
  ui.hidden.returnToCells=!lastMulti;
  if(lastMulti)resumeCells.href=multiURL(here,{id:lastMulti.id,pilot:lastMulti.pilot});
@@ -70,17 +70,17 @@ function recentServers(){
  by('recentServers').replaceChildren(...multi.map(room=>{
   const li=document.createElement('li'),a=document.createElement('a'),note=document.createElement('small');
   a.href=multiURL(here,{id:room.id,pilot:room.pilot});a.textContent='Vuelo por Celdas '+room.id.slice(0,8).toUpperCase();
-  note.textContent=room.name+' · Reanudar piloto';a.append(note);li.append(a);return li;
+  note.textContent=room.name+' · Continuar vuelo';a.append(note);li.append(a);return li;
  }),...display.map(room=>{
   const li=document.createElement('li'),a=document.createElement('a'),note=document.createElement('small');
   a.href=matchLink(homeURL(here),room.id);a.textContent='Servidor '+room.id.slice(0,8).toUpperCase();
-  note.textContent=savedIds.has(room.id)?'Con copia local · Consultando…':'Consultando…';
+  note.textContent=savedIds.has(room.id)?'Partida guardada · Consultando…':'Consultando…';
   statusByRoom.set(room.id,note);a.append(note);li.append(a);return li;
  }));
 }
 const words=s=>[
- s.active?'Servidor activo':'Servidor en espera',
- s.peerOnline?'Otro piloto en línea':'Otro piloto no disponible',
+ s.active?'Partida en curso':'Nadie está jugando',
+ s.peerOnline?'Hay otro piloto conectado':'No hay otro piloto conectado',
 ];
 function renderRosters(){
  const selection=arrivalRoom?[arrivalRoom]:rooms.map(r=>r.id);
@@ -95,11 +95,11 @@ function paintArrival(s){
  ui.hidden.requestAdmission=true;ui.hidden.enterFlight=true;ui.hidden.copyServerLink=true;
  ui.text.arrivalGame=s?.state==='known'?words(s)[0]:s?'Servidor no disponible':'Comprobando servidor…';
  ui.text.arrivalPeer=s?.state==='known'?words(s)[1]:'';
- if(!s){ui.text.arrivalText='Este enlace no envía una solicitud por sí solo.';return;}
+ if(!s){ui.text.arrivalText='Abrir este enlace no te une todavía.';return;}
  if(s.state==='deleted'){
   ui.text.arrivalText='Este servidor fue eliminado. El enlace anterior ya no funciona.';return;
  }
- if(s.state==='missing'){ui.text.arrivalText='No se encontró el servidor para esta cuenta.';return;}
+ if(s.state==='missing'){ui.text.arrivalText='No se encontró este servidor.';return;}
  if(s.state==='unknown'){ui.text.arrivalText='No se pudo comprobar el servidor. Reintentando…';return;}
  if(s.member){
   ui.hidden.copyServerLink=false;
@@ -108,16 +108,16 @@ function paintArrival(s){
    play.href=roomFlightURL(here).href;ui.hidden.enterFlight=false;
    ui.text.enterFlight=s.active?'Entrar a jugar':'Jugar';
   }
-  ui.text.arrivalText=s.paused?'Las nuevas entradas están pausadas.':
-   hasCopy?'Estás autorizado. El mundo no arranca hasta que alguien pulse Jugar.':
-   'Estás autorizado. Para tu primer vuelo espera a que se abra el servidor; al jugar recibirás una copia.';
+  ui.text.arrivalText=s.paused?'Este servidor no admite entradas por ahora.':
+   hasCopy?'Ya puedes entrar. Pulsa Jugar para empezar.':
+   'Ya te aceptaron. Podrás entrar cuando el otro piloto empiece a jugar.';
   return;
  }
  if(s.requested==='pending'){ui.text.arrivalText='Solicitud enviada. Puedes esperar aquí o volver al hangar.';return;}
  if(s.requested==='rejected'){ui.text.arrivalText='No se aceptó la solicitud. Puedes volver a intentarlo más tarde.';return;}
- if(s.full){ui.text.arrivalText='Ya están ocupadas las dos plazas del servidor.';return;}
- if(s.paused){ui.text.arrivalText='Las nuevas entradas a este servidor están pausadas.';return;}
- ui.hidden.requestAdmission=false;ui.text.arrivalText='Todavía no tienes acceso. Solo se enviará tu nombre de piloto si pulsas Solicitar entrada.';
+ if(s.full){ui.text.arrivalText='El servidor está lleno.';return;}
+ if(s.paused){ui.text.arrivalText='Este servidor no admite más pilotos por ahora.';return;}
+ ui.hidden.requestAdmission=false;ui.text.arrivalText='Pulsa Solicitar entrada para unirte. El otro piloto verá tu nombre.';
 }
 function renderCrew(incoming){
  ui.hidden.crew=!incoming.length&&!ui.text.crewStatus;
@@ -136,7 +136,7 @@ function renderCrew(incoming){
     try{
      if(value.cells)await flightAdmission(value.entry,'admission-decision',{target:value.id,approve:accept});
      else await signalHangar('decide',id,{request:value.id,accept});
-     ui.text.crewStatus=accept?(value.cells?'Piloto autorizado. Puede entrar al vuelo.':'Piloto autorizado. Aún no arrancó la partida.'):'Solicitud rechazada.';
+     ui.text.crewStatus=accept?(value.cells?'Piloto aceptado. Ya puede entrar al vuelo.':'Piloto aceptado. Pulsa Jugar cuando quieras empezar.'):'Solicitud rechazada.';
      if(value.cells)cellRequests.delete(id+':'+value.id);else messages.delete(id);li.remove();requestStamp=null;schedule(0);
     }catch(e){ui.text.crewStatus=e.message;schedule(0);}
     finally{admissionBusy=false;for(const x of actions.children)x.disabled=false;}
@@ -198,7 +198,7 @@ by('pilotForm').addEventListener('submit',e=>{
  }
  const record=savePilot(storage,nameInput.value);
  if(!record){
-  ui.text.nameError='Este navegador no permitió guardar el piloto. Habilita el almacenamiento del sitio e inténtalo de nuevo.';return;
+  ui.text.nameError='No se pudo guardar tu piloto. Permite que el sitio guarde datos en tu navegador e inténtalo de nuevo.';return;
  }
  pilot=record;
  if(target){location.replace(target);return;}
@@ -218,7 +218,7 @@ by('openJoin').onclick=()=>joinOpen(by('joinForm').hidden);
 by('cancelJoin').onclick=()=>joinOpen(false);
 by('joinForm').addEventListener('submit',e=>{
  e.preventDefault();const u=safeInvitation(invite.value,here);
- if(!u){ui.text.inviteError='Usa un enlace de invitación o un enlace permanente de este juego.';invite.focus();return;}
+ if(!u){ui.text.inviteError='Ese enlace no es de este juego. Pega el enlace de invitación completo.';invite.focus();return;}
  location.assign(previewURL(u.href));
 });
 by('requestAdmission').onclick=async e=>{
@@ -232,13 +232,13 @@ by('requestAdmission').onclick=async e=>{
  finally{b.disabled=false;}
 };
 const wireLabels={
- connected:'Canal directo del hangar conectado.',
- waiting:'Buscando una conexión directa con el otro piloto…',
- awaiting:'El canal se abre cuando ambos navegadores estén autorizados.',
- 'other-tab':'El canal de este navegador está en otra pestaña del hangar.',
- 'no-route':'No hay ruta directa. Comprueben que estén en la misma red.',
- unavailable:'Este navegador no pudo abrir el canal directo.',
- removed:'El servidor se retiró.',
+ connected:'Conectado con el otro piloto.',
+ waiting:'Conectando con el otro piloto…',
+ awaiting:'Se conectarán cuando los dos pilotos estén aceptados.',
+ 'other-tab':'Ya tienes el hangar abierto en otra pestaña.',
+ 'no-route':'No se pudo conectar con el otro piloto. Comprueben que estén en la misma red Wi-Fi.',
+ unavailable:'Tu navegador no pudo conectar con el otro piloto.',
+ removed:'El servidor fue eliminado.',
 };
 function wireStatus(state){
  const text=wireLabels[state]??'';
@@ -361,14 +361,14 @@ function openFlight({resuming=false}={}){
   if(flight===view&&!view.shown&&!view.docking)ui.text.flightTransferStatus='El vuelo está tardando en cargar…';
  },7500);
  if(resuming)view.timeout=setTimeout(()=>{
-  if(flight===view&&!view.shown&&!view.docking)void leaveFlight(view,'No se pudo sincronizar el vuelo. Intenta entrar otra vez.');
+  if(flight===view&&!view.shown&&!view.docking)void leaveFlight(view,'No se pudo cargar el vuelo. Intenta entrar otra vez.');
  },42000);
  frame.src=roomFlightURL(location.href).href;syncWire();
 }
 transferCancel.onclick=()=>{
  const view=flight;
  if(view&&!view.shown&&!view.docking)void leaveFlight(view,'Despegue cancelado.');
- else if(resumePending)endResume('Reanudación cancelada.');
+ else if(resumePending)endResume('Regreso al vuelo cancelado.');
 };
 frameHost.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&(resumePending||flight&&!flight.shown&&!flight.docking)){e.preventDefault();transferCancel.click();}

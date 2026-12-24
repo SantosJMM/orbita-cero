@@ -14,7 +14,7 @@
   <div class="hero-copy">
    <span id="station" class="eyebrow">Estación 01 / Terminal</span>
    <h1 id="headline" tabindex="-1">Tu hangar<br>privado</h1>
-   <p id="deckIntro">Crea tu piloto para abrir el hangar, preparar un servidor o entrar con una invitación.</p>
+   <p id="deckIntro">Crea tu piloto para volar solo, invitar a tus amigos o unirte a ellos.</p>
   </div>
   <div class="map" aria-hidden="true">
    <svg viewBox="0 0 440 280" fill="none">
@@ -30,7 +30,7 @@
  </section>
  <section id="profilePanel" class="panel profile-panel" aria-labelledby="profileTitle">
   <div class="tag">01 / Perfil</div><h2 id="profileTitle">Crea tu piloto</h2>
-  <p id="profileNote">El nombre y el ID de tu piloto quedan guardados en este navegador.</p>
+  <p id="profileNote">Tu piloto se guarda en este navegador.</p>
   <form id="pilotForm">
    <label for="pilotName">Nombre de piloto</label>
    <div class="inline">
@@ -50,10 +50,10 @@
   </section>
   <section id="arrival" class="panel arrival" aria-labelledby="arrivalTitle" hidden>
    <div class="section-title"><h2 id="arrivalTitle" tabindex="-1" tabindex="-1">Invitación de servidor</h2><a href="./" class="quiet">Ver mi hangar</a></div>
-   <div class="availability"><span id="arrivalGame">Comprobando servidor…</span><span id="arrivalPeer">Comprobando presencia…</span></div>
+   <div class="availability"><span id="arrivalGame">Comprobando servidor…</span><span id="arrivalPeer">Buscando pilotos…</span></div>
    <p id="flightNotice" class="wire-status" role="status"></p>
    <p id="wireStatus" class="wire-status" role="status" hidden></p>
-   <p id="arrivalText" role="status">Este enlace no envía una solicitud por sí solo.</p>
+   <p id="arrivalText" role="status">Abrir este enlace no te une todavía.</p>
    <div class="inline arrival-actions">
     <button type="button" id="requestAdmission" class="primary" hidden>Solicitar entrada</button>
     <a id="enterFlight" href="./" class="primary" hidden>Jugar</a>
@@ -67,22 +67,22 @@
    <h2 id="crewTitle">Solicitudes de entrada</h2><p id="crewStatus" role="status"></p><ul id="crewList"></ul>
   </section>
   <section id="networkRoster" class="panel roster" aria-labelledby="rosterTitle">
-   <div class="section-title"><h2 id="rosterTitle">Nodos conectados</h2><span>Por servidor</span></div>
-   <p id="rosterEmpty">Crea un servidor o abre uno autorizado para ver sus nodos.</p>
+   <div class="section-title"><h2 id="rosterTitle">Pilotos conectados</h2><span>Por servidor</span></div>
+   <p id="rosterEmpty">Cuando tengas un servidor, aquí verás quién está conectado.</p>
    <div id="rosterRooms"></div>
-   <p id="rosterPrivacy" class="roster-note" hidden>Solo los pilotos autorizados de cada servidor pueden ver sus nombres.</p>
+   <p id="rosterPrivacy" class="roster-note" hidden>Solo los pilotos admitidos en cada servidor ven estos nombres.</p>
   </section>
   <section aria-labelledby="flightTitle">
-   <div class="section-title"><h2 id="flightTitle">Salida de vuelo</h2><span>El hangar no arranca la simulación</span></div>
+   <div class="section-title"><h2 id="flightTitle">Salida de vuelo</h2><span>Elige cómo quieres jugar</span></div>
    <div class="actions">
     <article class="panel action primary-card">
      <div class="tag">01 / Tu escuadrón</div>
-     <h3>Crear servidor privado</h3><p>Crea un vuelo privado por Celdas y comparte su invitación. Tus amigos no necesitan iniciar sesión en ChatGPT.</p>
+     <h3>Crear servidor privado</h3><p>Crea un vuelo privado e invita a tus amigos con un enlace. Tus amigos no necesitan una cuenta.</p>
      <button class="primary" id="createServer" type="button">Crear servidor <span aria-hidden="true">↗</span></button><p id="creationStatus" role="status"></p>
     </article>
     <article class="panel action">
      <div class="tag">02 / Invitación</div>
-     <h3>Unirme a un servidor</h3><p>Consulta el estado de un servidor y decide si quieres solicitar entrada.</p>
+     <h3>Unirme a un servidor</h3><p>Abre el enlace que te enviaron y pide entrar.</p>
      <button type="button" id="openJoin" aria-expanded="false" aria-controls="joinForm" class="secondary">Usar un enlace</button>
      <form id="joinForm" hidden>
       <label for="inviteURL">Enlace de invitación</label>
@@ -93,7 +93,7 @@
     </article>
     <article class="panel action">
      <div class="tag">03 / Beta</div>
-     <h3>Vuelo por Celdas</h3><p>Vuela solo o invita a varios pilotos al mapa compartido. Si sale el simulador, otro navegador continúa el vuelo. Cada piloto conserva su progreso.</p>
+     <h3>Vuelo por Celdas</h3><p>Vuela solo o con varios pilotos en el mismo mapa. Si alguien se va, el vuelo sigue, y cada piloto conserva su progreso.</p>
      <a class="secondary" href="./arena.html?modo=celdas">Jugar en Celdas</a>
      <a class="secondary" id="returnToCells" href="./arena.html?modo=celdas" hidden>Reanudar vuelo de Celdas</a>
     </article>
@@ -103,11 +103,11 @@
    <div class="section-title"><h2 id="recentTitle">Servidores recientes</h2><span>En este navegador</span></div>
    <ul id="recentServers"></ul>
   </section>
-  <a class="quiet practice" id="practice" href="./arena.html?modo=practica">Práctica local sin servidor privado →</a>
+  <a class="quiet practice" id="practice" href="./arena.html?modo=practica">Practicar en solitario →</a>
  </section>
  <noscript>Activa JavaScript para crear tu piloto y abrir el hangar.</noscript>
 </main>
-<footer class="hangar-footer">Órbita Cero · Prototipo espacial <a href="./creator.html" class="quiet">Panel del creador</a></footer>
+<footer class="hangar-footer">Órbita Cero · Combate espacial <a href="./creator.html" class="quiet">Panel del creador</a></footer>
 <div id="flightFrameHost" hidden>
  <div id="flightCurtain" class="flight-curtain">
   <div class="flight-transfer">
@@ -118,5 +118,5 @@
   </div>
  </div>
 </div>
-<script type="module" src="./hangar.js?v=93"></script>
+<script type="module" src="./hangar.js?v=96"></script>
 </body></html>

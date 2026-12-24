@@ -2,8 +2,8 @@ import {mountCellsView} from '../../ui/cells-view.mjs?v=93';
 import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from '../ships/loadout.mjs?v=93';
 import {fresh} from '../../sim.js?v=waypoint1-v40';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
-import {forgetRetiredFlights,isRetiredLink,multiLink,multiURL,multiRecovery} from './identity.mjs?v=93';
-import {multiTransport} from './transport.mjs?v=93';
+import {forgetRetiredFlights,isRetiredLink,multiLink,multiURL,multiRecovery} from './identity.mjs?v=96';
+import {multiTransport} from './transport.mjs?v=96';
 export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}){
  const {model:ui}=mountCellsView(document),dialog=by('cellDialog'),select=by('cellWeapon');
  const intent=multiLink(location.href),retired=isRetiredLink(location.href);
@@ -19,11 +19,11 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
  const recovery=multiRecovery(storage),restored=intent?.pilot?recovery.get(intent.id,intent.pilot):null;
  let seat=null,busy=false,closed=false,request=null,wasReady=false,admissionStatus=null,crewShown='';
  const text=(id,value)=>{ui.text[id]=value;};
- text('cellLiveTitle','Vuelo por Celdas');text('cellPairTitle','Invitación a Celdas');
+ text('cellLiveTitle','Vuelo por Celdas');text('cellPairTitle','Vuelo por Celdas');
  text('cellPairOpen','Invitación');by('cellJoinArmed').textContent='Solicitar entrada';by('cellApprove').textContent='Admitir piloto';
  ui.hidden.cellLeaveFlight=false;ui.hidden.cellFlightHint=false;
  ui.hidden.cellJoinArmed=!intent?.invite;ui.hidden.cellCreateLink=!!intent;ui.hidden.cellFitting=!!restored;
- text('cellOnlineHelp',intent?.invite?'Elige tu arma y pulsa Solicitar entrada. Solo podrás volar cuando acepten tu solicitud.':'Inicia un vuelo e invita a tus amigos. No necesitan una cuenta ChatGPT.');
+ text('cellOnlineHelp',intent?.invite?'Elige tu arma y pide entrar. Volarás en cuanto te acepten.':'Vuela solo o invita a tus amigos cuando quieras. No necesitan una cuenta.');
  text('cellLabStatus','Sin conexión');
  const pilot=SHIP_PROFILES[DEFAULT_SHIP];
  for(const [id,w] of Object.entries(WEAPONS))select.append(new Option(w.name,id));
@@ -49,7 +49,7 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
   },
   onMembership:sync,onReady:sync,onSave:save,
   onExpired:entry=>{
-   recovery.remove(entry.id,entry.pilot);text('cellPairStatus','Vuelo vencido. Regresa al hangar para iniciar otro.');
+   recovery.remove(entry.id,entry.pilot);text('cellPairStatus','Este vuelo ya terminó. Vuelve al hangar para iniciar otro.');
    ui.hidden.cellLeaveFlight=false;if(!dialog.open)dialog.showModal();
   }
  });
@@ -83,10 +83,10 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
   if(closed)return;
   const active=s.members.filter(m=>m.online);
   text('cellLabNode',callsign+' · '+active.length+' piloto'+(active.length===1?'':'s'));
-  text('cellLabStatus',s.ready?s.path:'Esperando autorización o sincronización…');
-  text('cellAuthority',s.run?'Celda '+s.current+' · Simulador '+(s.roles[s.leader]?.label??'en relevo'):'Mando en espera');
-  text('cellFlightHint',s.run&&!s.leaseOK?'Simulación en pausa hasta recuperar el mando.':s.ready?'Cruza libremente entre las dos celdas.':'Preparando vuelo.');
-  text('cellEvents',active.map(m=>m.name+(m.id===s.leader?' · simulador':'')).join('\n'));
+  text('cellLabStatus',s.ready?s.path:'Conectando…');
+  text('cellAuthority',s.run?'Celda '+s.current+' · '+(s.roles[s.leader]?'Dirige el vuelo: '+s.roles[s.leader].label:'Reorganizando el vuelo…'):'Vuelo sin iniciar');
+  text('cellFlightHint',s.run&&!s.leaseOK?'Vuelo en pausa. Reconectando…':s.ready?'Puedes volar por todo el mapa.':'Preparando vuelo.');
+  text('cellEvents',active.map(m=>m.name+(m.id===s.leader?' · dirige el vuelo':'')).join('\n'));
   syncCrew(s);
   request=s.pending[0]??null;
   ui.hidden.cellAdmission=!request;
@@ -110,13 +110,13 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
  };
  by('cellCreateLink').onclick=()=>operate('Iniciando vuelo…',()=>init(()=>network.create(config())));
  by('cellJoinArmed').onclick=()=>operate('Solicitando acceso…',()=>init(()=>network.join({...intent,...config()})));
- for(const [id,approve] of [['cellApprove',true],['cellDeny',false]])by(id).onclick=()=>operate('Procesando solicitud…',async()=>{if(request)await network.decide(request.id,approve);});
+ for(const [id,approve] of [['cellApprove',true],['cellDeny',false]])by(id).onclick=()=>operate('Enviando tu respuesta…',async()=>{if(request)await network.decide(request.id,approve);});
  by('cellPairOpen').onclick=()=>{if(!dialog.open)dialog.showModal();};
  by('cellPairBack').onclick=()=>dialog.close();
  by('cellShareLink').onclick=async()=>{
   const field=by('cellInviteLink');
   try{await navigator.clipboard.writeText(field.value);text('cellPairStatus','Enlace copiado.');}
-  catch{field.focus();field.select();text('cellPairStatus','Copia el enlace seleccionado.');}
+  catch{field.focus();field.select();text('cellPairStatus','No se pudo copiar solo. Copia el enlace seleccionado.');}
  };
  by('cellLeaveFlight').onclick=async()=>{if(closed)return;ui.disabled.cellLeaveFlight=true;await Promise.race([close(),new Promise(r=>setTimeout(r,900))]);location.assign('./');};
  const list=by('cellResumeList');
@@ -129,7 +129,7 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
  onState({sectors:{1:preview,2:fresh(2)},transits:0},false);dialog.showModal();
  if(retired)text('cellPairStatus','Este enlace es de un vuelo antiguo de dos plazas, que ya no está disponible. Inicia un vuelo nuevo o pide otra invitación.');
  if(restored)void operate('Reanudando vuelo…',()=>init(()=>network.resume(restored)));
- else if(intent?.pilot){text('cellPairStatus','No existe una copia de este piloto en el navegador.');ui.hidden.cellCreateLink=false;}
+ else if(intent?.pilot){text('cellPairStatus','Este vuelo no está guardado en este navegador.');ui.hidden.cellCreateLink=false;}
  const recheck=()=>{if(!document.hidden)network.wake();};
  document.addEventListener('visibilitychange',recheck);
  const timer=setInterval(()=>{network.tick();if(seat)sync();},50);

@@ -55,7 +55,7 @@ test('Celdas HUD hides a missing target, enables fire on selection and distingui
   measurement:{zone:'detect',text:'310 u'},autoTarget:'npc'}));
  assert.equal(locked.disabled.fire,false);assert.equal(locked.hidden.laserStatus,false);
  assert.equal(locked.parentHidden.detectRadius,true);
- assert.equal(locked.text.droneAwareness,'Escaneando: interrumpe la señal');
+ assert.equal(locked.text.droneAwareness,'Está escaneando: dispárale para interrumpirlo');
  assert.equal(locked.text.droneDistance,'310 u');
 });
 

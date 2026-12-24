@@ -16,7 +16,7 @@ npm run dev
 
 Abre http://127.0.0.1:4173. No hay dependencias de npm que instalar. Para jugar solo
 o entre dos pestañas del mismo perfil, también puedes servir `dist/` como sitio
-estático en localhost. Busca **Menú → Abrir segunda pestaña**.
+estático en localhost. Busca **Menú → Jugar en otra pestaña**.
 
 - Clic o toque en el sector o en el radar: traza una ruta que rodea asteroides.
   El marcador ámbar señala un destino ajustado al borde de una roca.

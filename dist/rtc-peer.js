@@ -8,15 +8,15 @@ export function encodeCode(type,room,sdp,match=null){
 export function decodeCode(value,type,room){
  const code=value.replace(/\s/g,'');
  let result;
- if(code.length>32000||!/^OC2\.[A-Za-z0-9_-]+$/.test(code))throw Error('El código no es de esta versión. Recarga el juego en ambos dispositivos y genera una invitación nueva.');
+ if(code.length>32000||!/^OC2\.[A-Za-z0-9_-]+$/.test(code))throw Error('Este código no sirve. Recarga el juego en los dos dispositivos y crea otra invitación.');
  try{result=JSON.parse(atob(code.slice(PREFIX.length).replace(/-/g,'+').replace(/_/g,'/')));}
  catch{throw Error('El código no se pudo leer. Copia el texto completo.');}
  if(result?.type!==type)throw Error(type==='offer'?'Pega el código de invitación del anfitrión.':'Pega el código de respuesta del invitado.');
  if(!isPilotId(result.room)||typeof result.sdp!=='string'||!result.sdp.startsWith('v=0')||
     !/(^|\n)m=application .*webrtc-datachannel\r?\n/i.test(result.sdp)||
     /(^|\n)m=(?!application )/i.test(result.sdp)||
-    !/(^|\n)a=candidate:[^\r\n]+ typ host(?: |\r?\n)/.test(result.sdp))throw Error('El código no contiene una conexión local válida.');
- if(result.match!==undefined&&!isPilotId(result.match))throw Error('El identificador de partida no es válido.');
+    !/(^|\n)a=candidate:[^\r\n]+ typ host(?: |\r?\n)/.test(result.sdp))throw Error('Este código no es válido. Crea otra invitación.');
+ if(result.match!==undefined&&!isPilotId(result.match))throw Error('Este código no es válido. Crea otra invitación.');
  if(room&&room!==result.room)throw Error('Esa respuesta pertenece a otra invitación.');
  return result;
 }
@@ -29,7 +29,7 @@ export function waitForGathering(peer,signal,ms=12000){
   }
   function cancel(){cleanup();reject(new DOMException('Operación cancelada','AbortError'));}
   function check(){if(peer.iceGatheringState==='complete'){cleanup();resolve();}}
-  const timer=setTimeout(()=>{cleanup();reject(Error('No se pudo preparar la conexión local. Inténtalo de nuevo.'));},ms);
+  const timer=setTimeout(()=>{cleanup();reject(Error('No se pudo preparar la conexión. Inténtalo de nuevo.'));},ms);
   peer.addEventListener('icegatheringstatechange',check);
   signal.addEventListener('abort',cancel,{once:true});
   if(signal.aborted)cancel();else check();
@@ -40,7 +40,7 @@ export async function localCode(peer,type,room,signal,match=null){
  await waitForGathering(peer,signal);
  if(signal.aborted)throw new DOMException('Operación cancelada','AbortError');
  const description=peer.localDescription.sdp;
- if(!/(^|\n)a=candidate:/i.test(description))throw Error('El navegador no ofreció ninguna ruta de red. Abre el juego en una pestaña normal y revisa el Wi-Fi.');
+ if(!/(^|\n)a=candidate:/i.test(description))throw Error('No se encontró ninguna red. Abre el juego en una pestaña normal y revisa el Wi-Fi.');
  const code=encodeCode(type,room,description,match);
  decodeCode(code,type,room);
  return code;

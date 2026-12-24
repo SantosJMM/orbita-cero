@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" data-flight-reveal="waiting"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Órbita Cero · Phaser</title><link rel="stylesheet" href="./flight-hud.css?v=95"><link rel="stylesheet" href="./station-shop.css?v=85"><link rel="stylesheet" href="./flight-panels.css?v=91"><link rel="icon" type="image/svg+xml" href="./favicon.svg"></head><body>
+<html lang="es" data-flight-reveal="waiting"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Órbita Cero · Vuelo</title><link rel="stylesheet" href="./flight-hud.css?v=95"><link rel="stylesheet" href="./station-shop.css?v=85"><link rel="stylesheet" href="./flight-panels.css?v=91"><link rel="icon" type="image/svg+xml" href="./favicon.svg"></head><body>
 <svg class="svg-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <symbol id="i-station" viewBox="0 0 24 24"><path d="M12 2 3.5 7v10l8.5 5 8.5-5V7L12 2Z"/><circle cx="12" cy="12" r="4"/><path d="M12 2v6m0 8v6M3.5 7l5 3m7 4 5 3M3.5 17l5-3m7-4 5-3"/></symbol>
 <symbol id="i-portal" viewBox="0 0 24 24"><path d="M7 3H4v18h3m10-18h3v18h-3M8 12h8m-4-4 4 4-4 4"/></symbol>
@@ -14,7 +14,7 @@
   <h1>ÓRBITA CERO</h1><div class="sector" id="sectorLabel">Sector 01 · Operación extracción</div>
  </div></div>
  <div class="hudTools">
-  <div class="connection"><div id="status" role="status">Conectando</div><div id="role" role="status">Buscando partida</div></div>
+  <div class="connection"><div id="status" role="status">Conectando</div><div id="role" role="status">Preparando el vuelo</div></div>
   <button id="network" type="button">Jugar en red</button>
   <button id="labOpen" type="button" hidden>Laboratorio</button>
   <details id="hudMenu" class="hudMenu">
@@ -22,11 +22,11 @@
    <div id="flightMenuShelf" class="toolShelf plate">
     <div class="shelfLabel">Ajustes de vuelo</div>
     <div class="sound"><button id="audio" aria-pressed="false" type="button">Activar sonido</button><meter id="signal" min="0" max="1" value="0" aria-label="Nivel de audio" hidden></meter></div>
-    <button id="debugToggle" aria-controls="debugPanel" aria-expanded="false" type="button">Depuración</button>
-    <a id="join" target="_blank" rel="noopener" hidden>Abrir segunda pestaña</a>
+    <button id="debugToggle" aria-controls="debugPanel" aria-expanded="false" type="button">Rendimiento</button>
+    <a id="join" target="_blank" rel="noopener" hidden>Jugar en otra pestaña</a>
     <div id="flightMenuNetwork" hidden></div>
     <a id="backToHangar" href="./">Volver al hangar</a>
-    <div id="edition" class="coords">Cargando Phaser…</div>
+    <div id="edition" class="coords">Preparando el vuelo…</div>
    </div>
   </details>
  </div>
@@ -60,17 +60,17 @@
  </section>
 </aside>
 <aside id="debugPanel" class="debug plate" aria-labelledby="debugTitle" hidden>
-<h2 id="debugTitle">Depuración</h2>
+<h2 id="debugTitle">Rendimiento</h2>
 <dl>
-<div><dt>Render</dt><dd id="debugRenderer">—</dd></div>
+<div><dt>Gráficos</dt><dd id="debugRenderer">—</dd></div>
 <div><dt>FPS</dt><dd id="debugFps">—</dd></div>
 <div><dt>Media por cuadro</dt><dd id="debugFrame">—</dd></div>
 <div><dt>Mayor pausa</dt><dd id="debugGap">—</dd></div>
 <div><dt>Preparación por cuadro</dt><dd id="debugWork">—</dd></div>
-<div><dt>Estados por segundo</dt><dd id="debugSync">—</dd></div>
-<div><dt>Resolución del canvas</dt><dd id="debugResolution">—</dd></div>
+<div><dt>Actualizaciones por segundo</dt><dd id="debugSync">—</dd></div>
+<div><dt>Resolución</dt><dd id="debugResolution">—</dd></div>
 </dl>
-<p>FPS y sincronización se miden por separado.</p>
+<p>Cuantos más FPS, más fluida se ve la imagen.</p>
 </aside>
 <aside class="leftRail" aria-label="Operaciones y servicios">
  <section id="flightEconomy" class="flightEconomy plate" aria-labelledby="walletTitle" hidden>
@@ -96,9 +96,9 @@
 <details id="cellNetworkDetails" class="networkDetails">
 <summary><span class="panelEyebrow">Red</span><strong id="cellLiveTitle">Vuelo por Celdas</strong><span id="cellLabStatus" role="status">Sin conexión</span></summary>
 <p id="cellLabNode"></p>
-<p id="cellAuthority" role="status">Mando en espera</p>
+<p id="cellAuthority" role="status">Vuelo sin iniciar</p>
 <p id="cellFlightHint" hidden></p>
-<details><summary>Mensajes de este nodo</summary><pre id="cellEvents"></pre></details>
+<details><summary>Pilotos en línea</summary><pre id="cellEvents"></pre></details>
 </details>
 <div class="flightDemoActions networkActions">
  <button type="button" id="cellPairOpen">Invitación</button>
@@ -153,7 +153,7 @@
    <button type="button" data-shop-filter="defense" aria-pressed="false">Defensa</button>
    <button type="button" data-shop-filter="systems" aria-pressed="false">Sistemas</button>
   </nav>
-  <div class="stationCatalogBar"><div><h3>Catálogo de módulos</h3><p>Equipa tu nave con créditos obtenidos jugando.</p></div><span class="stationDock"><span aria-hidden="true">●</span> Zona segura</span></div>
+  <div class="stationCatalogBar"><div><h3>Catálogo de módulos</h3><p>Mejora tu nave con los créditos que ganas jugando.</p></div><span class="stationDock"><span aria-hidden="true">●</span> Zona segura</span></div>
   <div class="stationCatalog">
    <article class="stationItem itemDefense" data-shop-category="defense">
     <div class="stationItemArt"><svg aria-hidden="true"><use href="./art/shop/equipment.svg#shield"/></svg><span id="shieldBadge" class="itemTag">Disponible</span></div>
@@ -166,28 +166,28 @@
     <div class="stationItemAction"><strong id="weaponPrice"></strong><button id="buyWeapon" type="button" aria-describedby="weaponShopHint" disabled>Potenciar arma</button><span id="weaponShopHint" role="status"></span></div>
    </article>
    <article class="stationItem itemDefense comingSoon" data-shop-category="defense">
-    <div class="stationItemArt"><svg aria-hidden="true"><use href="./art/shop/equipment.svg#capacitor"/></svg><span class="itemTag">En desarrollo</span></div>
-    <div class="stationItemInfo"><span class="itemClass">DEFENSA · ENERGÍA</span><h4>Condensador Aegis</h4><p>Concepto de recarga mejorada del campo protector.</p></div>
-    <div class="stationItemAction"><button type="button" disabled>No disponible</button><span>Artículo conceptual · sin efecto</span></div>
+    <div class="stationItemArt"><svg aria-hidden="true"><use href="./art/shop/equipment.svg#capacitor"/></svg><span class="itemTag">Próximamente</span></div>
+    <div class="stationItemInfo"><span class="itemClass">DEFENSA · ENERGÍA</span><h4>Condensador Aegis</h4><p>Recarga el escudo más rápido.</p></div>
+    <div class="stationItemAction"><button type="button" disabled>No disponible</button><span>Aún no se puede comprar</span></div>
    </article>
    <article class="stationItem itemWeapon comingSoon" data-shop-category="weapons">
-    <div class="stationItemArt"><svg aria-hidden="true"><use href="./art/shop/equipment.svg#pulse"/></svg><span class="itemTag">En desarrollo</span></div>
-    <div class="stationItemInfo"><span class="itemClass">ARMAMENTO · LÁSER</span><h4>Láser de pulsos Nova</h4><p>Concepto de arma de alta cadencia para naves ligeras.</p></div>
-    <div class="stationItemAction"><button type="button" disabled>No disponible</button><span>Artículo conceptual · sin efecto</span></div>
+    <div class="stationItemArt"><svg aria-hidden="true"><use href="./art/shop/equipment.svg#pulse"/></svg><span class="itemTag">Próximamente</span></div>
+    <div class="stationItemInfo"><span class="itemClass">ARMAMENTO · LÁSER</span><h4>Láser de pulsos Nova</h4><p>Dispara más rápido, ideal para naves ligeras.</p></div>
+    <div class="stationItemAction"><button type="button" disabled>No disponible</button><span>Aún no se puede comprar</span></div>
    </article>
    <article class="stationItem itemSystem comingSoon" data-shop-category="systems">
-    <div class="stationItemArt"><svg aria-hidden="true"><use href="./art/shop/equipment.svg#propulsion"/></svg><span class="itemTag">En desarrollo</span></div>
-    <div class="stationItemInfo"><span class="itemClass">SISTEMAS · MOTOR</span><h4>Propulsor Vector</h4><p>Concepto de motor para respuesta y aceleración mejoradas.</p></div>
-    <div class="stationItemAction"><button type="button" disabled>No disponible</button><span>Artículo conceptual · sin efecto</span></div>
+    <div class="stationItemArt"><svg aria-hidden="true"><use href="./art/shop/equipment.svg#propulsion"/></svg><span class="itemTag">Próximamente</span></div>
+    <div class="stationItemInfo"><span class="itemClass">SISTEMAS · MOTOR</span><h4>Propulsor Vector</h4><p>Acelera y maniobra mejor.</p></div>
+    <div class="stationItemAction"><button type="button" disabled>No disponible</button><span>Aún no se puede comprar</span></div>
    </article>
    <article class="stationItem itemSystem comingSoon" data-shop-category="systems">
-    <div class="stationItemArt"><svg aria-hidden="true"><use href="./art/shop/equipment.svg#radar"/></svg><span class="itemTag">En desarrollo</span></div>
-    <div class="stationItemInfo"><span class="itemClass">SISTEMAS · SENSOR</span><h4>Radar Horizonte</h4><p>Concepto de sensor de exploración y detección remota.</p></div>
-    <div class="stationItemAction"><button type="button" disabled>No disponible</button><span>Artículo conceptual · sin efecto</span></div>
+    <div class="stationItemArt"><svg aria-hidden="true"><use href="./art/shop/equipment.svg#radar"/></svg><span class="itemTag">Próximamente</span></div>
+    <div class="stationItemInfo"><span class="itemClass">SISTEMAS · SENSOR</span><h4>Radar Horizonte</h4><p>Detecta enemigos desde más lejos.</p></div>
+    <div class="stationItemAction"><button type="button" disabled>No disponible</button><span>Aún no se puede comprar</span></div>
    </article>
   </div>
  </div>
- <footer class="stationShopFoot"><span>Los módulos disponibles se instalan al comprarlos. Los conceptos aún no se venden.</span><span id="shopReceipt" role="status" aria-live="polite"></span></footer>
+ <footer class="stationShopFoot"><span>Los módulos se instalan en cuanto los compras.</span><span id="shopReceipt" role="status" aria-live="polite"></span></footer>
 </dialog>
 <dialog id="pairDialog" class="plate" aria-labelledby="pairTitle">
 <header class="pairHead"><h2 id="pairTitle">Partida en red</h2><button id="pairBack" type="button" autofocus>Volver al juego</button></header>
@@ -196,16 +196,16 @@
 <div id="pairChoices"><button id="pairHost" type="button">Crear servidor privado</button><button id="pairManualHost" type="button">Conexión manual</button><button id="pairOnlineGuest" hidden type="button">Solicitar unirme</button><button id="pairGuest" type="button">Unirme a una partida</button></div>
 <div id="pairOutput" hidden><label for="pairCode" id="pairOutputLabel"></label><textarea id="pairCode" rows="3" readonly spellcheck="false"></textarea><button type="button" id="pairLink">Copiar enlace de invitación</button><button type="button" id="pairReplyLink" hidden>Copiar enlace de respuesta</button><button type="button" id="pairCopy">Copiar código</button></div>
 <section id="pairSavedSection" aria-label="Partidas guardadas" hidden><p>Partidas guardadas en este navegador</p><div id="pairSaved"></div></section>
-<section id="pairRecentSection" aria-label="Salas recientes" hidden><p>Salas recientes en este navegador</p><div id="pairRecent"></div><p id="pairRecentEmpty" hidden>Las salas con progreso aparecen en Partidas guardadas.</p>
-<button id="pairRecentCleanup" type="button">Limpiar salas recientes</button>
-<div id="pairRecentConfirm" hidden><p id="pairRecentDetails"></p><button id="pairRecentCancel" type="button">Volver sin limpiar</button><button id="pairRecentForget" type="button">Olvidar salas de la lista</button></div>
+<section id="pairRecentSection" aria-label="Servidores recientes" hidden><p>Servidores recientes en este navegador</p><div id="pairRecent"></div><p id="pairRecentEmpty" hidden>Los que tienen progreso aparecen en Partidas guardadas.</p>
+<button id="pairRecentCleanup" type="button">Limpiar servidores recientes</button>
+<div id="pairRecentConfirm" hidden><p id="pairRecentDetails"></p><button id="pairRecentCancel" type="button">Volver sin limpiar</button><button id="pairRecentForget" type="button">Quitar de la lista</button></div>
 </section>
-<button id="pairResumeLinked" type="button" hidden>Entrar o retomar</button><button id="pairStable" type="button" hidden>Copiar enlace permanente de la sala</button>
+<button id="pairResumeLinked" type="button" hidden>Entrar o retomar</button><button id="pairStable" type="button" hidden>Copiar enlace del servidor</button>
 <div id="pairApprove" hidden><button id="pairAccept" type="button">Aceptar solicitud</button><button id="pairReject" type="button">Rechazar</button></div>
-<form id="pairForm"><div id="pairEntry" hidden><label for="pairInput" id="pairInputLabel"></label><textarea id="pairInput" rows="3" maxlength="36000" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><button id="pairSubmit" type="submit">Generar respuesta</button></div></form>
+<form id="pairForm"><div id="pairEntry" hidden><label for="pairInput" id="pairInputLabel"></label><textarea id="pairInput" rows="3" maxlength="36000" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea><button id="pairSubmit" type="submit">Crear respuesta</button></div></form>
 <button id="pairCleanup" type="button" hidden>Borrar partidas guardadas</button>
 <section id="pairCleanupConfirm" aria-label="Confirmar borrado" hidden>
-<h3>¿Borrar los guardados locales?</h3><p id="pairCleanupSummary"></p>
+<h3>¿Borrar las partidas guardadas?</h3><p id="pairCleanupSummary"></p>
 <p>Esto no borra tu cuenta, tus preferencias ni las partidas de otro dispositivo.</p>
 <button id="pairCleanupCancel" type="button">Volver sin borrar</button><button id="pairCleanupCommit" type="button">Borrar partidas guardadas</button>
 </section>
@@ -252,10 +252,10 @@
 </div>
 </section>
 <dialog id="cellDialog" class="plate" aria-labelledby="cellPairTitle">
-<header class="pairHead"><h2 id="cellPairTitle">Invitación a Celdas</h2><button type="button" id="cellPairBack" autofocus>Cerrar</button></header>
+<header class="pairHead"><h2 id="cellPairTitle">Vuelo por Celdas</h2><button type="button" id="cellPairBack" autofocus>Cerrar</button></header>
 <div class="pairContent">
  <div>
-  <p id="cellOnlineHelp">Inicia el vuelo en solitario o comparte la invitación para que otro piloto se una después. Funciona incluso en redes distintas.</p>
+  <p id="cellOnlineHelp">Vuela solo o invita a tus amigos cuando quieras.</p>
   <fieldset id="cellFitting" class="cellFitting">
    <legend>Equipamiento</legend>
    <p id="cellHullInfo"></p>
@@ -265,8 +265,8 @@
   </fieldset>
   <button id="cellCreateLink" type="button">Iniciar vuelo</button>
   <button id="cellJoinArmed" type="button" hidden>Entrar al vuelo</button>
-  <p>Este vuelo no suma al progreso del juego normal. Puedes retomar tu plaza con sus créditos y módulos hasta 48 horas después del último uso, aunque hayas jugado solo.</p>
-  <div id="cellResumeFlights" hidden><strong>Reanudar en este navegador</strong><ul id="cellResumeList"></ul></div>
+  <p>Tus créditos y módulos se guardan hasta 48 horas después de tu último vuelo. No cuentan para el resto del juego.</p>
+  <div id="cellResumeFlights" hidden><strong>Continuar un vuelo anterior</strong><ul id="cellResumeList"></ul></div>
   <div id="cellAdmission" hidden>
    <p id="cellAdmissionText"></p>
    <button id="cellApprove" type="button">Admitir piloto</button>

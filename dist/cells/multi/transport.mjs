@@ -1,10 +1,10 @@
-import {openCellDirect} from '../cells-direct.mjs?v=92';
-import {multiCommand,multiSimulation} from './simulation.mjs?v=93';
+import {openCellDirect} from '../cells-direct.mjs?v=96';
+import {multiCommand,multiSimulation} from './simulation.mjs?v=96';
 import {isWorld} from './checkpoint.mjs?v=93';
-import {randomKey} from './identity.mjs?v=93';
+import {randomKey} from './identity.mjs?v=96';
 const MAX_FRAME=180000;
 const ERRORS={
- 'flight-capacity':'Este vuelo alcanzó su capacidad operativa.',
+ 'flight-capacity':'Este vuelo está lleno.',
  'queue-full':'Hay demasiadas solicitudes en espera. Inténtalo de nuevo en unos minutos.',
  'creation-rate':'Se crearon demasiados vuelos seguidos. Espera unos minutos.',
  'room-limit':'No hay espacio para más vuelos en este momento.',
@@ -19,12 +19,12 @@ export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPe
  const info=()=>({run:!!latest,ready:!!latest&&leaseOK(),leaseOK:leaseOK(),leader,epoch,members,pending,creator,
   side:seat?.pilot,solo:isLeader()?{side:seat.pilot,epoch}:null,border:1600,
   roles:Object.fromEntries(members.map(m=>[m.id,{label:m.name}])),current:latest?.sectors?.[1]?.pilots?.[seat?.pilot]?.x<1600?'A':'B',
-  path:isLeader()?[...paths.values()].includes('rtc')?'WebRTC directo':[...paths.values()].includes('local')?'Conexión local entre pestañas':'Simulación en este navegador':paths.get(leader)==='rtc'?'WebRTC directo':paths.get(leader)==='local'?'Conexión local entre pestañas':'Respaldo por Internet'});
+  path:isLeader()?[...paths.values()].includes('rtc')?'Conexión directa':[...paths.values()].includes('local')?'Conectado con otra pestaña':'Conectado':paths.get(leader)==='rtc'?'Conexión directa':paths.get(leader)==='local'?'Conectado con otra pestaña':'Conexión por Internet'});
  async function call(op,body={},keepalive=false){
   const res=await request('/api/cells-v2',{method:'POST',mode:'same-origin',cache:'no-store',keepalive,headers:{'content-type':'application/json'},
    body:JSON.stringify({op,id:seat.id,pilot:seat.pilot,key:seat.key,connection,...body})});
   if(!res.ok){let e;try{e=await res.json();}catch{}
-   throw Object.assign(new Error(ERRORS[e?.error]??(res.status===410?'Este vuelo venció.':res.status===403?'El piloto no tiene acceso a este vuelo.':res.status===409?'No se pudo confirmar la operación. Reintentando…':'No se pudo conectar al vuelo.')),{status:res.status,code:e?.error});}
+   throw Object.assign(new Error(ERRORS[e?.error]??(res.status===410?'Este vuelo ya terminó.':res.status===403?'No tienes acceso a este vuelo.':res.status===409?'La conexión tarda más de lo normal. Reintentando…':'No se pudo conectar al vuelo.')),{status:res.status,code:e?.error});}
   return res.json();
  }
  const persist=()=>{if(seat)onSave({...seat,savedAt:clock(),commandSeq,commands});};
@@ -47,7 +47,7 @@ export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPe
   await lockSeat();
   try{
    const r=await call(kind,{invite:seat.invite,name:seat.name,weapon:seat.weapon});
-   seat.expires=r.expires;running=true;persist();onStatus(r.status==='pending'?'Solicitud enviada. Esperando autorización…':'Preparando vuelo…',r.status);
+   seat.expires=r.expires;running=true;persist();onStatus(r.status==='pending'?'Solicitud enviada. Espera a que te acepten.':'Preparando vuelo…',r.status);
    if(kind==='create'){leader=seat.pilot;epoch=1;}
    void poll();
    return {...seat,status:r.status};
@@ -164,7 +164,7 @@ export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPe
    const r=await call('sync',{epoch,seenSeq,commands,...(sent?{checkpoint:sent}:{})});
    if(closed)return;
    if(r.status!=='approved'){
-    onStatus(r.status==='pending'?'Solicitud enviada. Esperando autorización…':r.status==='denied'?'No se aceptó la invitación.':r.status==='removed'?'El creador te retiró del vuelo.':'La solicitud venció. Abre otra vez el enlace.',r.status);
+    onStatus(r.status==='pending'?'Solicitud enviada. Espera a que te acepten.':r.status==='denied'?'No se aceptó la invitación.':r.status==='removed'?'El creador te retiró del vuelo.':'La solicitud caducó. Abre el enlace otra vez.',r.status);
     if(r.status!=='pending'){running=false;leaseUntil=0;creator=false;closeLanes();unlocked();}
     return;
    }
@@ -187,10 +187,10 @@ export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPe
    onStatus(null,'approved');onMembership(info());persist();
   }catch(e){
    if(e.status===410){running=false;closeLanes();unlocked();onExpired(seat);return;}
-   if(e.status===409&&e.code==='connection-replaced'){running=false;closeLanes();unlocked();onStatus('Otra pestaña reanudó este piloto.');return;}
+   if(e.status===409&&e.code==='connection-replaced'){running=false;closeLanes();unlocked();onStatus('Continuaste este vuelo en otra pestaña.');return;}
    // A failed lease/checkpoint is not retried as a mutation after expiry.
    if(e.status===409)leaseUntil=0;
-   onStatus(leaseOK()?'Restableciendo el canal…':'Esperando al simulador…');
+   onStatus(leaseOK()?'Reconectando…':'Esperando a otro piloto…');
   }finally{polling=false;if(running&&!closed)timer=setTimeout(poll,500);}
  }
  function wake(){

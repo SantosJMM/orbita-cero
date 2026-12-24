@@ -17,7 +17,7 @@ export function canAccessStation({playableCells,own,sector,demo}){
 export function projectStationShop(context,pending=null){
  const {own}=context,allowed=canAccessStation(context),balance=creditsOf(own);
  const text={
-  stationAccessHint:allowed?'Estás en la estación. Tienda disponible.':context.playableCells&&own?.hp&&own.fit&&docked(own,LAB_SECTOR)?'Esperando sincronización…':'Acércate a la estación para comprar.',
+  stationAccessHint:allowed?'Estás en la estación. Ya puedes comprar.':context.playableCells&&own?.hp&&own.fit&&docked(own,LAB_SECTOR)?'Conectando…':'Acércate a la estación para comprar.',
   shopBalance:balance+' cr.',
   shieldBonus:'+'+MODULES[REINFORCED_SHIELD].shieldBonus,
   weaponBonus:'+'+MODULES[WEAPON_AMPLIFIER].damagePercent+'%',
@@ -31,9 +31,9 @@ export function projectStationShop(context,pending=null){
   disabled[button]=!allowed||offer!=='ready'||pending!==null;
   text[button]=equipped?item.name+' equipado':waiting?'Instalando…':item.action+' · '+item.price+' cr.';
   text[hint]=equipped?(module===REINFORCED_SHIELD?'Capacidad máxima: '+shieldCapacity(own.fit):weaponOf(own).damage+' de daño por disparo'):
-   waiting?'Esperando confirmación del simulador.':offer==='defeated'?'Reaparece antes de comprar.':
+   waiting?'Instalando el módulo…':offer==='defeated'?'Reaparece antes de comprar.':
    offer==='funds'?(module===REINFORCED_SHIELD&&balance===0?'Entrega un núcleo para ganar '+CORE_CREDITS+' créditos.':'Faltan '+(item.price-balance)+' cr.'):
-   !allowed?'Disponible únicamente en la estación.':offer==='ready'?'Listo para instalar.':'Ranura no disponible.';
+   !allowed?'Solo puedes comprar en la estación.':offer==='ready'?'Listo para instalar.':'No puedes instalar este módulo ahora.';
  }
  return {text,disabled};
 }
@@ -58,7 +58,7 @@ export function mountStationShop(root,{context,onOpen,onPurchase,onForcedClose,c
    if(moduleOffer(input.own,pending.module)==='equipped'){
     setReceipt(MODULES[pending.module].name+' instalado.');pending=null;
    }else if(clock()>=pending.until){
-    setReceipt('No se confirmó la compra. Comprueba tu saldo e inténtalo nuevamente.');pending=null;
+    setReceipt('No se completó la compra. Revisa tu saldo e inténtalo de nuevo.');pending=null;
    }
   }
   view.patch(projectStationShop(input,pending?.module??null));
@@ -82,7 +82,7 @@ export function mountStationShop(root,{context,onOpen,onPurchase,onForcedClose,c
    if(!dialog.open||pending||!mayPurchase(context(),product.module))return;
    if(onPurchase(product.module)){
     pending={module:product.module,until:clock()+5000};
-    setReceipt('Solicitando instalación…');
+    setReceipt('Instalando…');
    }else setReceipt('No se pudo enviar la compra. Inténtalo de nuevo.');
    refresh();
   };

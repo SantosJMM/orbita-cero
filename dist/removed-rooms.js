@@ -1,4 +1,4 @@
-import {isPilotId} from './rtc-peer.js?v=92';
+import {isPilotId} from './rtc-peer.js?v=96';
 const prefix='orbita-cero:removed-room:';
 export function rememberRemoved(storage,ids){
  for(const id of ids)if(isPilotId(id)){try{storage.setItem(prefix+id,'yes');}catch{}}
