@@ -35,6 +35,10 @@ export function multiSimulation({instance,clock=Date.now,restore=null}){
   for(const [id,p] of Object.entries(arena.pilots))if(!online.has(id)){
    action(arena,id,{kind:'stop'},t);parked[id]=p;delete arena.pilots[id];
   }
+  // Someone removed from the flight gives up the parked ship too; otherwise
+  // every past member would keep growing the checkpoint.
+  const known=new Set(roster.map(x=>x.id));
+  for(const record of [parked,acks])for(const id of Object.keys(record))if(!known.has(id))delete record[id];
   for(const [index,m] of roster.entries())if(m.online&&!arena.pilots[m.id]){
    arena.pilots[m.id]=parked[m.id]??seed(m,t,index);delete parked[m.id];
    arena.pilots[m.id].seen=t;

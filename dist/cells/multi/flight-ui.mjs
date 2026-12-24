@@ -17,7 +17,7 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
  admissionButton.addEventListener('click',()=>{by('hudMenu').open=false;if(!dialog.open)dialog.showModal();});
  by('hudMenu').parentElement.append(admissionButton);
  const recovery=multiRecovery(storage),restored=intent?.pilot?recovery.get(intent.id,intent.pilot):null;
- let seat=null,busy=false,closed=false,request=null,wasReady=false,admissionStatus=null;
+ let seat=null,busy=false,closed=false,request=null,wasReady=false,admissionStatus=null,crewShown='';
  const text=(id,value)=>{ui.text[id]=value;};
  text('cellLiveTitle','Vuelo por Celdas');text('cellPairTitle','Invitación a Celdas');
  text('cellPairOpen','Invitación');by('cellJoinArmed').textContent='Solicitar entrada';by('cellApprove').textContent='Admitir piloto';ui.hidden.cellStart=true;ui.hidden.cellOnlineSetup=false;ui.hidden.cellManualSetup=true;
@@ -46,6 +46,7 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
   onStatus:(message,status)=>{
    if(message!==null)text('cellPairStatus',message);
    if(status){admissionStatus=status;syncAdmission();}
+   if(status==='removed'&&!dialog.open)dialog.showModal();
   },
   onMembership:sync,onReady:sync,onSave:save,
   onExpired:entry=>{
@@ -54,12 +55,30 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
   }
  });
  function syncAdmission(count=network.info().pending.length){
-  const waiting=admissionStatus==='pending',rejected=['denied','expired'].includes(admissionStatus);
+  const waiting=admissionStatus==='pending',rejected=['denied','expired','removed'].includes(admissionStatus);
   admissionButton.hidden=!count&&!waiting&&!rejected;
-  const label=count?'Solicitudes · '+count:waiting?'Solicitud pendiente':rejected?'Solicitud no admitida':'';
+  const label=count?'Solicitudes · '+count:waiting?'Solicitud pendiente':admissionStatus==='removed'?'Retirado del vuelo':rejected?'Solicitud no admitida':'';
   if(admissionButton.textContent!==label)admissionButton.textContent=label;
   admissionButton.dataset.waiting=String(waiting||rejected);
   if(seat)ui.hidden.cellInviteBox=admissionStatus!=='approved';
+ }
+ // Only the creator can remove a pilot. Rebuild the list only when it changes,
+ // so the 50 ms refresh does not take the focus away from its buttons.
+ function syncCrew(s){
+  const crew=s.creator?s.members.filter(m=>m.id!==seat?.pilot):[];
+  const next=JSON.stringify(crew.map(m=>[m.id,m.name,m.online]));
+  if(next===crewShown)return;
+  crewShown=next;ui.hidden.cellCrew=!crew.length;
+  by('cellCrewList').replaceChildren(...crew.map(m=>{
+   const li=document.createElement('li'),button=document.createElement('button');
+   button.type='button';button.textContent='Retirar';button.setAttribute('aria-label','Retirar a '+m.name);
+   button.onclick=()=>{
+    if(!confirm('¿Retirar a '+m.name+' del vuelo? Perderá su nave, módulos y créditos de este vuelo.'))return;
+    void operate('Retirando piloto…',async()=>{await network.remove(m.id);text('cellPairStatus',m.name+' ya no está en el vuelo.');});
+   };
+   li.append(m.name+(m.online?'':' · sin conexión')+' ',button);
+   return li;
+  }));
  }
  function sync(s=network.info()){
   if(closed)return;
@@ -69,6 +88,7 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
   text('cellAuthority',s.run?'Celda '+s.current+' · Simulador '+(s.roles[s.leader]?.label??'en relevo'):'Mando en espera');
   text('cellFlightHint',s.run&&!s.leaseOK?'Simulación en pausa hasta recuperar el mando.':s.ready?'Cruza libremente entre las dos celdas.':'Preparando vuelo.');
   text('cellEvents',active.map(m=>m.name+(m.id===s.leader?' · simulador':'')).join('\n'));
+  syncCrew(s);
   request=s.pending[0]??null;
   ui.hidden.cellAdmission=!request;
   syncAdmission(s.pending.length);

@@ -6,11 +6,11 @@ const MAX_FRAME=180000;
 export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPeerConnection==='function'?openCellDirect:null,local=typeof window!=='undefined'&&typeof BroadcastChannel==='function'?name=>new BroadcastChannel(name):null,
  onView=()=>{},onStatus=()=>{},onMembership=()=>{},onSave=()=>{},onExpired=()=>{},onReady=()=>{}}={}){
  let seat=null,connection=crypto.randomUUID(),running=false,closed=false,polling=false,timer=null,sim=null;
- let epoch=0,leader=null,leaseUntil=0,seenSeq=0,frameSeq=0,viewSeq=0,latest=null,members=[],pending=[],paths=new Map();
+ let epoch=0,leader=null,leaseUntil=0,seenSeq=0,frameSeq=0,viewSeq=0,latest=null,members=[],pending=[],creator=false,paths=new Map();
  const seenPilotBeams=new Set();
  let commands=[],commandSeq=0,lastFrame=0,webLockRelease=null,committed=null,lanes=new Map();
  const isLeader=()=>seat&&leader===seat.pilot,leaseOK=()=>clock()<leaseUntil;
- const info=()=>({run:!!latest,ready:!!latest&&leaseOK(),leaseOK:leaseOK(),leader,epoch,members,pending,
+ const info=()=>({run:!!latest,ready:!!latest&&leaseOK(),leaseOK:leaseOK(),leader,epoch,members,pending,creator,
   side:seat?.pilot,solo:isLeader()?{side:seat.pilot,epoch}:null,border:1600,
   roles:Object.fromEntries(members.map(m=>[m.id,{label:m.name}])),current:latest?.sectors?.[1]?.pilots?.[seat?.pilot]?.x<1600?'A':'B',
   path:isLeader()?[...paths.values()].includes('rtc')?'WebRTC directo':[...paths.values()].includes('local')?'Conexión local entre pestañas':'Simulación en este navegador':paths.get(leader)==='rtc'?'WebRTC directo':paths.get(leader)==='local'?'Conexión local entre pestañas':'Respaldo por Internet'});
@@ -158,13 +158,13 @@ export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPe
    const r=await call('sync',{epoch,seenSeq,commands,...(sent?{checkpoint:sent}:{})});
    if(closed)return;
    if(r.status!=='approved'){
-    onStatus(r.status==='pending'?'Solicitud enviada. Esperando autorización…':r.status==='denied'?'No se aceptó la invitación.':'La solicitud venció. Abre otra vez el enlace.',r.status);
-    if(r.status!=='pending'){running=false;unlocked();}
+    onStatus(r.status==='pending'?'Solicitud enviada. Esperando autorización…':r.status==='denied'?'No se aceptó la invitación.':r.status==='removed'?'El creador te retiró del vuelo.':'La solicitud venció. Abre otra vez el enlace.',r.status);
+    if(r.status!=='pending'){running=false;leaseUntil=0;creator=false;closeLanes();unlocked();}
     return;
    }
    const changed=epoch!==r.epoch||leader!==r.leader;
    if(changed){closeLanes();sim=null;viewSeq=0;latest=null;}
-   epoch=r.epoch;leader=r.leader;leaseUntil=begin+r.lease-180;members=r.members;pending=r.pending;
+   epoch=r.epoch;leader=r.leader;leaseUntil=begin+r.lease-180;members=r.members;pending=r.pending;creator=r.creator===true;
    seat.expires=r.expires;
    if(sent&&!changed&&sent.epoch===epoch&&r.checkpointAck===sent.seq){seenSeq=Math.max(seenSeq,sent.seq);frameSeq=Math.max(frameSeq,sent.seq);committed=sent;commands=commands.filter(x=>x.seq>(sent.world.acks?.[seat.pilot]??0));}
    if(r.checkpoint)applyCheckpoint(r.checkpoint,isLeader()&&!sim);
@@ -222,5 +222,5 @@ export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPe
   persist();unlocked();
  }
  return {create:data=>start('create',data),join:data=>start('join',data),resume:data=>start('resume',data),tick,input,info,wake,
-  decide:(target,approve)=>call('decide',{epoch,target,approve}),close};
+  remove:target=>call('remove',{target}),decide:(target,approve)=>call('decide',{epoch,target,approve}),close};
 }
