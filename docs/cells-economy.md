@@ -6,7 +6,8 @@ have one waiting or aboard. The radar marks it and **Ir al núcleo** plots a
 normal route. Fly within 58 map units to recover it, then enter the station's
 safe radius alive to earn **50 credits**. While a core is aboard, the ship
 flies at 200 units/s instead of 290, slower than an Interceptor (211). A destroyed ship loses unfinished
-salvage, not delivered credits.
+salvage, not delivered credits. A core that was aboard becomes a [dropped core](cells-multiplayer.md#pilot-versus-pilot-combat-v91)
+that any pilot can take.
 
 The station shop now has two independent equipment slots.
 

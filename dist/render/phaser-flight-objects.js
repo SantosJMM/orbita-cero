@@ -141,6 +141,17 @@ function coreObject(scene,reducedMotion){
  },destroy(){pulse?.remove();image.destroy();outline.destroy();label.destroy();}};
 }
 
+function lootObject(scene){
+ const image=scene.add.image(0,0,CORE_PULSE).setDepth(3).setVisible(false);
+ const outline=ring(scene,34,C.core,1.5,.65);
+ const label=scene.add.text(0,0,'NÚCLEO SUELTO',{...font,color:'#bfffe6',fontStyle:'bold'}).setOrigin(.5,0).setDepth(4).setVisible(false);
+ const parts=[image,outline,label];
+ return {draw({x,y}){
+  for(const o of parts)o.setVisible(true);
+  image.setPosition(x,y);outline.setPosition(x,y);label.setPosition(x,y+49);
+ },hide(){for(const o of parts)o.setVisible(false);},destroy(){for(const o of parts)o.destroy();}};
+}
+
 function beamObject(scene){
  const glow=bar(scene,1,10,0xffffff,5),body=bar(scene,1,5,0xffffff,5),shine=bar(scene,1,1.6,0xf3fbff,5);
  const mark=ring(scene,10,0xfff5c2,2).setDepth(5);
@@ -161,7 +172,7 @@ export function flightObjects(scene,{reducedMotion=globalThis.matchMedia?.('(pre
   disk(g,x,y,20,C.core,.12);polygon(g,x,y,[[0,-11],[8,0],[0,11],[-8,0]],C.core);
  });
  texture(scene,PARTICLE,10,10,(g,x,y)=>disk(g,x,y,3,0xffe4b7,.95));
- const objects=new Map(),beamPool=[],impacts=new Map();
+ const objects=new Map(),beamPool=[],lootPool=[],impacts=new Map();
  const core=coreObject(scene,reducedMotion);
  const sparks=reducedMotion?null:scene.add.particles(0,0,PARTICLE,{
   emitting:false,maxParticles:64,speed:{min:42,max:125},lifespan:{min:170,max:380},
@@ -195,6 +206,9 @@ export function flightObjects(scene,{reducedMotion=globalThis.matchMedia?.('(pre
   }
   for(const [key,object] of objects)if(!active.has(key)){object.destroy();objects.delete(key);}
   core.draw(v);
+  const loot=v.state.loot??[];
+  loot.forEach((item,i)=>(lootPool[i]??=lootObject(scene)).draw(item));
+  for(let i=loot.length;i<lootPool.length;i++)lootPool[i].hide();
   let count=0;
   for(const [key,expiry] of impacts)if(expiry<v.now)impacts.delete(key);
   for(const b of v.state.shots){
@@ -214,7 +228,7 @@ export function flightObjects(scene,{reducedMotion=globalThis.matchMedia?.('(pre
  scene.events.once('shutdown',()=>{
   scene.events.off(IMPACT,impact);
   for(const o of objects.values())o.destroy();
-  for(const b of beamPool)b.destroy();
+  for(const o of [...beamPool,...lootPool])o.destroy();
   core.destroy();sparks?.destroy();explosions.destroy();
   objects.clear();impacts.clear();
  });

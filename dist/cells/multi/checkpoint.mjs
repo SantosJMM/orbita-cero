@@ -34,7 +34,8 @@ const lives=map(ENEMY_SLOT,life);
 
 const progress=shape({
  kills:count,delivered:count,lastLife:lives,
- core:optional(shape({slot:v=>ENEMY_SLOT.test(v),life,...place,carried:flag})),
+ core:optional(shape({slot:v=>ENEMY_SLOT.test(v),life,...place,carried:flag,looted:optional(flag)})),
+ looted:optional(count),
  escort:v=>v===undefined||shape({count,lastCore:lives})(v),
  escortedDeliveries:optional(count),
 });
@@ -65,6 +66,7 @@ const world=shape({
  pve:v=>v===undefined||shape({
   army:units,replica:units,waves:clocks,remoteWaves:clocks,gates:clocks,remoteGates:clocks,seq:optional(count),
  })(v),
+ loot:optional(list(shape({...place,slot:v=>ENEMY_SLOT.test(v),life,until:number}),50)),
  pvpSeq:optional(count),
  pvpShots:optional(list(shape({
   seq:text(64),...place,x2:place.x,y2:place.y,slot:text(8),blocked:flag,until:number,

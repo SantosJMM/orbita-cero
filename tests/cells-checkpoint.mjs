@@ -48,6 +48,7 @@ test('every world produced by a long fight passes the check and reloads',()=>{
   const world=stored(sim);
   assert.ok(isWorld(world),'frame '+i);
   for(const e of Object.values(world.pve.army))seen.add(e.mode);
+  if(world.loot.length)seen.add('loot');
   for(const p of Object.values(world.pilots)){
    if(p.progress?.delivered)seen.add('delivered');
    if(p.pvp?.kills)seen.add('pvp');
@@ -58,7 +59,7 @@ test('every world produced by a long fight passes the check and reloads',()=>{
   }
  }
  // The run is only evidence if it reached the states that carry extra fields.
- for(const state of ['patrol','aim','chase','scan','investigate','delivered','pvp'])assert.ok(seen.has(state),state);
+ for(const state of ['patrol','aim','chase','scan','investigate','delivered','pvp','loot'])assert.ok(seen.has(state),state);
 });
 
 test('malformed worlds are refused by the Worker and leave the last save intact',async()=>{
