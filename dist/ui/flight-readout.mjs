@@ -3,6 +3,7 @@ import {salvageGoal} from '../cells/pvp/domain/loot.mjs?v=98';
 import {BOUNTY_CREDITS,bountyOn,creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=98';
 import {sectorTitle} from '../sectors.js?v=3-v40';
 import {RANGE,docked} from '../sim.js?v=98';
+import {contractOf} from '../cells/missions/contracts.mjs?v=98';
 import {canBoost} from '../cells/ships/loadout.mjs?v=98';
 import {LAB_CELL} from '../lab-geometry.js?v=2-v40';
 
@@ -93,14 +94,18 @@ export function projectFlightReadout({
  hidden.flightEconomy=!hasFit;
  hidden.flightSalvage=!hasFit;
  hidden.escortContract=!hasFit;
+ hidden.pilotContract=!hasFit;
  if(hasFit){
-  const contract=projectEscortReadout({state,own,id,now});
-  text.escortStatus=contract.line;
-  text.escortCount=contract.count;
-  hidden.escortLock=!contract.showLock;
-  disabled.escortLock=!contract.canLock;
+  const escort=projectEscortReadout({state,own,id,now});
+  text.escortStatus=escort.line;
+  text.escortCount=escort.count;
+  hidden.escortLock=!escort.showLock;
+  disabled.escortLock=!escort.canLock;
   const balance=creditsOf(own);
   text.salvageBalance=balance+' créditos';
+  const contract=contractOf(progress);
+  text.contractPay='+'+contract.pay+' cr.';
+  text.contractLine=contract.line+(contract.goal>1?' · '+contract.count+' de '+contract.goal:'');
   const goal=salvageGoal(own,state.loot);
   text.salvageStatus=core?.carried?'Lleva el núcleo a la estación: vuelas más lento':core?'Recoge el núcleo que ves en el radar':
    goal?'Hay un núcleo suelto: recógelo antes que otro piloto':

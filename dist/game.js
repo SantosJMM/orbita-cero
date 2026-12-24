@@ -1,4 +1,5 @@
 import {escortTarget} from './cells/missions/escort.mjs?v=98';
+import {CONTRACTS} from './cells/missions/contracts.mjs?v=98';
 import {salvageGoal} from './cells/pvp/domain/loot.mjs?v=98';
 import {mountStationShop} from './ui/station-shop.mjs?v=98';
 import {mountFlightHud} from './ui/flight-hud.mjs?v=98';
@@ -128,6 +129,10 @@ function receiveState(next,isHost){
   cancelInputs();resetAim();resetVisual();
   hint(playableCells?'Busca los drones rojos en el radar.':'Llegaste a '+sectorTitle(view.sector)+'.');
  }
+ // A completed contract raises its own counter; the snapshot is the receipt.
+ const before=state.pilots[id]?.progress?.contracts,after=own?.progress?.contracts;
+ const paid=state.pilots[id]&&after&&CONTRACTS.find(c=>(after[c.kind]??0)>(before?.[c.kind]??0));
+ if(paid){hint('Contrato cumplido: +'+paid.pay+' cr.');sfx.play('entrega',.6);}
  // The first real frame already looks at your ship, in its actual sector.
  if(own&&(!state.pilots[id]||view.sector!==state.sector)){
   cam.x=own.x;cam.y=own.y;motion[id]={x:own.x,y:own.y,a:own.a};
@@ -323,6 +328,9 @@ $('salvageRoute').onclick=()=>{
  const goal=playableCells?salvageGoal(state.pilots[id],state.loot):null;
  if(goal)post({kind:'waypoint',x:goal.x,y:goal.y});
 };
+// A phone needs the space around the ship; elsewhere the goal stays visible.
+$('contractDetails').open=matchMedia('(min-width: 700px) and (min-height: 600px)').matches;
+$('skipContract').onclick=()=>{if(started&&state.pilots[id])post({kind:'skip-contract'});};
 const shopContext=()=>({playableCells,own:state.pilots[id],sector:state.sector,demo:room?.snapshot().demo});
 const stationShop=mountStationShop(document,{
  context:shopContext,

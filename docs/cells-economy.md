@@ -51,6 +51,24 @@ Practice and creator lab do not award credits.
 Run `node --test tests/cells-economy.mjs` for reward replay, dock-only buying,
 cargo crossing, module pricing, checkpoint restore and a surviving simulator's takeover.
 
+## Pilot contracts
+
+Every pilot always has one active contract, shown in the operation panel. When
+it is completed it pays at once and the next one starts, in this order:
+
+| Contract | Pays |
+| --- | ---: |
+| Deliver 3 cores without losing the ship | 60 credits |
+| Destroy a scout before it reports a pilot | 40 credits |
+| Destroy an interceptor | 40 credits |
+
+Only the finishing hit counts. A scout that has already called an interceptor
+(`reported` on the enemy) does not count for that life. **Cambiar contrato**
+moves to the next contract and discards the progress of the current one; losing
+the ship resets only the delivery count. The active contract and the number of
+completed ones travel with the pilot's progress, and the balance is derived
+from those numbers. The rules live in `dist/cells/missions/contracts.mjs`.
+
 ## Cooperative contract: escorted extraction
 
 Two pilots can choose either role on each recovery. A carrier obtains an

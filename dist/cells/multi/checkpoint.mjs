@@ -1,6 +1,7 @@
 // Shape and size limits of a stored flight. The Worker rejects a checkpoint
 // that a later simulator could not load; browsers apply the same check before
 // they restore one. These rules protect the format, not fair play.
+import {readContracts} from '../missions/contracts.mjs?v=98';
 import {readFit} from '../ships/loadout.mjs?v=98';
 
 // Frame numbers advance about 20 times per second and are saved twice per
@@ -32,13 +33,13 @@ const route=optional(list(point,256));
 const contact={...place,id:pilotId,life};
 const lives=map(ENEMY_SLOT,life);
 
-const progress=shape({
+const progress=v=>shape({
  kills:count,delivered:count,lastLife:lives,
  core:optional(shape({slot:v=>ENEMY_SLOT.test(v),life,...place,carried:flag,looted:optional(flag)})),
  looted:optional(count),
  escort:v=>v===undefined||shape({count,lastCore:lives})(v),
  escortedDeliveries:optional(count),
-});
+})(v)&&readContracts(v)!==null;
 const ship=shape({
  ...place,slot:v=>v==='a'||v==='b',a:number,hp:between(0,100),life,
  x2:optional(place.x),y2:optional(place.y),route,routeGoal:optional(point),
@@ -50,7 +51,7 @@ const ship=shape({
 const enemy=shape({
  ...place,a:number,hp:between(0,1000),life,home:optional(point),route,
  patrol:optional(v=>[0,1,2,3].includes(v)),owner:optional(v=>CELL.test(v)),handoff:optional(count),
- offered:optional(flag),mode:optional(text(16)),tracking:optional(pilotId),
+ offered:optional(flag),reported:optional(flag),mode:optional(text(16)),tracking:optional(pilotId),
  alert:optional(pilotId),alertLife:optional(life),
  scan:optional(shape({...contact,at:number})),aim:optional(shape({...contact,at:number})),
  report:optional(shape(contact)),escape:optional(point),

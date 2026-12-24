@@ -37,7 +37,7 @@ test('every world produced by a long fight passes the check and reloads',()=>{
    const rivals=Object.entries(world.pilots).filter(([k,p])=>k!==id&&p.hp).map(([k,p])=>({target:k,life:p.life,x:p.x,y:p.y,attackerLife:me.life}));
    const near=[...enemies,...(random()<.3?rivals:[])].sort((a,b)=>Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0];
    const core=me.progress?.core;
-   const command=!me.hp?{kind:'respawn'}:random()<.1?{kind:'boost'}:random()<.05?{kind:'purchase-module',module:['reinforced','amplifier','reinforced-2','amplifier-2'][Math.floor(random()*4)]}:
+   const command=!me.hp?{kind:'respawn'}:random()<.1?{kind:'boost'}:random()<.01?{kind:'skip-contract'}:random()<.05?{kind:'purchase-module',module:['reinforced','amplifier','reinforced-2','amplifier-2'][Math.floor(random()*4)]}:
     core&&random()<.5?(core.carried?{kind:'dock'}:{kind:'waypoint',x:core.x,y:core.y}):
     near&&random()<.7?{kind:'fire',target:near.target,life:near.life,...(near.attackerLife?{attackerLife:near.attackerLife}:{})}:
     near&&random()<.6?{kind:'waypoint',x:near.x,y:near.y}:{kind:'steer',x:random()*3200,y:random()*2000};
@@ -52,6 +52,7 @@ test('every world produced by a long fight passes the check and reloads',()=>{
   for(const p of Object.values(world.pilots)){
    if(p.progress?.delivered)seen.add('delivered');
    if(p.pvp?.kills)seen.add('pvp');
+   if(p.progress?.contracts)seen.add('contract');
   }
   if(i%2000===0){
    sim=multiSimulation({instance:pilots[1].id,clock,restore:world});
@@ -59,7 +60,7 @@ test('every world produced by a long fight passes the check and reloads',()=>{
   }
  }
  // The run is only evidence if it reached the states that carry extra fields.
- for(const state of ['patrol','aim','chase','scan','investigate','delivered','pvp','loot'])assert.ok(seen.has(state),state);
+ for(const state of ['patrol','aim','chase','scan','investigate','delivered','pvp','loot','contract'])assert.ok(seen.has(state),state);
 });
 
 test('malformed worlds are refused by the Worker and leave the last save intact',async()=>{
