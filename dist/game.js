@@ -1,6 +1,6 @@
 import {escortTarget} from './cells/missions/escort.mjs?v=93';
 import {mountStationShop} from './ui/station-shop.mjs?v=93';
-import {mountFlightHud} from './ui/flight-hud.mjs?v=95';
+import {mountFlightHud} from './ui/flight-hud.mjs?v=96';
 import {createFlightNotice} from './ui/flight-notice.mjs?v=88';
 import {mountCombatHud} from './ui/combat-hud.mjs?v=93';
 import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=waypoint1-v40';
