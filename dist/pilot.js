@@ -1,6 +1,6 @@
-import {decodeCode,isPilotId} from './rtc-peer.js?v=4';
-import {multiLink} from './cells/multi/identity.mjs?v=89';
-import {parseMatchLink} from './match-links.js?v=4';
+import {decodeCode,isPilotId} from './rtc-peer.js?v=92';
+import {multiLink} from './cells/multi/identity.mjs?v=92';
+import {parseMatchLink} from './match-links.js?v=92';
 const PROFILE='orbita-cero:pilot:v1';
 const localRoom=/^[a-f0-9]{8}-[a-f0-9]{3}$/;
 

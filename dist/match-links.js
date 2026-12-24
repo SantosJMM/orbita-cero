@@ -1,4 +1,4 @@
-import {decodeCode,isPilotId} from './rtc-peer.js?v=4';
+import {decodeCode,isPilotId} from './rtc-peer.js?v=92';
 
 export function matchLink(href,id,mode=null,code=null){
  if(!isPilotId(id))throw TypeError('Invalid match id');

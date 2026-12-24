@@ -1,4 +1,4 @@
-import {isPilotId} from '../rtc-peer.js?v=4';
+import {isPilotId} from '../rtc-peer.js?v=92';
 const prefix='orbita-cero:cells:recovery:v1:';
 const roleOK=r=>r==='A'||r==='B';
 const keyOK=k=>/^[a-f0-9]{64}$/.test(k??'');

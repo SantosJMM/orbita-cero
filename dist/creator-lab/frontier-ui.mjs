@@ -1,4 +1,4 @@
-import {createFrontier,WORLD} from './frontier.mjs?v=1';
+import {createFrontier,WORLD} from './frontier.mjs?v=92';
 const by=id=>document.getElementById(id);
 const panel=by('frontierLab'),toggle=by('showFrontier');
 const previous=[...document.querySelectorAll('[data-mode],#showMap,#showDiagram,#showHandoff')];

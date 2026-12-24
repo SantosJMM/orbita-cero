@@ -1,4 +1,4 @@
-import {knownHost,lobbyKey} from './lobby-client.js?v=6';
+import {knownHost,lobbyKey} from './lobby-client.js?v=92';
 export const hangarKey=id=>lobbyKey(knownHost(id)?'host':'guest',id);
 export async function signalHangar(op,room,data={},key=null){
  const response=await fetch('/api/hangar',{method:'POST',keepalive:op==='leave-flight',credentials:'same-origin',cache:'no-store',

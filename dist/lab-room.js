@@ -1,7 +1,7 @@
 import {newWorld,joinWorld,pilotFor,actWorld,tickWorld,sectorFor} from './world.js?v=4-v40';
 import {sectorOf} from './sectors.js?v=3-v40';
 import {validInput} from './room.js?v=waypoint1-v40';
-import {createFlightDemo,DEMO_PILOT,isFlightDemo} from './lab-flight-demo.js?v=5-v40';
+import {createFlightDemo,DEMO_PILOT,isFlightDemo} from './lab-flight-demo.js?v=92';
 import {fresh} from './sim.js?v=waypoint1-v40';
 import {LAB_SECTOR} from './lab-geometry.js?v=2-v40';
 const presets=['combat','rescue','extract','world','crossing'];

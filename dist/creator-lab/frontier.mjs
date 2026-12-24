@@ -1,4 +1,4 @@
-import {createWire} from './mock-wire.mjs?v=3';
+import {createWire} from './mock-wire.mjs?v=92';
 
 export const WORLD={width:3200,height:2000,border:1600,reward:25,range:190};
 const cells={

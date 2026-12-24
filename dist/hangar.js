@@ -1,18 +1,18 @@
 import {mountHangarRoster,nodeCountLabel} from './ui/hangar-roster.mjs?v=1';
 import {mountHangarView} from './ui/hangar-view.mjs?v=1';
-import {readPilot,savePilot,normalizedName,parseFlight,flightURL,roomFlightURL,roomHangarURL,previewURL,safeInvitation,homeURL} from './pilot.js?v=89';
-import {matchLink,recentMatches} from './match-links.js?v=4';
-import {matchStore,seedCheckpoint} from './match-save.js?v=7-v40';
-import {rememberRemoved,isRemoved} from './removed-rooms.js?v=1';
-import {lobbyKey,rememberHost} from './lobby-client.js?v=6';
-import {signalHangar} from './hangar-client.js?v=2';
+import {readPilot,savePilot,normalizedName,parseFlight,flightURL,roomFlightURL,roomHangarURL,previewURL,safeInvitation,homeURL} from './pilot.js?v=92';
+import {matchLink,recentMatches} from './match-links.js?v=92';
+import {matchStore,seedCheckpoint} from './match-save.js?v=92';
+import {rememberRemoved,isRemoved} from './removed-rooms.js?v=92';
+import {lobbyKey,rememberHost} from './lobby-client.js?v=92';
+import {signalHangar} from './hangar-client.js?v=92';
 
 import {settleOpacity} from './scene-motion.js?v=1';
-import {openHangarWire} from './hangar-wire.js?v=3';
+import {openHangarWire} from './hangar-wire.js?v=92';
 import {flightResumeDecision} from './flight-resume.js?v=1';
 import {flightAdmission} from './cells/multi/admissions.mjs?v=90';
-import {multiRecovery,multiURL} from './cells/multi/identity.mjs?v=89';
-import {flightRecovery,recoveryURL} from './cells/recovery.mjs?v=1-v55';
+import {multiRecovery,multiURL} from './cells/multi/identity.mjs?v=92';
+import {flightRecovery,recoveryURL} from './cells/recovery.mjs?v=92';
 const here=location.href,intent=parseFlight(here),by=id=>document.getElementById(id);
 const {model:ui}=mountHangarView(document);
 const updateRoster=mountHangarRoster(by('rosterRooms'),id=>matchLink(homeURL(here),id));

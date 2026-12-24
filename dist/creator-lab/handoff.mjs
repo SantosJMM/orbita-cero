@@ -1,4 +1,4 @@
-import {createWire} from './mock-wire.mjs?v=2';
+import {createWire} from './mock-wire.mjs?v=92';
 
 export const SCENE=Object.freeze({width:3200,height:2000,border:1600,y:940,startX:1510,crossX:1720,shield:100,damage:25});
 export const CREW=Object.freeze([

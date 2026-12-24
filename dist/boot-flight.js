@@ -1,6 +1,6 @@
-import {flightURL,homeURL,parseFlight,readPilot,roomHangarURL,previewURL} from './pilot.js?v=89';
-import {creatorCall} from './creator-client.js?v=1';
-import {signalHangar} from './hangar-client.js?v=2';
+import {flightURL,homeURL,parseFlight,readPilot,roomHangarURL,previewURL} from './pilot.js?v=92';
+import {creatorCall} from './creator-client.js?v=92';
+import {signalHangar} from './hangar-client.js?v=92';
 const here=location.href,intent=parseFlight(here);
 function backFromInvalid(message){
  try{if(parent!==window&&parent.orbitaRoomBridge?.room===intent.id){parent.orbitaRoomBridge.back(message);return;}}catch{}
@@ -36,7 +36,7 @@ function start(){
   if(parent!==window)backFromInvalid(message);
   else{document.documentElement.dataset.flightReveal='failed';document.getElementById('status').textContent=message;}
  };
- script.onload=()=>void import('./game.js?v=91').catch(error=>{ console.error('Error al iniciar el vuelo',error);failed(); });
+ script.onload=()=>void import('./game.js?v=92').catch(error=>{ console.error('Error al iniciar el vuelo',error);failed(); });
  script.onerror=failed;
  document.head.append(script);
 }

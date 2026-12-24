@@ -1,4 +1,4 @@
-import {createHandoff,SCENE,TYPES} from './handoff.mjs?v=2';
+import {createHandoff,SCENE,TYPES} from './handoff.mjs?v=92';
 const by=id=>document.getElementById(id);
 const names={owner:'Al mando',observer:'Copia remota',prepared:'Listo; no confirma',retired:'Entregó el mando'};
 let sim=createHandoff();

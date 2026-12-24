@@ -4,7 +4,7 @@ import {RANGE,distance,docked,obstruction} from '../../../sim.js?v=waypoint1-v40
 import {LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
 import {impactShip,shieldContact,startWeaponCycle,weaponOf,weaponReady} from '../../ships/loadout.mjs?v=82';
 import {settleSalvage} from '../../ships/economy.mjs?v=83r1';
-import {isPilotId} from '../../../rtc-peer.js?v=4';
+import {isPilotId} from '../../../rtc-peer.js?v=92';
 
 const life=n=>Number.isSafeInteger(n)&&n>0;
 export const pilotFireCommand=m=>m?.kind==='fire'&&isPilotId(m.target)&&life(m.life)&&life(m.attackerLife)?

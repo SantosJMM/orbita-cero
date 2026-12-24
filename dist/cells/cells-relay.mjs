@@ -1,5 +1,5 @@
-import {openCellDirect} from './cells-direct.mjs?v=1-v49';
-import {isPilotId} from '../rtc-peer.js?v=4';
+import {openCellDirect} from './cells-direct.mjs?v=92';
+import {isPilotId} from '../rtc-peer.js?v=92';
 const recentTypes=new Set(['view','ping','pong']);
 const hex=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');
 export function cellInvite(href){

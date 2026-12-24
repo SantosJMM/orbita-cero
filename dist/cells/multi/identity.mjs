@@ -1,4 +1,4 @@
-import {isPilotId} from '../../rtc-peer.js?v=4';
+import {isPilotId} from '../../rtc-peer.js?v=92';
 const PREFIX='orbita-cero:cells:v2:';
 const validKey=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 export const randomKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');

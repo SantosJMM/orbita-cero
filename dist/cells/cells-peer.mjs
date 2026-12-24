@@ -1,4 +1,4 @@
-import {decodeCode,localCode,isPilotId} from '../rtc-peer.js?v=4';
+import {decodeCode,localCode,isPilotId} from '../rtc-peer.js?v=92';
 
 const LIMIT=10000;
 function decode(value,type,attempt,prefix){
