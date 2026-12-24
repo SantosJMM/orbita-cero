@@ -1,5 +1,5 @@
 // Browser-independent geometry, navigation and safe spawn locations for Celdas.
-import {docked,distance} from '../../../sim.js?v=97';
+import {docked,distance,obstruction,pilotSpeed} from '../../../sim.js?v=97';
 import {LAB_CELL,LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
 import {sectorOf} from '../../../sectors.js?v=3-v40';
 import {routeTo,clearLeg} from '../../../nav.js?v=7';
@@ -50,6 +50,25 @@ export function walk(d,q,k,speed,dt,t,spacing,xBounds=bounds(k)){
    d.x=x;d.y=y;d.a=angle;break;
   }
  }
+}
+// Where the pilot will be if the current course does not change. Turning or
+// stopping while the shot charges is what makes it miss.
+export function leadPoint(p,seconds){
+ const at=copyPoint(p);
+ const legs=p.route?.length?p.route:p.x2!=null?[{x:p.x2,y:p.y2}]:[];
+ let left=pilotSpeed(p)*seconds;
+ for(const leg of legs){
+  const gap=distance(at,leg);
+  if(!gap)continue;
+  const share=Math.min(1,left/gap);
+  const next={x:at.x+(leg.x-at.x)*share,y:at.y+(leg.y-at.y)*share};
+  const rock=obstruction(at,next,LAB_SECTOR);
+  if(rock)return {x:rock.x-(leg.x-at.x)/gap*12,y:rock.y-(leg.y-at.y)/gap*12};
+  Object.assign(at,next);
+  if(left<=gap)break;
+  left-=gap;
+ }
+ return at;
 }
 // Retreat stays inside the same simulation cell and avoids the station and rocks.
 export function escapePoint(k,d,attacker){

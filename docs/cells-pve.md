@@ -93,7 +93,10 @@ asteroids and the safe zone, and must be clear of nearby ships. A guard has
 160 hull and a heavier beam; the 80-hull scout is faster and backs off at
 close range. Both patrol and disengage away from their home area. A beam
 marks the point it will hit before firing, so pilots can move out of the
-marked area or cover up behind an asteroid. Spawn delays, hull and aim
+marked area or cover up behind an asteroid. Guards and interceptors mark the
+point the pilot will reach on the current course (`leads` in profiles.mjs), so
+flying straight is hit and changing course, or stopping, is not. Scouts still
+mark the pilot's position at the start of the charge. Spawn delays, hull and aim
 replicate with the cell snapshot. Only the hostile shot mix is louder; the
 master volume and limiter are unchanged.
 
