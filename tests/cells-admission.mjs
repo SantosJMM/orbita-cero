@@ -100,3 +100,12 @@ test('the removed browser stops flying and says why',async()=>{
   await wait(()=>peers[0].info().members.length===1&&peers[0].info().ready);
  }finally{clearInterval(timer);await Promise.all(peers.map(p=>p.close()));}
 });
+
+test('a stored signal keeps only its type and SDP',async()=>{
+ const {db,a,call,read,admit}=await flight(),b=member('Par');
+ await admit(b);await call(b,'sync',{epoch:1});
+ const description={type:'offer',sdp:'v=0',padding:'x'.repeat(200000)};
+ assert.equal((await call(a,'signal',{epoch:1,target:b.pilot,targetConnection:b.connection,description})).status,200);
+ assert.deepEqual(JSON.parse(db.prepare('SELECT description FROM cell_signals').get().description),{type:'offer',sdp:'v=0'});
+ assert.equal((await read(b,'sync',{epoch:1})).signals[0].description.sdp,'v=0');
+});
