@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {cellCombat,WAVE_DELAY} from '../dist/cells/cells-pve.mjs';
 import {distance,docked} from '../dist/sim.js';
+import {leadPoint} from '../dist/cells/pve/domain/arena.mjs';
 import {LAB_SECTOR} from '../dist/lab-geometry.js';
 const id=crypto.randomUUID();
 function scenario(){
@@ -40,6 +41,36 @@ test('a pilot can dodge the telegraph, while staying in the marked area takes da
  const second=units()['enemy-A'].aim;
  until(()=>clock()>second.at);
  assert.equal(hero.hp,90);
+});
+test('guards mark the course ahead: a straight flight is hit, a turn or a stop is not',()=>{
+ const fly=change=>{
+  const {hero,units,until,nest,clock}=scenario();
+  let from=clock();
+  Object.assign(hero,{x:1010,y:760,x2:1010,y2:1100});
+  const advance=()=>{
+   const passed=(clock()-from)/1000;from=clock();
+   if(hero.x2===null)return;
+   const d=distance(hero,{x:hero.x2,y:hero.y2}),step=Math.min(1,290*passed/(d||1));
+   hero.x+=(hero.x2-hero.x)*step;hero.y+=(hero.y2-hero.y)*step;
+  };
+  // Hold the course flag still until the guard starts to charge.
+  until(()=>{from=clock();return Boolean(units()['enemy-A']?.aim);});
+  const mark=units()['enemy-A'].aim;
+  assert.ok(mark.y-hero.y>140&&Math.abs(mark.x-hero.x)<1,'mark is ahead of the ship');
+  change(hero);
+  until(()=>{advance();return clock()>mark.at+50;});
+  return hero.hp;
+ };
+ assert.equal(fly(()=>{}),90);
+ assert.equal(fly(p=>Object.assign(p,{x2:1400,y2:760})),100);
+ assert.equal(fly(p=>Object.assign(p,{x2:null,y2:null})),100);
+});
+test('the predicted point follows route legs and stops before an asteroid',()=>{
+ assert.deepEqual(leadPoint({x:100,y:900,x2:null,y2:null},.5),{x:100,y:900});
+ const turn=leadPoint({x:100,y:900,x2:200,y2:900,route:[{x:200,y:900},{x:200,y:1100}]},.5);
+ assert.ok(Math.abs(turn.x-200)<1e-6&&Math.abs(turn.y-945)<1e-6);
+ const rock=leadPoint({x:260,y:240,x2:700,y2:240},.5);
+ assert.ok(rock.x>260&&rock.x<303);
 });
 test('empty cells avoid spawning; guards patrol when the pilot is out of contact',()=>{
  const {hero,units,step}=scenario();

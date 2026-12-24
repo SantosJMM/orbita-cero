@@ -5,8 +5,8 @@ export const WAVE_DELAY=7500;
 export const SPAWN_GAP=1100,MAX_DOWN=3600000,ALERT_MS=6500,ESCAPE_REPLAN=650;
 export const MODES=['patrol','chase','aim','retreat','return','scan','investigate','withdraw'];
 const interceptor=Object.freeze(
- {kind:'interceptor',name:'Interceptor',role:'Respuesta rápida',art:'interceptor',searchMs:9500,maxHP:110,speed:211,detect:300,range:245,stand:185,wind:430,cadence:1430,damage:8,baseReturn:0});
-const guard=Object.freeze({kind:'guard',name:'Guardia',role:'Defensa territorial',art:'guardia',maxHP:DRONE_HP,speed:102,detect:395,leash:590,range:285,stand:230,wind:530,cadence:1920,damage:10,baseReturn:3300,previousReturn:7200});
+ {kind:'interceptor',name:'Interceptor',role:'Respuesta rápida',art:'interceptor',searchMs:9500,maxHP:110,speed:211,detect:300,range:245,stand:185,wind:430,leads:true,cadence:1430,damage:8,baseReturn:0});
+const guard=Object.freeze({kind:'guard',name:'Guardia',role:'Defensa territorial',art:'guardia',maxHP:DRONE_HP,speed:102,detect:395,leash:590,range:285,stand:230,wind:530,leads:true,cadence:1920,damage:10,baseReturn:3300,previousReturn:7200});
 const scout=Object.freeze({kind:'scout',name:'Explorador',role:'Reconocimiento',art:'explorador',mobile:true,scanMs:1450,scanCooldown:13000,retreatFraction:.25,maxHP:80,speed:159,detect:450,leash:630,range:245,stand:190,wind:385,cadence:1530,damage:5,baseReturn:4400,previousReturn:8800});
 export const enemyProfiles=Object.freeze({guard,scout,interceptor});
 export const SCAN_MS=scout.scanMs,SCAN_COOLDOWN=scout.scanCooldown,SEARCH_MS=interceptor.searchMs;

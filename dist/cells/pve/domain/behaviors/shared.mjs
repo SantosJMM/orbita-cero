@@ -1,7 +1,9 @@
 import {impactShip,shieldContact} from '../../../ships/loadout.mjs?v=93';
 import {distance,obstruction} from '../../../../sim.js?v=97';
 import {LAB_SECTOR} from '../../../../lab-geometry.js?v=2-v40';
-import {copyPoint,walk} from '../arena.mjs?v=97';
+import {copyPoint,leadPoint,walk} from '../arena.mjs?v=97';
+
+export const HIT_RADIUS=34;
 
 export function provoked({d,live,t,spec},anchor){
  return t<d.alertUntil&&live.find(([id,p])=>id===d.alert&&
@@ -22,7 +24,7 @@ export function resolveAim({d,base,spec,live,t,onBeam},chosen){
  const rock=obstruction(d,aim,LAB_SECTOR);
  let end=rock??aim;
  const victim=live.find(([id,p])=>id===aim.id&&p.life===aim.life)?.[1];
- if(victim&&!rock&&distance(victim,aim)<=34&&!obstruction(d,victim,LAB_SECTOR)){
+ if(victim&&!rock&&distance(victim,aim)<=HIT_RADIUS&&!obstruction(d,victim,LAB_SECTOR)){
   if(victim.fit?.shield>=spec.damage)end=shieldContact(victim,d);
   impactShip(victim,spec.damage,t,d);
   if(!victim.hp)Object.assign(victim,{back:t+2500,x2:null,y2:null,route:null,routeGoal:null,steerUntil:0});
@@ -36,8 +38,10 @@ export function attack(ctx,[id,p],onClose){
  d.mode='chase';
  const gap=distance(d,p),cover=obstruction(d,p,LAB_SECTOR);
  if(gap<=spec.range&&!cover&&t>=d.cool){
-  d.a=Math.atan2(p.y-d.y,p.x-d.x);
-  d.mode='aim';d.aim={...copyPoint(p),id,life:p.life,at:t+spec.wind};
+  const ahead=spec.leads?leadPoint(p,spec.wind/1000):copyPoint(p);
+  const mark=obstruction(d,ahead,LAB_SECTOR)?copyPoint(p):ahead;
+  d.a=Math.atan2(mark.y-d.y,mark.x-d.x);
+  d.mode='aim';d.aim={...mark,id,life:p.life,at:t+spec.wind};
  }else if(gap>spec.stand||cover)walk(d,p,base,spec.speed,dt,t,mates);
  else onClose?.(ctx,p,gap);
 }

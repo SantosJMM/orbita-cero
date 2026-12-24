@@ -91,7 +91,7 @@ test('firing on a stale, obstructed or absent target cannot generate escort cred
   if(variant==='wrong-life')guard.aim.life=7;
   if(variant==='not-carried')carrier.progress.core.carried=false;
   if(variant==='cross-cell')carrier.x=1620;
-  if(variant==='already-dodged')carrier.y+=100;
+  if(variant==='already-dodged'){carrier.y+=100;guard.aim.at=1150;}
   if(variant==='blocked'){
    Object.assign(guard,{x:1250,y:725});
    Object.assign(escort,{x:1375,y:725});
