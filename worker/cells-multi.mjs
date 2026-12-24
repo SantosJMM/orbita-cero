@@ -289,7 +289,8 @@ async function storeSignal({now, p, sql}, r) {
   p.target,
   p.connection,
   p.targetConnection,
-  JSON.stringify(p.description),
+  // Never keep extra fields: only the SDP length was checked.
+  JSON.stringify({type, sdp}),
  ).run();
  return json({ok: true});
 }
