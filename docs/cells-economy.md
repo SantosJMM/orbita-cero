@@ -69,6 +69,25 @@ the ship resets only the delivery count. The active contract and the number of
 completed ones travel with the pilot's progress, and the balance is derived
 from those numbers. The rules live in `dist/cells/missions/contracts.mjs`.
 
+## Rising danger
+
+The danger clock starts with the first defeat after leaving the station and
+goes up one level every 30 seconds, to a maximum of 3.
+
+| Level | Enemy damage against this pilot | Guards and scouts return | Extra per defeat |
+| --- | ---: | ---: | ---: |
+| 1 | +25% | 20% sooner | 30 credits |
+| 2 | +50% | 40% sooner | 60 credits |
+| 3 | +75% | 60% sooner | 90 credits |
+
+From level 2 an extra interceptor (slots `A4` and `B4`) leaves its base toward
+the pilot's position at that moment, and again 8 seconds after it is gone.
+Extras stay pending: entering the station banks them and resets the danger;
+losing the ship drops them. Only the finishing hit counts. In a shared cell the
+return time follows the pilot with the highest level, while damage depends on
+the pilot who is hit. State travels as `progress.danger` (`ms`, `units`) and
+`progress.banked`; the rules live in `dist/cells/missions/danger.mjs`.
+
 ## Cooperative contract: escorted extraction
 
 Two pilots can choose either role on each recovery. A carrier obtains an

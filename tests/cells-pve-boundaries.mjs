@@ -42,6 +42,6 @@ test('each declared spawn profile selects a distinct strategy, not a suffix from
   assert.equal(typeof enemyStrategies[record.type],'function');
  }
  assert.equal(stats('not-a-slot3'),undefined);
- assert.deepEqual(slotsForSimulation('A'),['A','A2','B2','A3']);
- assert.deepEqual(slotsForSimulation('B'),['B','A2','B2','B3']);
+ assert.deepEqual(slotsForSimulation('A'),['A','A2','B2','A3','A4']);
+ assert.deepEqual(slotsForSimulation('B'),['B','A2','B2','B3','B4']);
 });

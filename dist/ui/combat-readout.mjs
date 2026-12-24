@@ -1,4 +1,5 @@
-import {enemyBrief,enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=98';
+import {enemyBrief,enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=99';
+import {enemyDamage} from '../cells/missions/danger.mjs?v=99';
 import {SHIP_PROFILES,WEAPONS,shieldCapacity,weaponOf} from '../cells/ships/loadout.mjs?v=98';
 import {DRONE} from '../sim.js?v=98';
 
@@ -6,7 +7,7 @@ export const EMPTY_COMBAT_READOUT=Object.freeze({
  fitted:false,shield:0,maxShield:40,shieldStatus:'',weapon:'',target:'Sin blanco',brief:'',
 });
 
-function targetFields(cells,key,target,pilotTarget,targetName){
+function targetFields(cells,key,target,pilotTarget,targetName,own){
  if(!key||!target?.hp)return {target:'Sin blanco',brief:''};
  if(pilotTarget){
   const hull=SHIP_PROFILES[target.fit?.profile]?.hull??100;
@@ -15,13 +16,13 @@ function targetFields(cells,key,target,pilotTarget,targetName){
  }
  if(cells){
   const name=enemyProfiles[target.kind]?.name??'Dron';
-  return {target:'Blanco: '+name+' · '+target.hp+'/'+target.maxHP,brief:enemyBrief(target.kind)};
+  return {target:'Blanco: '+name+' · '+target.hp+'/'+target.maxHP,brief:enemyBrief(target.kind,enemyProfiles[target.kind]&&enemyDamage(enemyProfiles[target.kind],own))};
  }
  return {target:'Blanco: '+(key===DRONE?'Dron hostil':'Piloto '+(target.slot==='a'?'Azul':'Ámbar')),brief:''};
 }
 
 export function projectCombatReadout({cells=false,own=null,targetId=null,target=null,pilotTarget=false,targetName=null}={}){
- const aim=targetFields(cells,targetId,target,pilotTarget,targetName);
+ const aim=targetFields(cells,targetId,target,pilotTarget,targetName,own);
  const fit=cells?own?.fit:null;
  const profile=fit&&SHIP_PROFILES[fit.profile],weapon=fit&&WEAPONS[fit.weapon];
  if(!profile||!weapon)return {...EMPTY_COMBAT_READOUT,...aim};

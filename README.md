@@ -92,6 +92,10 @@ Cada núcleo entregado da 50 créditos de juego. En la estación puedes subir el
 
 **Impulso** (tecla E) es un acelerón de 0,4 segundos que se recarga en 6. Sirve para esquivar disparos o escapar. Cada piloto tiene además un contrato corto activo que paga 40 o 60 créditos al cumplirlo; puedes cambiarlo cuando quieras. [Reglas](docs/cells-economy.md#pilot-contracts).
 
+## Peligro creciente en Celdas
+
+Tras tu primer derribo, el peligro sube cada 30 segundos que pases fuera de la estación, hasta el nivel 3. Los enemigos hacen más daño, vuelven antes y, desde el nivel 2, un Interceptor sale a buscarte. A cambio, cada derribo suma 30, 60 o 90 créditos extra. Los cobras al entrar en la estación y los pierdes si te destruyen. [Reglas](docs/cells-economy.md#rising-danger).
+
 ## Contrato cooperativo: rescate escoltado
 
 El piloto que interrumpe una amenaza real contra quien transporta un núcleo recibe 25 créditos. El transportista cobra 75 al entregarlo. El rescate sin escolta sigue pagando 50 créditos; un mismo núcleo no puede pagar dos escoltas. [Reglas y pruebas](docs/cells-economy.md).

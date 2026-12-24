@@ -2,8 +2,9 @@
 // The same pilot record carries cargo, receipts and fitting through a handoff.
 import {distance,docked} from '../../sim.js?v=98';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
-import {slots} from '../pve/domain/profiles.mjs?v=98';
+import {slots} from '../pve/domain/profiles.mjs?v=99';
 import {contractCredits,readContracts} from '../missions/contracts.mjs?v=98';
+import {dangerCredits,readDanger} from '../missions/danger.mjs?v=99';
 import {MODULES,REINFORCED_SHIELD,isModule,moduleLevel} from './loadout.mjs?v=98';
 
 export const CORE_CREDITS=50;
@@ -41,8 +42,8 @@ export function readProgress(raw){
  const escorted=raw.escortedDeliveries;
  if(escorted!==undefined&&(!amount(escorted)||escorted>raw.delivered))return null;
  if(raw.looted!==undefined&&!amount(raw.looted))return null;
- const missions=readContracts(raw);
- if(!missions)return null;
+ const missions=readContracts(raw),risk=readDanger(raw);
+ if(!missions||!risk)return null;
  const c=raw.core;
  if(c!==null&&(!c||!ownSlot(c.slot)||!Number.isSafeInteger(c.life)||c.life<1||
   (c.looted!==undefined&&(c.looted!==true||!c.carried||c.escorted))||
@@ -50,7 +51,7 @@ export function readProgress(raw){
   (!c.looted&&(!Object.hasOwn(lastLife,c.slot)||c.life>lastLife[c.slot]||raw.delivered>=raw.kills))||
   !coord(c.x,3166)||!coord(c.y,1966)||typeof c.carried!=='boolean'||
   (c.escorted!==undefined&&(c.escorted!==true||!c.carried))))return null;
- return {...missions,kills:raw.kills,delivered:raw.delivered,lastLife,
+ return {...missions,...risk,kills:raw.kills,delivered:raw.delivered,lastLife,
   core:c&&{slot:c.slot,life:c.life,x:c.x,y:c.y,carried:c.carried,...(c.escorted?{escorted:true}:{}),...(c.looted?{looted:true}:{})},
   ...(raw.looted!==undefined?{looted:raw.looted}:{}),...(escort?{escort}:{}),...(escorted!==undefined?{escortedDeliveries:escorted}:{})};
 }
@@ -107,7 +108,7 @@ export function claimBounty(winner,loser){
  return true;
 }
 export const earnedCredits=progress=>((progress?.delivered??0)+(progress?.looted??0))*CORE_CREDITS+
- (progress?.escort?.count??0)*ESCORT_CREDITS+(progress?.escortedDeliveries??0)*ESCORTED_DELIVERY_BONUS+contractCredits(progress);
+ (progress?.escort?.count??0)*ESCORT_CREDITS+(progress?.escortedDeliveries??0)*ESCORTED_DELIVERY_BONUS+contractCredits(progress)+dangerCredits(progress);
 export const creditsOf=ship=>Math.max(0,earnedCredits(ship?.progress)+(ship?.pvp?.bounties??0)*BOUNTY_CREDITS-spentCredits(ship?.fit));
 
 // Single eligibility rule for the simulator and its read-only shop projection.

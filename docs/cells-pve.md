@@ -6,7 +6,7 @@
 | Guard (Guardia) | Defends a fixed territory and returns to its post. | Was built to protect supply depots. |
 | Interceptor | Sorties to a reported position, engages only after acquiring the pilot itself, and withdraws on timeout. | Was the convoy's quick-response escort. |
 
-The scout displays a telegraph during its 1.45 s scan. An effective hit, loss of line of sight, or change of target life interrupts that scan. At critical hull it withdraws and may transmit an alert from its refuge. One interceptor per cell can be active at a time. It launches from a safe entry point; it does not track a hidden pilot through updates to that pilot's live position. Destroyed or withdrawn interceptors are not replenished by the normal respawn timer.
+The scout displays a telegraph during its 1.45 s scan. An effective hit, loss of line of sight, or change of target life interrupts that scan. At critical hull it withdraws and may transmit an alert from its refuge. One reported interceptor per cell can be active at a time. It launches from a safe entry point; it does not track a hidden pilot through updates to that pilot's live position. Destroyed or withdrawn interceptors are not replenished by the normal respawn timer.
 
 The cell authority owns scan deadlines and sorties. The replica stores the contact life, reported waypoint and relative deadlines; an authority takeover retains that state without duplicating the reinforcement. Scout patrols survey multiple points and can cross into the adjacent cell. Guards and interceptors remain local.
 
@@ -87,7 +87,8 @@ existing checkpoint formats did not change in this version.
 ### Staggered encounters
 
 An occupied cell starts with one guard and gains a scout no sooner than 7.5
-seconds after the guard spawns. The total roster is capped at four drones;
+seconds after the guard spawns. The regular roster is capped at four drones, plus
+interceptors called by a scout or sent by [rising danger](cells-economy.md#rising-danger);
 empty cells do not spawn or refill. Spawn points rotate, are checked against
 asteroids and the safe zone, and must be clear of nearby ships. A guard has
 160 hull and a heavier beam; the 80-hull scout is faster and backs off at

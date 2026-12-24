@@ -3,7 +3,7 @@ import {docked,distance,obstruction,cruiseSpeed} from '../../../sim.js?v=98';
 import {LAB_CELL,LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
 import {sectorOf} from '../../../sectors.js?v=3-v40';
 import {routeTo,clearLeg} from '../../../nav.js?v=7';
-import {cell} from './profiles.mjs?v=98';
+import {cell} from './profiles.mjs?v=99';
 
 export const bounds=k=>cell(k)==='A'?[36,LAB_CELL.w-16]:[LAB_CELL.w+16,3164];
 export const positions={
@@ -13,6 +13,8 @@ export const positions={
  B2:[{x:2050,y:720},{x:2200,y:1090},{x:2410,y:620},{x:2620,y:1120}],
  A3:[{x:350,y:330},{x:510,y:1530},{x:1190,y:1580},{x:1310,y:340}],
  B3:[{x:2890,y:1450},{x:2810,y:350},{x:1940,y:1460},{x:2030,y:290}],
+ A4:[{x:1310,y:340},{x:510,y:1530},{x:350,y:330},{x:1190,y:1580}],
+ B4:[{x:2030,y:290},{x:2810,y:350},{x:2890,y:1450},{x:1940,y:1460}],
 };
 export const pilotReturn={A:[{x:1150,y:740},{x:895,y:740},{x:532,y:435}],B:[{x:2070,y:450},{x:2490,y:750},{x:2770,y:650}]};
 const sector=sectorOf(LAB_SECTOR);

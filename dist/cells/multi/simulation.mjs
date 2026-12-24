@@ -1,16 +1,17 @@
 // N pilots are identities, not A/B slots. A temporary elected browser runs
 // the existing cell rules; the Site never calculates a hit or a credit.
-import {action,fresh,tick} from '../../sim.js?v=98';
+import {action,docked,fresh,tick} from '../../sim.js?v=98';
 import {LAB_SECTOR,LAB_CELL} from '../../lab-geometry.js?v=2-v40';
-import {cellCombat,combatCommand} from '../cells-pve.mjs?v=98';
+import {cellCombat,combatCommand} from '../cells-pve.mjs?v=99';
 import {newFit,DEFAULT_SHIP,DEFAULT_WEAPON,startBoost,stepFit} from '../ships/loadout.mjs?v=98';
-import {emptyProgress,salvage,settleSalvage} from '../ships/economy.mjs?v=98';
+import {emptyProgress,salvage,settleSalvage} from '../ships/economy.mjs?v=99';
 import {contractEvent,contractFall,defeatEvent,skipContract} from '../missions/contracts.mjs?v=98';
-import {stats} from '../pve/domain/profiles.mjs?v=98';
-import {pilotReturn,near} from '../pve/domain/arena.mjs?v=98';
-import {createPilotCombat,pilotFireCommand} from '../pvp/domain/combat.mjs?v=98';
-import {collectLoot,dropCargo} from '../pvp/domain/loot.mjs?v=98';
-import {MAX_COMMAND_SEQ} from './checkpoint.mjs?v=98';
+import {dangerDefeat,stepDanger} from '../missions/danger.mjs?v=99';
+import {stats} from '../pve/domain/profiles.mjs?v=99';
+import {pilotReturn,near} from '../pve/domain/arena.mjs?v=99';
+import {createPilotCombat,pilotFireCommand} from '../pvp/domain/combat.mjs?v=99';
+import {collectLoot,dropCargo} from '../pvp/domain/loot.mjs?v=99';
+import {MAX_COMMAND_SEQ} from './checkpoint.mjs?v=99';
 import {isPilotId} from '../../rtc-peer.js?v=96';
 const safeNumber=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;
 export const multiCommand=raw=>pilotFireCommand(raw)??combatCommand(raw)??(['stop','dock','boost','skip-contract'].includes(raw?.kind)?{kind:raw.kind}:['waypoint','move','steer'].includes(raw?.kind)&&safeNumber(raw.x,0,3200)&&safeNumber(raw.y,0,2000)?{kind:raw.kind,x:raw.x,y:raw.y}:null);
@@ -20,6 +21,7 @@ export function multiSimulation({instance,clock=Date.now,restore=null}){
  if(restore?.pilots)arena.pilots=structuredClone(restore.pilots);
  const battle=cellCombat({side:'A',instance,restore:restore?.pve,onDefeat(ship,slot,enemy){
   if(!salvage(ship,slot,enemy))return;
+  dangerDefeat(ship);
   contractEvent(ship.progress,defeatEvent(stats(slot).kind,enemy));
  }});
  let previous=clock(),roster=[],pvpShots=structuredClone(restore?.pvpShots??[]),pvpSeq=restore?.pvpSeq??0,loot=structuredClone(restore?.loot??[]);
@@ -76,6 +78,7 @@ export function multiSimulation({instance,clock=Date.now,restore=null}){
    for(const p of Object.values(arena.pilots)){
     if(!p.hp){dropCargo(loot,p,at);contractFall(p.progress);}
     else if(settleSalvage(p))contractEvent(p.progress,'delivery');
+    stepDanger(p,dt,docked(p,LAB_SECTOR));
    }
    loot=collectLoot(loot,arena.pilots,at);
   }
