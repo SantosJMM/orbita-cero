@@ -1,5 +1,6 @@
 import {openCellDirect} from '../cells-direct.mjs?v=1-v49';
 import {multiCommand,multiSimulation} from './simulation.mjs?v=91';
+import {isWorld} from './checkpoint.mjs?v=92';
 import {randomKey} from './identity.mjs?v=89';
 const MAX_FRAME=180000;
 export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPeerConnection==='function'?openCellDirect:null,local=typeof window!=='undefined'&&typeof BroadcastChannel==='function'?name=>new BroadcastChannel(name):null,
@@ -127,7 +128,11 @@ export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPe
  }
  function applyCheckpoint(c,restore){
   if(!c?.world||!Number.isSafeInteger(c.seq))return;
-  committed=c;seenSeq=Math.max(seenSeq,c.seq);
+  seenSeq=Math.max(seenSeq,c.seq);
+  // A flight saved before the Worker checked worlds may hold a broken one.
+  // Start a new world after it instead of failing on every takeover.
+  if(!isWorld(c.world))return;
+  committed=c;
   commands=commands.filter(x=>x.seq>(c.world.acks?.[seat.pilot]??0));
   commandSeq=Math.max(commandSeq,c.world.acks?.[seat.pilot]??0);
   if(restore){sim=multiSimulation({instance:seat.pilot,clock,restore:c.world});frameSeq=c.seq;viewSeq=0;}

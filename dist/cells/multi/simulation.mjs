@@ -7,6 +7,7 @@ import {newFit,DEFAULT_SHIP,DEFAULT_WEAPON,stepFit} from '../ships/loadout.mjs?v
 import {salvage,settleSalvage} from '../ships/economy.mjs?v=83r1';
 import {pilotReturn,near} from '../pve/domain/arena.mjs?v=3-v72';
 import {createPilotCombat,pilotFireCommand} from '../pvp/domain/combat.mjs?v=91';
+import {MAX_COMMAND_SEQ} from './checkpoint.mjs?v=92';
 import {isPilotId} from '../../rtc-peer.js?v=4';
 const safeNumber=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;
 export const multiCommand=raw=>pilotFireCommand(raw)??combatCommand(raw)??(['stop','dock'].includes(raw?.kind)?{kind:raw.kind}:['waypoint','move','steer'].includes(raw?.kind)&&safeNumber(raw.x,0,3200)&&safeNumber(raw.y,0,2000)?{kind:raw.kind,x:raw.x,y:raw.y}:null);
@@ -40,7 +41,7 @@ export function multiSimulation({instance,clock=Date.now,restore=null}){
   }
  }
  function input(id,envelope){
-  if(!arena.pilots[id]||!Number.isSafeInteger(envelope?.seq)||envelope.seq<1||envelope.seq<=(acks[id]??0))return false;
+  if(!arena.pilots[id]||!Number.isSafeInteger(envelope?.seq)||envelope.seq<1||envelope.seq>MAX_COMMAND_SEQ||envelope.seq<=(acks[id]??0))return false;
   const cmd=multiCommand(envelope.command);
   if(!cmd)return false;
   // The sequence cursor and the authoritative mutation are one checkpoint.
