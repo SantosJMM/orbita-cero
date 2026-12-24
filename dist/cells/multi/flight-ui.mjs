@@ -1,10 +1,10 @@
-import {mountCellsView} from '../../ui/cells-view.mjs?v=1';
+import {mountCellsView} from '../../ui/cells-view.mjs?v=92';
 import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from '../ships/loadout.mjs?v=82';
-import {P01} from '../cells-node.mjs?v=84';
+import {P01} from '../cells-node.mjs?v=92';
 import {fresh} from '../../sim.js?v=waypoint1-v40';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
-import {multiLink,multiURL,multiRecovery} from './identity.mjs?v=89';
-import {multiTransport} from './transport.mjs?v=91';
+import {multiLink,multiURL,multiRecovery} from './identity.mjs?v=92';
+import {multiTransport} from './transport.mjs?v=92';
 export {P01};
 export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}){
  const {model:ui}=mountCellsView(document),dialog=by('cellDialog'),select=by('cellWeapon');

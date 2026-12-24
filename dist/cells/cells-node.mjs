@@ -4,8 +4,8 @@ import {guestCrossing} from './guest-crossing.mjs?v=83r1';
 import {cellCombat,combatCommand} from './cells-pve.mjs?v=83r1';
 import {action,docked,fresh,join,tick} from '../sim.js?v=waypoint1-v40';
 import {LAB_CELL,LAB_SECTOR,labPoint} from '../lab-geometry.js?v=2-v40';
-import {isPilotId} from '../rtc-peer.js?v=4';
-import {normalizedName} from '../pilot.js?v=5-v45';
+import {isPilotId} from '../rtc-peer.js?v=92';
+import {normalizedName} from '../pilot.js?v=92';
 
 export const P01='e2d97d38-415d-4a8f-9e98-30564f9dd001';
 export const P02='e2d97d38-415d-4a8f-9e98-30564f9dd002';

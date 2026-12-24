@@ -1,13 +1,13 @@
 import {mountPairingView} from './ui/pairing-view.mjs?v=1';
-import {CHANNEL,decodeCode,localCode} from './rtc-peer.js?v=4';
+import {CHANNEL,decodeCode,localCode} from './rtc-peer.js?v=92';
 
-import {invitationLink,matchStore,replicaStore,seedCheckpoint,matchLock,scanMatchSaves,deleteMatchSaves} from './match-save.js?v=7-v40';
+import {invitationLink,matchStore,replicaStore,seedCheckpoint,matchLock,scanMatchSaves,deleteMatchSaves} from './match-save.js?v=92';
 
-import {matchLink,recentMatches,listenReply,forwardReply,parseMatchLink as parseLink} from './match-links.js?v=4';
-import {lobbyCall,lobbyKey,knownGuest,rememberGuest,knownHost,rememberHost,adoptHostKey,retireHost} from './lobby-client.js?v=6';
-import {rememberRemoved,isRemoved} from './removed-rooms.js?v=1';
-import {isMuxFlight} from './flight-mux.js?v=1';
-import {signalHangar} from './hangar-client.js?v=2';
+import {matchLink,recentMatches,listenReply,forwardReply,parseMatchLink as parseLink} from './match-links.js?v=92';
+import {lobbyCall,lobbyKey,knownGuest,rememberGuest,knownHost,rememberHost,adoptHostKey,retireHost} from './lobby-client.js?v=92';
+import {rememberRemoved,isRemoved} from './removed-rooms.js?v=92';
+import {isMuxFlight} from './flight-mux.js?v=92';
+import {signalHangar} from './hangar-client.js?v=92';
 import {sectorFor,allPilots} from './world.js?v=4-v40';
 
 export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=()=>{},initial={},callsign='Piloto',bridge=null}){

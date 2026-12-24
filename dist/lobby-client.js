@@ -1,4 +1,4 @@
-import {isPilotId} from './rtc-peer.js?v=4';
+import {isPilotId} from './rtc-peer.js?v=92';
 const PREFIX='orbita-cero:lobby:v1:';
 const asKey=()=>crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','');
 export function lobbyKey(role,id){

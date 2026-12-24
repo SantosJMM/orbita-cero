@@ -1,4 +1,4 @@
-import {isPilotId} from './rtc-peer.js?v=4';
+import {isPilotId} from './rtc-peer.js?v=92';
 export const HANGAR_CHANNEL='orbita-cero-control-v1';
 const FLIGHT_PREFIX='orbita-cero-flight-v1:';
 export const isMuxFlight=label=>typeof label==='string'&&label.startsWith(FLIGHT_PREFIX)&&isPilotId(label.slice(FLIGHT_PREFIX.length));

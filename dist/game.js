@@ -5,13 +5,13 @@ import {createFlightNotice} from './ui/flight-notice.mjs?v=88';
 import {mountCombatHud} from './ui/combat-hud.mjs?v=91';
 import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=waypoint1-v40';
 import {connectRoom} from './room.js?v=waypoint1-v40';
-import {connectRtcRoom} from './rtc-room.js?v=8-v40';
-import {connectSoloRoom} from './solo-room.js?v=3-v40';
-import {pairPanel} from './rtc-panel.js?v=26-v79';
+import {connectRtcRoom} from './rtc-room.js?v=92';
+import {connectSoloRoom} from './solo-room.js?v=92';
+import {pairPanel} from './rtc-panel.js?v=92';
 import {hostFlight} from './host-flight.js?v=1';
 import {viewOf,portalReady} from './world.js?v=4-v40';
 import {sectorOf,sectorTitle} from './sectors.js?v=3-v40';
-import {parseFlight,readPilot,homeURL} from './pilot.js?v=89';
+import {parseFlight,readPilot,homeURL} from './pilot.js?v=92';
 import {touchAim,TAP_TRAVEL} from './touch-aim.js?v=1';
 import {beginFlightPress,updateFlightPress,finishFlightPress,shouldSteerFlightPress} from './flight-gesture.js?v=2-v41';
 import {bindRadarInput,radarBounds} from './radar-input.js?v=1';
@@ -76,11 +76,11 @@ const launch=parseFlight(url.href);let ownCallsign='Piloto';
 // Experimental flight shares the cell protocol, not creator authentication or room saves.
 const playableCells=launch.cells;
 const nativeCells=playableCells||(launch.lab&&url.hash==='#celdas-webrtc');
-const labModule=launch.lab&&!nativeCells?await import('./lab-room.js?v=6-v40'):null;
+const labModule=launch.lab&&!nativeCells?await import('./lab-room.js?v=92'):null;
 // Keep already-issued two-seat flight links resumable; new flights use the N-pilot protocol.
 const legacyCells=playableCells&&(/^(?:#vuelo=|#reanudar=)/.test(url.hash));
 const pvpEnabled=playableCells&&!legacyCells;
-const cellsModule=nativeCells?playableCells&&!legacyCells?await import('./cells/multi/flight-ui.mjs?v=91'):await import('./cells/cells-flight-ui.mjs?v=84'):null;
+const cellsModule=nativeCells?playableCells&&!legacyCells?await import('./cells/multi/flight-ui.mjs?v=92'):await import('./cells/cells-flight-ui.mjs?v=92'):null;
 try{ownCallsign=readPilot(localStorage)?.name??ownCallsign;}catch{}
 if(launch.offer!==null||launch.answer!==null){url.hash='';history.replaceState(null,'',url);}
 const coarsePointer=matchMedia('(pointer: coarse)');
