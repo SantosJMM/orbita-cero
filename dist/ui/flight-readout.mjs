@@ -1,6 +1,6 @@
 import {projectEscortReadout} from './escort-readout.mjs?v=97';
 import {salvageGoal} from '../cells/pvp/domain/loot.mjs?v=97';
-import {creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=97';
+import {BOUNTY_CREDITS,bountyOn,creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=97';
 import {sectorTitle} from '../sectors.js?v=3-v40';
 import {RANGE,docked} from '../sim.js?v=97';
 import {LAB_CELL} from '../lab-geometry.js?v=2-v40';
@@ -45,7 +45,7 @@ export function projectFlightReadout({
  value.hp=own?.hp??0;
  text.score=state.score.a+' : '+state.score.b;
  hidden.pvpStats=!playableCells;
- text.pvpStats='PvP · Bajas '+(own?.pvp?.kills??0)+' · Derrotas '+(own?.pvp?.deaths??0);
+ text.pvpStats='PvP · Bajas '+(own?.pvp?.kills??0)+' · Derrotas '+(own?.pvp?.deaths??0)+' · Recompensas '+(own?.pvp?.bounties??0);
  hidden.laserStatus=!autoTarget;
  const label=autoTarget?'Cortar láser':'Láser';
  text.laserLabel=label;
@@ -70,7 +70,7 @@ export function projectFlightReadout({
   const disposition=observedDrone.kind==='scout'?'No dispara salvo que lo provoques':observedDrone.kind==='interceptor'?'Acude cuando otro dron pide ayuda':'Vigila su territorio';
   const awareness=observedDrone.mode==='scan'?'Está escaneando: dispárale para interrumpirlo':observedDrone.mode==='investigate'?'Investiga la última posición conocida':observedDrone.mode==='withdraw'?'Vuelve a su base':observedDrone.mode==='retreat'?'Casco crítico: se está retirando':observedDrone.mode==='return'?'Regresa a su zona':observedDrone.aim?.id===id?'Está apuntando: cambia de rumbo':alert?'En alerta por tu disparo':observedDrone.tracking===id?'Te está siguiendo':observedDrone.tracking?'Sigue al otro piloto':playableCells?disposition:'Sin contacto';
   data.alert=String(alert);
-  text.droneAwareness=pilotTarget?'Piloto rival · no da créditos':awareness;
+  text.droneAwareness=pilotTarget?'Piloto rival · '+(bountyOn(observedDrone)?'derribarlo da '+BOUNTY_CREDITS+' cr.':'sin recompensa hasta su próxima entrega'):awareness;
  }
  const hostiles=Object.values(state.enemies??{}),enemyCount=hostiles.filter(d=>d.hp>0).length;
  if(playableCells){

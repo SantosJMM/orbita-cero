@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createPilotCombat,pilotFireCommand} from '../dist/cells/pvp/domain/combat.mjs';
 import {multiSimulation,multiCommand} from '../dist/cells/multi/simulation.mjs';
 import {newFit,stepFit,weaponOf} from '../dist/cells/ships/loadout.mjs';
-import {creditsOf,readProgress} from '../dist/cells/ships/economy.mjs';
+import {BOUNTY_CREDITS,bountyOn,creditsOf,readProgress} from '../dist/cells/ships/economy.mjs';
 import {collectLoot,dropCargo,salvageGoal} from '../dist/cells/pvp/domain/loot.mjs';
 import {isWorld} from '../dist/cells/multi/checkpoint.mjs';
 import {projectCombatReadout} from '../dist/ui/combat-readout.mjs';
@@ -50,8 +50,8 @@ test('kill, death, cargo, credits and modules are isolated and survive checkpoin
  const fire={seq:1,command:{kind:'fire',target:b,life:1,attackerLife:1}};
  assert.ok(sim.input(a,fire));
  const saved=sim.save();assert.equal(saved.pilots[b].hp,0);assert.equal(saved.pilots[b].back,3500);
- assert.deepEqual(saved.pilots[a].pvp,{kills:1,deaths:0});assert.deepEqual(saved.pilots[b].pvp,{kills:0,deaths:1});
- assert.equal(saved.pilots[b].progress.core,null);assert.equal(creditsOf(saved.pilots[b]),50);assert.equal(creditsOf(saved.pilots[a]),0);
+ assert.deepEqual(saved.pilots[a].pvp,{kills:1,deaths:0,bounties:1});assert.deepEqual(saved.pilots[b].pvp,{kills:0,deaths:1,claimed:4});
+ assert.equal(saved.pilots[b].progress.core,null);assert.equal(creditsOf(saved.pilots[b]),50);assert.equal(creditsOf(saved.pilots[a]),50);
  assert.ok(saved.pvpShots.length);assert.equal(sim.view().sectors[1].shots[0].shooter,a);
  const next=multiSimulation({instance:b,clock,restore:saved});next.members(roster);
  assert.equal(next.input(a,fire),false);assert.equal(next.input(b,{seq:1,command:{kind:'respawn'}}),false);
@@ -104,4 +104,14 @@ test('dropped cores expire, need a free hold and go to the nearest pilot',()=>{
  const loot=[],waiting=ship(0,0);
  waiting.progress={kills:1,delivered:0,lastLife:{A:1},core:{slot:'A',life:1,x:9,y:9,carried:false}};
  assert.equal(dropCargo(loot,waiting,0),false);assert.equal(waiting.progress.core,null);assert.deepEqual(loot,[]);
+});
+test('a bounty needs a delivery since the last one, so traded defeats pay nothing',()=>{
+ const {a,b,pilots,combat,command}=fixture(),p=pilots[a],q=pilots[b];
+ const defeat=()=>{Object.assign(q,{hp:20});q.fit.shield=0;p.fit.weaponWait=0;assert.ok(combat.fire(a,command(),1000));assert.equal(q.hp,0);};
+ defeat();assert.equal(creditsOf(p),0);assert.equal(bountyOn(q),false);
+ q.progress={kills:1,delivered:1,lastLife:{A:1},core:null};assert.equal(bountyOn(q),true);
+ defeat();assert.equal(creditsOf(p),BOUNTY_CREDITS);
+ defeat();assert.equal(creditsOf(p),BOUNTY_CREDITS);assert.equal(p.pvp.kills,3);
+ q.progress.looted=1;defeat();assert.equal(p.pvp.bounties,2);
+ assert.equal(creditsOf(q),100,'the loser keeps every credit');
 });

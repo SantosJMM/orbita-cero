@@ -3,6 +3,7 @@
 import {RANGE,distance,docked,obstruction} from '../../../sim.js?v=97';
 import {LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
 import {impactShip,shieldContact,startWeaponCycle,weaponOf,weaponReady} from '../../ships/loadout.mjs?v=97';
+import {claimBounty} from '../../ships/economy.mjs?v=97';
 import {isPilotId} from '../../../rtc-peer.js?v=96';
 
 const life=n=>Number.isSafeInteger(n)&&n>0;
@@ -32,6 +33,7 @@ export function createPilotCombat({pilots,onBeam=()=>{},onDefeat=()=>{}}){
    // A destroyed ship loses its cargo, not credits or equipment.
    onDefeat(q,t);
    increment(p,'kills');increment(q,'deaths');
+   claimBounty(p,q);
   }
   return true;
  }

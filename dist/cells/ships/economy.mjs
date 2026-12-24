@@ -7,6 +7,7 @@ import {MODULES,REINFORCED_SHIELD,isModule,moduleLevel} from './loadout.mjs?v=97
 
 export const CORE_CREDITS=50;
 export const ESCORT_CREDITS=25;
+export const BOUNTY_CREDITS=50;
 export const ESCORTED_DELIVERY_BONUS=25;
 const MAX=1_000_000;
 const amount=n=>Number.isSafeInteger(n)&&n>=0&&n<=MAX;
@@ -93,9 +94,18 @@ export function creditEscort(escort,carrier){
 export const spentCredits=fit=>Object.values(MODULES).reduce((total,item)=>
  total+(item.level<=moduleLevel(fit,item.field)?item.price:0),0);
 export const deliveriesOf=ship=>(ship?.progress?.delivered??0)+(ship?.progress?.looted??0);
+// A defeated pilot is worth a bounty only after a delivery since the last
+// one, so two pilots cannot trade defeats for credits.
+export const bountyOn=ship=>Boolean(ship)&&deliveriesOf(ship)>(ship.pvp?.claimed??0);
+export function claimBounty(winner,loser){
+ if(!bountyOn(loser))return false;
+ loser.pvp={...(loser.pvp??{kills:0,deaths:0}),claimed:deliveriesOf(loser)};
+ winner.pvp={...(winner.pvp??{kills:0,deaths:0}),bounties:Math.min(MAX,(winner.pvp?.bounties??0)+1)};
+ return true;
+}
 export const earnedCredits=progress=>((progress?.delivered??0)+(progress?.looted??0))*CORE_CREDITS+
  (progress?.escort?.count??0)*ESCORT_CREDITS+(progress?.escortedDeliveries??0)*ESCORTED_DELIVERY_BONUS;
-export const creditsOf=ship=>Math.max(0,earnedCredits(ship?.progress)-spentCredits(ship?.fit));
+export const creditsOf=ship=>Math.max(0,earnedCredits(ship?.progress)+(ship?.pvp?.bounties??0)*BOUNTY_CREDITS-spentCredits(ship?.fit));
 
 // Single eligibility rule for the simulator and its read-only shop projection.
 export function moduleOffer(ship,id){

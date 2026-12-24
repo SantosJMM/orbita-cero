@@ -45,7 +45,7 @@ const ship=shape({
  seen:optional(number),steerUntil:optional(number),cool:optional(number),hurt:optional(number),back:optional(number),
  fit:v=>readFit(v)!==null,
  progress:v=>v===undefined||progress(v),
- pvp:v=>v===undefined||shape({kills:count,deaths:count})(v),
+ pvp:v=>v===undefined||shape({kills:count,deaths:count,bounties:optional(count),claimed:optional(count)})(v),
 });
 const enemy=shape({
  ...place,a:number,hp:between(0,1000),life,home:optional(point),route,
