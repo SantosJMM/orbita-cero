@@ -27,6 +27,7 @@ export const equippedModules=fit=>Object.keys(MODULES).filter(id=>fit?.[MODULES[
 export const moduleLevel=(fit,field)=>MODULES[fit?.[field]]?.level??0;
 export const moduleAt=(field,level)=>Object.keys(MODULES).find(id=>MODULES[id].field===field&&MODULES[id].level===level)??null;
 export const shieldCapacity=fit=>(SHIP_PROFILES[fit?.profile]?.shield??0)+(MODULES[fit?.shieldModule]?.shieldBonus??0);
+export const BOOST_MS=400,BOOST_COOLDOWN=6000;
 export const SHIELD_FLASH_MS=230;
 export const SHIELD_VISUAL_RADIUS=37;
 const within=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
@@ -58,6 +59,7 @@ export function readFit(fit){
  const bearing=fit.shieldBearing;
  return {profile,weapon,shield,shieldWait,weaponWait,shieldFlash,
   ...Object.fromEntries(equippedModules(fit).map(id=>[MODULES[id].field,id])),
+  ...Object.fromEntries([['boostLeft',BOOST_MS],['boostWait',BOOST_COOLDOWN]].filter(([key,max])=>fit[key]>0&&fit[key]<=max).map(([key])=>[key,fit[key]])),
   ...(shieldFlash>0&&within(bearing,-Math.PI,Math.PI)?{shieldBearing:bearing}:{})};
 }
 
@@ -72,6 +74,10 @@ export function stepFit(ship,dt){
  f.weaponWait=Math.max(0,f.weaponWait-ms);
  f.shieldFlash=Math.max(0,f.shieldFlash-ms);
  if(!f.shieldFlash)delete f.shieldBearing;
+ for(const key of ['boostLeft','boostWait'])if(f[key]!==undefined){
+  f[key]-=ms;
+  if(!(f[key]>0))delete f[key];
+ }
  f.shieldWait=Math.max(0,waiting-ms);
  f.shield=Math.min(shieldCapacity(f),f.shield+Math.max(0,ms-waiting)*p.shieldPerSecond/1000);
 }
@@ -102,6 +108,13 @@ export function startWeaponCycle(ship,t){
  const {cycle}=weaponOf(ship);
  if(ship.fit)ship.fit.weaponWait=cycle;
  else ship.cool=t+cycle;
+}
+// Both clocks exist only while they run, so older checkpoints stay valid.
+export const canBoost=ship=>Boolean(ship?.hp&&ship.fit&&!ship.fit.boostWait&&ship.x2!=null);
+export function startBoost(ship){
+ if(!canBoost(ship))return false;
+ Object.assign(ship.fit,{boostLeft:BOOST_MS,boostWait:BOOST_COOLDOWN});
+ return true;
 }
 export function resetFit(ship){
  if(!ship.fit)return;

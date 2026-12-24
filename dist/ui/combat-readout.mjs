@@ -1,6 +1,6 @@
-import {enemyBrief,enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=97';
-import {SHIP_PROFILES,WEAPONS,shieldCapacity,weaponOf} from '../cells/ships/loadout.mjs?v=97';
-import {DRONE} from '../sim.js?v=97';
+import {enemyBrief,enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=98';
+import {SHIP_PROFILES,WEAPONS,shieldCapacity,weaponOf} from '../cells/ships/loadout.mjs?v=98';
+import {DRONE} from '../sim.js?v=98';
 
 export const EMPTY_COMBAT_READOUT=Object.freeze({
  fitted:false,shield:0,maxShield:40,shieldStatus:'',weapon:'',target:'Sin blanco',brief:'',

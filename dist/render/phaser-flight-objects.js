@@ -1,9 +1,9 @@
-import {ShipView} from './ship-view.mjs?v=97';
+import {ShipView} from './ship-view.mjs?v=98';
 import {destructionHistory,shipExplosions} from './ship-explosion.mjs?v=1';
-import {artFor} from './ship-art.mjs?v=97';
-import {enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=97';
-import {DEFAULT_SHIP,SHIP_PROFILES,shieldCapacity} from '../cells/ships/loadout.mjs?v=97';
-import {DRONE,DRONE_HP,clamp} from '../sim.js?v=97';
+import {artFor} from './ship-art.mjs?v=98';
+import {enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=98';
+import {DEFAULT_SHIP,SHIP_PROFILES,shieldCapacity} from '../cells/ships/loadout.mjs?v=98';
+import {DRONE,DRONE_HP,clamp} from '../sim.js?v=98';
 import {C,FIGHTER,DRONE_HULL,font,bake,disk,polygon} from './phaser-shapes.js?v=1';
 
 export const droneColor={scout:0xffa34d,interceptor:0xff826d};

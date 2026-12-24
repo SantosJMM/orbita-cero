@@ -1,7 +1,7 @@
 // Shape and size limits of a stored flight. The Worker rejects a checkpoint
 // that a later simulator could not load; browsers apply the same check before
 // they restore one. These rules protect the format, not fair play.
-import {readFit} from '../ships/loadout.mjs?v=97';
+import {readFit} from '../ships/loadout.mjs?v=98';
 
 // Frame numbers advance about 20 times per second and are saved twice per
 // second, so an honest step stays far below this limit.

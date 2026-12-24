@@ -37,7 +37,7 @@ test('every world produced by a long fight passes the check and reloads',()=>{
    const rivals=Object.entries(world.pilots).filter(([k,p])=>k!==id&&p.hp).map(([k,p])=>({target:k,life:p.life,x:p.x,y:p.y,attackerLife:me.life}));
    const near=[...enemies,...(random()<.3?rivals:[])].sort((a,b)=>Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0];
    const core=me.progress?.core;
-   const command=!me.hp?{kind:'respawn'}:random()<.05?{kind:'purchase-module',module:['reinforced','amplifier','reinforced-2','amplifier-2'][Math.floor(random()*4)]}:
+   const command=!me.hp?{kind:'respawn'}:random()<.1?{kind:'boost'}:random()<.05?{kind:'purchase-module',module:['reinforced','amplifier','reinforced-2','amplifier-2'][Math.floor(random()*4)]}:
     core&&random()<.5?(core.carried?{kind:'dock'}:{kind:'waypoint',x:core.x,y:core.y}):
     near&&random()<.7?{kind:'fire',target:near.target,life:near.life,...(near.attackerLife?{attackerLife:near.attackerLife}:{})}:
     near&&random()<.6?{kind:'waypoint',x:near.x,y:near.y}:{kind:'steer',x:random()*3200,y:random()*2000};

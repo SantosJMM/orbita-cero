@@ -1,16 +1,16 @@
-import {escortTarget} from './cells/missions/escort.mjs?v=97';
-import {salvageGoal} from './cells/pvp/domain/loot.mjs?v=97';
-import {mountStationShop} from './ui/station-shop.mjs?v=97';
-import {mountFlightHud} from './ui/flight-hud.mjs?v=97';
+import {escortTarget} from './cells/missions/escort.mjs?v=98';
+import {salvageGoal} from './cells/pvp/domain/loot.mjs?v=98';
+import {mountStationShop} from './ui/station-shop.mjs?v=98';
+import {mountFlightHud} from './ui/flight-hud.mjs?v=98';
 import {createFlightNotice} from './ui/flight-notice.mjs?v=88';
-import {mountCombatHud} from './ui/combat-hud.mjs?v=97';
-import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=97';
-import {connectRoom} from './room.js?v=97';
-import {connectRtcRoom} from './rtc-room.js?v=97';
-import {connectSoloRoom} from './solo-room.js?v=97';
-import {pairPanel} from './rtc-panel.js?v=97';
+import {mountCombatHud} from './ui/combat-hud.mjs?v=98';
+import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=98';
+import {connectRoom} from './room.js?v=98';
+import {connectRtcRoom} from './rtc-room.js?v=98';
+import {connectSoloRoom} from './solo-room.js?v=98';
+import {pairPanel} from './rtc-panel.js?v=98';
 import {hostFlight} from './host-flight.js?v=1';
-import {viewOf,portalReady} from './world.js?v=97';
+import {viewOf,portalReady} from './world.js?v=98';
 import {sectorOf,sectorTitle} from './sectors.js?v=3-v40';
 import {parseFlight,readPilot,homeURL} from './pilot.js?v=96';
 import {touchAim,TAP_TRAVEL} from './touch-aim.js?v=1';
@@ -18,8 +18,8 @@ import {beginFlightPress,updateFlightPress,finishFlightPress,shouldSteerFlightPr
 import {bindRadarInput,radarBounds} from './radar-input.js?v=1';
 import {targetClick} from './target-click.js?v=9';
 import {performanceWindow} from './perf.js?v=10';
-import {startArena} from './phaser-arena.js?v=97';
-import {droneDistance} from './drone-distance.js?v=97';
+import {startArena} from './phaser-arena.js?v=98';
+import {droneDistance} from './drone-distance.js?v=98';
 import {createAudio} from './audio.js?v=5';
 import {flightReveal} from './flight-reveal.js?v=2-v43';
 import {LAB_OFFSET,LAB_SECTOR,LAB_CELL,labViewport} from './lab-geometry.js?v=2-v40';
@@ -81,8 +81,8 @@ const url=new URL(location.href);
 const launch=parseFlight(url.href);let ownCallsign='Piloto';
 // Celdas flights use neither creator authentication nor room saves.
 const playableCells=launch.cells;
-const labModule=launch.lab?await import('./lab-room.js?v=97'):null;
-const cellsModule=playableCells?await import('./cells/multi/flight-ui.mjs?v=97'):null;
+const labModule=launch.lab?await import('./lab-room.js?v=98'):null;
+const cellsModule=playableCells?await import('./cells/multi/flight-ui.mjs?v=98'):null;
 try{ownCallsign=readPilot(localStorage)?.name??ownCallsign;}catch{}
 if(launch.offer!==null||launch.answer!==null){url.hash='';history.replaceState(null,'',url);}
 const coarsePointer=matchMedia('(pointer: coarse)');
@@ -353,6 +353,14 @@ $('escortLock').onclick=()=>{
 };
 $('dock').onclick=()=>{if(started&&state.pilots[id]?.hp){post({kind:'dock'});hint('Volando a la estación. Mantén pulsado el mapa para pilotar tú.');}};
 
+function boost(){
+ const p=state.pilots[id];if(!playableCells||!started||!p?.hp||p.fit?.boostWait>0)return;
+ if(p.x2==null){hint('Marca un rumbo para usar el impulso.');return;}
+ post({kind:'boost'});sfx.play('soltar',.4);
+}
+// A second finger never produces a click while the first one is steering.
+$('boost').onpointerdown=e=>{if(e.button===0)boost();};
+$('boost').onclick=e=>{if(e.detail===0)boost();};
 function gate(){
  const p=state.pilots[id];if(!started||!p?.hp)return;
  const {gate}=sectorOf(state.sector);
@@ -398,6 +406,7 @@ function toggleLaser(){
 addEventListener('keydown',e=>{
  if($('cellDialog').open||$('pairDialog').open||$('labDialog').open||$('stationShop').open)return;
  if(e.key==='Control'){if(!e.repeat)ctrlTap=true;}else ctrlTap=false;
+ if(e.code==='KeyE'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest?.('input,textarea'))boost();
  if(e.code==='Space'&&!e.target.closest?.('button,a,input,textarea')){
   e.preventDefault();if(!held){held=true;shoot();nextHeld=Date.now()+550;}
  }
