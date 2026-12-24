@@ -86,7 +86,7 @@ privada de la instancia desplegada.
 
 ## Equipamiento en Celdas
 
-Cada núcleo entregado da 50 créditos de juego. En la estación puedes reforzar el escudo por 50 o potenciar el arma por 100. El amplificador aumenta un 25 % el daño por disparo, sin reducir el ciclo. Cada piloto conserva su propio saldo y módulos en el vuelo. Consulta [las reglas del sistema](docs/cells-economy.md).
+Cada núcleo entregado da 50 créditos de juego. En la estación puedes subir el escudo y el daño del arma hasta tres niveles, a 150, 400 y 900 créditos cada uno. El amplificador aumenta el daño por disparo un 25, 50 o 75 %, sin cambiar el ciclo. Cada piloto conserva su propio saldo y módulos en el vuelo. Consulta [las reglas del sistema](docs/cells-economy.md).
 
 ## Contrato cooperativo: rescate escoltado
 
