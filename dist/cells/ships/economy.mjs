@@ -1,8 +1,8 @@
 // Private-flight salvage. Only the simulator that owns a seat can change it.
 // The same pilot record carries cargo, receipts and fitting through a handoff.
-import {distance,docked} from '../../sim.js?v=waypoint1-v40';
+import {distance,docked} from '../../sim.js?v=97';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
-import {slots} from '../pve/domain/profiles.mjs?v=3-v72';
+import {slots} from '../pve/domain/profiles.mjs?v=97';
 import {MODULES,REINFORCED_SHIELD,equippedModules,isModule} from './loadout.mjs?v=93';
 
 export const CORE_CREDITS=50;

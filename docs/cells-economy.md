@@ -4,7 +4,8 @@ Each pilot in a resumable flight has its own progress. A finishing hit
 makes an exclusive salvage core appear for that pilot if they do not already
 have one waiting or aboard. The radar marks it and **Ir al núcleo** plots a
 normal route. Fly within 58 map units to recover it, then enter the station's
-safe radius alive to earn **50 credits**. A destroyed ship loses unfinished
+safe radius alive to earn **50 credits**. While a core is aboard, the ship
+flies at 200 units/s instead of 290, slower than an Interceptor (211). A destroyed ship loses unfinished
 salvage, not delivered credits.
 
 The station shop now has two independent equipment slots.

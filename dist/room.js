@@ -1,5 +1,5 @@
-import {DRONE} from './sim.js?v=waypoint1-v40';
-import {newWorld,joinWorld,leaveWorld,actWorld,tickWorld,pilotFor,worldSnapshot} from './world.js?v=4-v40';
+import {DRONE} from './sim.js?v=97';
+import {newWorld,joinWorld,leaveWorld,actWorld,tickWorld,pilotFor,worldSnapshot} from './world.js?v=97';
 
 import {MAP_REVISION} from './lab-geometry.js?v=2-v40';
 

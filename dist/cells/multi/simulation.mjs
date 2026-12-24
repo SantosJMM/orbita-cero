@@ -1,12 +1,12 @@
 // N pilots are identities, not A/B slots. A temporary elected browser runs
 // the existing cell rules; the Site never calculates a hit or a credit.
-import {action,fresh,tick} from '../../sim.js?v=waypoint1-v40';
+import {action,fresh,tick} from '../../sim.js?v=97';
 import {LAB_SECTOR,LAB_CELL} from '../../lab-geometry.js?v=2-v40';
-import {cellCombat,combatCommand} from '../cells-pve.mjs?v=93';
+import {cellCombat,combatCommand} from '../cells-pve.mjs?v=97';
 import {newFit,DEFAULT_SHIP,DEFAULT_WEAPON,stepFit} from '../ships/loadout.mjs?v=93';
-import {salvage,settleSalvage} from '../ships/economy.mjs?v=93';
-import {pilotReturn,near} from '../pve/domain/arena.mjs?v=3-v72';
-import {createPilotCombat,pilotFireCommand} from '../pvp/domain/combat.mjs?v=96';
+import {salvage,settleSalvage} from '../ships/economy.mjs?v=97';
+import {pilotReturn,near} from '../pve/domain/arena.mjs?v=97';
+import {createPilotCombat,pilotFireCommand} from '../pvp/domain/combat.mjs?v=97';
 import {MAX_COMMAND_SEQ} from './checkpoint.mjs?v=93';
 import {isPilotId} from '../../rtc-peer.js?v=96';
 const safeNumber=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;

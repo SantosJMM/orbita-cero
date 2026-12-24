@@ -6,6 +6,8 @@ import {newFit,readFit,resetFit,shieldCapacity,stepFit,weaponOf,WEAPON_AMPLIFIER
 import {combatCommand,cellCombat} from '../dist/cells/cells-pve.mjs';
 import {sectorOf} from '../dist/sectors.js';
 import {LAB_SECTOR} from '../dist/lab-geometry.js';
+import {fresh,tick,SALVAGE_SPEED} from '../dist/sim.js';
+import {enemyProfiles} from '../dist/cells/pve/domain/profiles.mjs';
 
 const fit={profile:'vigia',weapon:'heavy'};
 const dock=sectorOf(LAB_SECTOR).dock;
@@ -31,6 +33,19 @@ test('a core from a defeated drone pays once, and only the station can sell a mo
  resetFit(p);
  assert.equal(p.fit.shield,60);
  assert.equal(p.fit.weapon,'heavy');
+});
+
+test('a carried core slows its own pilot below an interceptor',()=>{
+ const run=progress=>{
+  const s=fresh(LAB_SECTOR);s.drone.hp=0;s.drone.back=Infinity;
+  s.pilots.p={x:300,y:1200,x2:1500,y2:1200,a:0,hp:100,seen:1000,steerUntil:0,route:null,progress};
+  for(let t=1050;t<=2000;t+=50)tick(s,.05,t);
+  return Math.round(s.pilots.p.x-300);
+ };
+ assert.equal(run(undefined),290);
+ assert.equal(run({core:{carried:false}}),290);
+ assert.equal(run({core:{carried:true}}),200);
+ assert.ok(SALVAGE_SPEED<enemyProfiles.interceptor.speed);
 });
 
 test('destroyed hull drops unclaimed cargo but does not erase delivered credits',()=>{

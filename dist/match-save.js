@@ -1,5 +1,5 @@
 import {isPilotId} from './rtc-peer.js?v=96';
-import {allPilots,newWorld,worldSnapshot,joinWorld,pilotFor,sectorFor,leaveWorld} from './world.js?v=4-v40';
+import {allPilots,newWorld,worldSnapshot,joinWorld,pilotFor,sectorFor,leaveWorld} from './world.js?v=97';
 import {SECTOR_IDS,sectorOf} from './sectors.js?v=3-v40';
 import {MAP_REVISION} from './lab-geometry.js?v=2-v40';
 const PREFIX='orbita-cero:phaser:match:v1:';
