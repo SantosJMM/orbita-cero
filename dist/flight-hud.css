@@ -48,7 +48,12 @@ button:disabled{cursor:default}
 .railHead strong{white-space:nowrap;color:#b6ebf4;font:700 .95rem ui-monospace,monospace}
 #radarSlot{height:clamp(78px,14vh,126px);width:100%;pointer-events:auto;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 /* Phaser draws below this transparent input surface. Only the radar area takes input. */
-.radarCard{background:none}
+.radarCard{background:none;container-type:inline-size}
+/* Narrow cards only have room for the position; the map speaks for itself. */
+@container (max-width:190px){
+ .radarCard .railHead>span:first-child{display:none}
+ #position{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
 .radarCard .railHead,#mapScale,.partner{background:#0b1825eb}
 #mapScale{padding:0 10px 6px}
 @media(max-width:680px),(max-height:545px){#mapScale{padding:0 6px 4px;font-size:.7rem}}
