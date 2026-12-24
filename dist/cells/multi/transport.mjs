@@ -3,6 +3,12 @@ import {multiCommand,multiSimulation} from './simulation.mjs?v=91';
 import {isWorld} from './checkpoint.mjs?v=92';
 import {randomKey} from './identity.mjs?v=89';
 const MAX_FRAME=180000;
+const ERRORS={
+ 'flight-capacity':'Este vuelo alcanzó su capacidad operativa.',
+ 'queue-full':'Hay demasiadas solicitudes en espera. Inténtalo de nuevo en unos minutos.',
+ 'creation-rate':'Se crearon demasiados vuelos seguidos. Espera unos minutos.',
+ 'room-limit':'No hay espacio para más vuelos en este momento.',
+};
 export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPeerConnection==='function'?openCellDirect:null,local=typeof window!=='undefined'&&typeof BroadcastChannel==='function'?name=>new BroadcastChannel(name):null,
  onView=()=>{},onStatus=()=>{},onMembership=()=>{},onSave=()=>{},onExpired=()=>{},onReady=()=>{}}={}){
  let seat=null,connection=crypto.randomUUID(),running=false,closed=false,polling=false,timer=null,sim=null;
@@ -18,7 +24,7 @@ export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPe
   const res=await request('/api/cells-v2',{method:'POST',mode:'same-origin',cache:'no-store',keepalive,headers:{'content-type':'application/json'},
    body:JSON.stringify({op,id:seat.id,pilot:seat.pilot,key:seat.key,connection,...body})});
   if(!res.ok){let e;try{e=await res.json();}catch{}
-   throw Object.assign(new Error(res.status===410?'Este vuelo venció.':res.status===403?'El piloto no tiene acceso a este vuelo.':(res.status===409&&e?.error==='flight-capacity')?'Este vuelo alcanzó su capacidad operativa.':res.status===409?'No se pudo confirmar la operación. Reintentando…':'No se pudo conectar al vuelo.'),{status:res.status,code:e?.error});}
+   throw Object.assign(new Error(ERRORS[e?.error]??(res.status===410?'Este vuelo venció.':res.status===403?'El piloto no tiene acceso a este vuelo.':res.status===409?'No se pudo confirmar la operación. Reintentando…':'No se pudo conectar al vuelo.')),{status:res.status,code:e?.error});}
   return res.json();
  }
  const persist=()=>{if(seat)onSave({...seat,savedAt:clock(),commandSeq,commands});};

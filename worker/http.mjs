@@ -3,6 +3,25 @@
 // The hosting gateway authenticates the visitor and sets this header. It must
 // remove any copy sent by the client: the Worker cannot tell them apart.
 export const accountOf = req => req.headers.get('oai-authenticated-user-id');
+
+// The client's network, for abuse limits only. One IPv6 customer controls a
+// whole /64 block, so its individual addresses must not count separately.
+export function networkOf(req) {
+ const address = req.headers.get('cf-connecting-ip')?.trim().toLowerCase();
+ if (!address) return null;
+ const mapped = address.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+ if (mapped) return mapped[1];
+ if (!address.includes(':')) return address;
+ const [head, tail] = address.split('::').map(part => part.split(':').filter(Boolean));
+ const groups = tail ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail] : head;
+ return (
+  groups
+   .slice(0, 4)
+   .map(group => group.replace(/^0+(?=.)/, ''))
+   .join(':') + '::/64'
+ );
+}
+
 export const uuid = p => typeof p === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(p);
 export const secret = p => typeof p === 'string' && /^[a-f0-9]{64}$/.test(p);
 export const rtcCode = p => typeof p === 'string' && p.length <= 32000 && /^OC2\.[A-Za-z0-9_-]+$/.test(p);

@@ -1,4 +1,4 @@
-import {fail, fingerprint, json, readBounded, secret, uuid} from './http.mjs';
+import {fail, fingerprint, json, networkOf, readBounded, secret, uuid} from './http.mjs';
 import {MAX_COMMAND_SEQ, MAX_SEQ_STEP, isWorld} from '../dist/cells/multi/checkpoint.mjs';
 // Browser-owned pilots, invitation capability, lease-fenced temporary simulator.
 // No OpenAI account or caller-supplied account/user headers are trusted.
@@ -6,8 +6,15 @@ const FLIGHT_LIFE = 48 * 3600000;
 const LEADER_LEASE = 6000;
 const REQUEST_LIFE = 120000;
 const MAX_FLIGHTS = 256;
+const MAX_NETWORK_FLIGHTS = 16;
+// Without a network address every visitor shares one, larger budget.
+const CREATE_WINDOW = 600000;
+const CREATE_LIMIT = 12;
+const SHARED_CREATE_LIMIT = 60;
 // A public resource envelope, not a fixed two-seat protocol.
 const MAX_PILOTS = 64;
+const MAX_REQUESTS = 16;
+const MAX_NETWORK_REQUESTS = 4;
 const MAX_SDP = 10000;
 const MAX_CHECKPOINT = 180000;
 
@@ -32,6 +39,7 @@ export async function handleCellsMulti(req, db, now = Date.now()) {
   p,
   sql,
   hash: await fingerprint(p.key),
+  network: networkOf(req),
   room: () => sql('SELECT * FROM cell_flights WHERE id=? AND expires>?', p.id, now).first(),
   pilot: () => sql('SELECT * FROM cell_pilots WHERE flight=? AND id=?', p.id, p.pilot).first(),
  };
@@ -76,7 +84,7 @@ const pendingRequests = async ({sql, p, now}) =>
  ).results;
 
 async function createFlight(ctx) {
- const {req, db, now, p, sql, hash} = ctx;
+ const {db, now, p, sql, hash, network} = ctx;
  const name = pilotName(p.name);
  const weapon = pilotWeapon(p.weapon);
  if (!secret(p.invite) || p.invite === p.key || !name || !weapon) return fail('invalid', 400);
@@ -87,19 +95,24 @@ async function createFlight(ctx) {
    ? json({status: 'approved', expires: existing.expires})
    : fail('room-limit', 409);
 
- const address = req.headers.get('cf-connecting-ip');
- if (address) {
-  const bucket = Math.floor(now / 600000);
-  const identity = await fingerprint('cells-create:' + bucket + ':' + address);
-  await sql('DELETE FROM cell_creation_budget WHERE bucket<?', bucket - 1).run();
-  const budget = await sql(
-   `INSERT INTO cell_creation_budget(identity,bucket,uses) VALUES(?,?,1)
-    ON CONFLICT(identity,bucket) DO UPDATE SET uses=uses+1 WHERE uses<12`,
-   identity,
-   bucket,
-  ).run();
-  if (!budget.meta.changes) return fail('creation-rate', 429);
- }
+ const bucket = Math.floor(now / CREATE_WINDOW);
+ const identity = await fingerprint('cells-create:' + bucket + ':' + (network ?? 'shared'));
+ await sql('DELETE FROM cell_creation_budget WHERE bucket<?', bucket - 1).run();
+ const budget = await sql(
+  `INSERT INTO cell_creation_budget(identity,bucket,uses) VALUES(?,?,1)
+   ON CONFLICT(identity,bucket) DO UPDATE SET uses=uses+1 WHERE uses<?`,
+  identity,
+  bucket,
+  network ? CREATE_LIMIT : SHARED_CREATE_LIMIT,
+ ).run();
+ if (!budget.meta.changes) return fail('creation-rate', 429);
+
+ // One network keeps a bounded number of flights. Its oldest unattended ones
+ // make room for a new flight; flights with an active simulator stay.
+ const origin = network && (await fingerprint('cells-origin:' + network));
+ const surplus = `SELECT id FROM cell_flights WHERE origin=? AND expires>? AND lease_until<=? ORDER BY expires
+  LIMIT MAX(0,(SELECT COUNT(*) FROM cell_flights WHERE origin=? AND expires>?)-?)`;
+ const surplusArgs = [origin, now, now, origin, now, MAX_NETWORK_FLIGHTS - 1];
 
  // Bounded cleanup and global budget protect an intentionally public endpoint.
  const expired = 'SELECT id FROM cell_flights WHERE expires<=? LIMIT 32';
@@ -107,17 +120,25 @@ async function createFlight(ctx) {
   sql(`DELETE FROM cell_signals WHERE flight IN (${expired})`, now),
   sql(`DELETE FROM cell_pilots WHERE flight IN (${expired})`, now),
   sql(`DELETE FROM cell_flights WHERE id IN (${expired})`, now),
+  sql(`DELETE FROM cell_signals WHERE flight IN (${surplus})`, ...surplusArgs),
+  sql(`DELETE FROM cell_pilots WHERE flight IN (${surplus})`, ...surplusArgs),
+  sql(`DELETE FROM cell_flights WHERE id IN (${surplus})`, ...surplusArgs),
   sql(
-   `INSERT OR IGNORE INTO cell_flights(id,invite_hash,leader,lease_until,expires,creator)
-    SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM cell_flights WHERE expires>?)<?`,
+   `INSERT OR IGNORE INTO cell_flights(id,invite_hash,leader,lease_until,expires,creator,origin)
+    SELECT ?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM cell_flights WHERE expires>?)<?
+    AND (SELECT COUNT(*) FROM cell_flights WHERE origin=? AND expires>?)<?`,
    p.id,
    invite,
    p.pilot,
    now + LEADER_LEASE,
    now + FLIGHT_LIFE,
    p.pilot,
+   origin,
    now,
    MAX_FLIGHTS,
+   origin,
+   now,
+   MAX_NETWORK_FLIGHTS,
   ),
   sql(
    `INSERT OR IGNORE INTO cell_pilots(flight,id,key_hash,name,weapon,status,joined,seen,connection)
@@ -140,7 +161,7 @@ async function createFlight(ctx) {
  return r && m?.key_hash === hash ? json({status: 'approved', expires: r.expires}) : fail('room-limit', 409);
 }
 
-async function joinFlight({now, p, sql, hash}, r, m) {
+async function joinFlight({now, p, sql, hash, network}, r, m) {
  const name = pilotName(p.name);
  const weapon = pilotWeapon(p.weapon);
  if (!secret(p.invite) || (await fingerprint(p.invite)) !== r.invite_hash || !name || !weapon)
@@ -151,11 +172,25 @@ async function joinFlight({now, p, sql, hash}, r, m) {
  // A refused or removed pilot has to wait before asking again.
  if (m && m.status !== 'pending' && m.seen > stale) return json({status: m.status, expires: r.expires});
  await sql(`DELETE FROM cell_pilots WHERE flight=? AND status!='approved' AND seen<=?`, p.id, stale).run();
+ // The queue is separate from the approved seats, and refused requests still
+ // count for their network, so one visitor cannot fill it with new identities.
+ const origin = network && (await fingerprint('cells-origin:' + network));
+ const {approved, waiting, nearby} = await sql(
+  `SELECT COALESCE(SUM(status='approved'),0) AS approved,
+    COALESCE(SUM(status='pending' AND seen>?),0) AS waiting,
+    COALESCE(SUM(status!='approved' AND origin=? AND seen>?),0) AS nearby
+   FROM cell_pilots WHERE flight=?`,
+  stale,
+  origin,
+  stale,
+  p.id,
+ ).first();
+ if (approved >= MAX_PILOTS) return fail('flight-capacity', 409);
+ if (waiting >= MAX_REQUESTS || nearby >= MAX_NETWORK_REQUESTS) return fail('queue-full', 429);
  const result = await sql(
-  `INSERT INTO cell_pilots(flight,id,key_hash,name,weapon,status,joined,seen,connection)
-   SELECT ?,?,?,?,?,'pending',?,?,?
-   WHERE (SELECT COUNT(*) FROM cell_pilots
-    WHERE flight=? AND (status='approved' OR (status='pending' AND seen>?)))<?
+  `INSERT INTO cell_pilots(flight,id,key_hash,name,weapon,status,joined,seen,connection,origin)
+   SELECT ?,?,?,?,?,'pending',?,?,?,?
+   WHERE (SELECT COUNT(*) FROM cell_pilots WHERE flight=? AND status='pending' AND seen>?)<?
    ON CONFLICT(flight,id) DO UPDATE SET status='pending',seen=excluded.seen,connection=excluded.connection
    WHERE cell_pilots.key_hash=excluded.key_hash AND cell_pilots.status!='approved'`,
   p.id,
@@ -166,11 +201,12 @@ async function joinFlight({now, p, sql, hash}, r, m) {
   now,
   now,
   p.connection,
+  origin,
   p.id,
   stale,
-  MAX_PILOTS,
+  MAX_REQUESTS,
  ).run();
- return result.meta.changes ? json({status: 'pending', expires: r.expires}) : fail('flight-capacity', 409);
+ return result.meta.changes ? json({status: 'pending', expires: r.expires}) : fail('queue-full', 429);
 }
 
 async function awaitAdmission({now, p, sql, hash}, r, m) {
@@ -203,6 +239,7 @@ async function decideAdmission(ctx, r, m, isCreator) {
  if (!(isCreator || viaFlight) || !uuid(p.target) || typeof p.approve !== 'boolean') return fail('forbidden', 403);
  const change = await sql(
   `UPDATE cell_pilots SET status=?,seen=MAX(seen,?) WHERE flight=? AND id=? AND status='pending' AND seen>?
+   AND (?='denied' OR (SELECT COUNT(*) FROM cell_pilots WHERE flight=? AND status='approved')<?)
    AND (?=1 OR EXISTS(SELECT 1 FROM cell_flights WHERE id=? AND leader=? AND epoch=? AND lease_until>?
     AND EXISTS(SELECT 1 FROM cell_pilots WHERE flight=? AND id=? AND connection=?)))`,
   p.approve ? 'approved' : 'denied',
@@ -210,6 +247,9 @@ async function decideAdmission(ctx, r, m, isCreator) {
   p.id,
   p.target,
   now - REQUEST_LIFE,
+  p.approve ? 'approved' : 'denied',
+  p.id,
+  MAX_PILOTS,
   isCreator ? 1 : 0,
   p.id,
   p.pilot,
