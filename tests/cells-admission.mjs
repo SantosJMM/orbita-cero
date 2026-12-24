@@ -109,3 +109,52 @@ test('a stored signal keeps only its type and SDP',async()=>{
  assert.deepEqual(JSON.parse(db.prepare('SELECT description FROM cell_signals').get().description),{type:'offer',sdp:'v=0'});
  assert.equal((await read(b,'sync',{epoch:1})).signals[0].description.sdp,'v=0');
 });
+
+test('one network cannot fill the request queue with new identities',async()=>{
+ const {db,invite,a,call,read}=await flight();
+ const join=address=>call(member('Visita'),'join',{invite},address);
+ for(let i=0;i<4;i++)assert.equal((await join('203.0.113.7')).status,200);
+ assert.equal((await join('203.0.113.7')).status,429);
+ // Refusing them does not give the same network four more attempts.
+ for(const {id} of (await read(a,'admissions')).pending)await call(a,'admission-decision',{target:id,approve:false});
+ assert.equal((await join('203.0.113.7')).status,429);
+ assert.equal((await join('198.51.100.2')).status,200);
+ assert.ok(db.prepare('SELECT origin FROM cell_pilots WHERE origin IS NOT NULL').all().every(x=>/^[a-f0-9]{64}$/.test(x.origin)));
+});
+
+test('a full queue does not use up the approved seats, and approval respects them',async()=>{
+ const {db,id,invite,a,call}=await flight(),waiting=[];
+ for(let i=0;i<16;i++){waiting.push(member('Visita'));assert.equal((await call(waiting[i],'join',{invite})).status,200);}
+ assert.equal((await call(member('Visita'),'join',{invite})).status,429);
+ const add=db.prepare("INSERT INTO cell_pilots(flight,id,key_hash,name,weapon,status,joined,seen,connection) VALUES(?,?,'','P','laser','approved',0,0,'')");
+ for(let i=0;i<62;i++)add.run(id,crypto.randomUUID());
+ const approve=m=>call(a,'admission-decision',{target:m.pilot,approve:true});
+ assert.equal((await approve(waiting[0])).status,200);
+ assert.equal((await approve(waiting[1])).status,409);
+ assert.equal((await (await call(member('Tarde'),'join',{invite})).json()).error,'flight-capacity');
+});
+
+test('a network keeps at most 16 flights and only unattended ones make room',async()=>{
+ const {db,api}=fixture(),home='2001:db8:1:2::',made=[];
+ const create=address=>{const p={...member('Creador'),id:crypto.randomUUID()};made.push(p);return api({...p,op:'create',invite:key()},address);};
+ const quiet=p=>db.prepare('UPDATE cell_flights SET lease_until=0,expires=expires-1000 WHERE id=?').run(p.id);
+ const fresh=()=>db.prepare('DELETE FROM cell_creation_budget').run();
+ // Different addresses of one IPv6 block are the same network.
+ for(let i=0;i<12;i++)assert.equal((await create(home+(i+1).toString(16))).status,200);
+ assert.equal((await create(home+'ff')).status,429);fresh();
+ for(let i=0;i<4;i++)assert.equal((await create(home+'1')).status,200);
+ assert.equal((await create(home+'1')).status,409);
+ quiet(made[5]);
+ assert.equal((await create(home+'1')).status,200);
+ const left=db.prepare('SELECT id FROM cell_flights').all().map(x=>x.id);
+ assert.equal(left.length,16);assert.ok(!left.includes(made[5].id));assert.ok(left.includes(made[0].id));
+ assert.equal(db.prepare('SELECT COUNT(*) AS n FROM cell_pilots WHERE flight=?').get(made[5].id).n,0);
+ assert.equal((await create('2001:db8:1:3::1')).status,200);
+});
+
+test('creation stays limited when the host sends no address',async()=>{
+ const {api}=fixture();
+ const create=()=>api({...member('Creador'),id:crypto.randomUUID(),op:'create',invite:key()});
+ for(let i=0;i<60;i++)assert.equal((await create()).status,200);
+ assert.equal((await create()).status,429);
+});
