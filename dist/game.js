@@ -39,7 +39,12 @@ let radarRect=null;
 function readRadarBounds(){
  radarRect=radarBounds(radarSlot);
 }
-if('ResizeObserver' in window)new ResizeObserver(readRadarBounds).observe(radarSlot);
+if('ResizeObserver' in window){
+ // The card also grows when text above the radar appears, which moves the slot
+ // without resizing it.
+ const observer=new ResizeObserver(readRadarBounds);
+ observer.observe(radarSlot);observer.observe(radarSlot.parentElement);
+}
 addEventListener('resize',readRadarBounds);
 readRadarBounds();
 addEventListener('pointerdown',e=>{
