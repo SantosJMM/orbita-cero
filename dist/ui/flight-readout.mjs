@@ -1,9 +1,10 @@
-import {projectEscortReadout} from './escort-readout.mjs?v=98';
-import {salvageGoal} from '../cells/pvp/domain/loot.mjs?v=98';
-import {BOUNTY_CREDITS,bountyOn,creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=98';
+import {projectEscortReadout} from './escort-readout.mjs?v=99';
+import {salvageGoal} from '../cells/pvp/domain/loot.mjs?v=99';
+import {BOUNTY_CREDITS,bountyOn,creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=99';
 import {sectorTitle} from '../sectors.js?v=3-v40';
 import {RANGE,docked} from '../sim.js?v=98';
 import {contractOf} from '../cells/missions/contracts.mjs?v=98';
+import {MAX_LEVEL,dangerLevel,pendingCredits} from '../cells/missions/danger.mjs?v=99';
 import {canBoost} from '../cells/ships/loadout.mjs?v=98';
 import {LAB_CELL} from '../lab-geometry.js?v=2-v40';
 
@@ -95,6 +96,9 @@ export function projectFlightReadout({
  hidden.flightSalvage=!hasFit;
  hidden.escortContract=!hasFit;
  hidden.pilotContract=!hasFit;
+ const danger=playableCells?dangerLevel(own):0;
+ hidden.dangerLine=!danger;
+ text.dangerLine=danger?'Peligro '+danger+'/'+MAX_LEVEL+' · +'+pendingCredits(own)+' cr.':'';
  if(hasFit){
   const escort=projectEscortReadout({state,own,id,now});
   text.escortStatus=escort.line;

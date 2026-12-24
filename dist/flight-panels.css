@@ -19,6 +19,7 @@
 #salvageRoute{display:block;min-height:40px;width:100%;margin-top:7px;border:1px solid #5e9c92;background:#163931;border-radius:7px;color:#c4f9e5;font-size:.81rem;font-weight:700}
 #salvageRoute:hover{background:#245347}
 .operationPanel .escortContract{margin:9px 0 0;padding:6px 0 0;background:none;border:0;border-top:1px solid #36526b;border-radius:0}
+.dangerLine{margin:5px 0;color:#ffc28a;font-size:.78rem;font-weight:650;line-height:1.3}
 .pilotContract{margin-top:9px;border-top:1px solid #36526b;font-size:.78rem}
 #contractPay{float:right;color:#b3f9d0;font-weight:700;white-space:nowrap}
 #contractLine{margin:0 0 6px;color:#c1daeb;line-height:1.3}

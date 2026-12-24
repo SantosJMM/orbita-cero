@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" data-flight-reveal="waiting"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Órbita Cero · Vuelo</title><link rel="stylesheet" href="./flight-hud.css?v=97"><link rel="stylesheet" href="./station-shop.css?v=85"><link rel="stylesheet" href="./flight-panels.css?v=98"><link rel="icon" type="image/svg+xml" href="./favicon.svg"></head><body>
+<html lang="es" data-flight-reveal="waiting"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Órbita Cero · Vuelo</title><link rel="stylesheet" href="./flight-hud.css?v=97"><link rel="stylesheet" href="./station-shop.css?v=85"><link rel="stylesheet" href="./flight-panels.css?v=99"><link rel="icon" type="image/svg+xml" href="./favicon.svg"></head><body>
 <svg class="svg-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <symbol id="i-station" viewBox="0 0 24 24"><path d="M12 2 3.5 7v10l8.5 5 8.5-5V7L12 2Z"/><circle cx="12" cy="12" r="4"/><path d="M12 2v6m0 8v6M3.5 7l5 3m7 4 5 3M3.5 17l5-3m7-4 5-3"/></symbol>
 <symbol id="i-portal" viewBox="0 0 24 24"><path d="M7 3H4v18h3m10-18h3v18h-3M8 12h8m-4-4 4 4-4 4"/></symbol>
@@ -82,6 +82,7 @@
  <section class="operationPanel plate" aria-labelledby="operationTitle">
   <h2 id="operationTitle" class="panelEyebrow">Operación</h2>
   <div class="mission" id="mission" role="status">Abate al dron para liberar el núcleo</div>
+  <p id="dangerLine" class="dangerLine" hidden></p>
   <div id="flightSalvage" hidden>
    <span id="salvageStatus" aria-live="polite"></span>
    <button id="salvageRoute" type="button" hidden>Ir al núcleo</button>
@@ -291,4 +292,4 @@
 </div>
 </dialog>
 <div id="labFlag" hidden><span id="labFlagLabel">LABORATORIO · SIN PROGRESO REAL</span> <span id="labHudCredits">· 0 créditos de prueba</span></div>
-<script type="module" src="./boot-flight.js?v=98"></script></body></html>
+<script type="module" src="./boot-flight.js?v=99"></script></body></html>

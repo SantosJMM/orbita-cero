@@ -2,7 +2,7 @@
 // worth the same as any other delivery but keeps its own count, because its
 // new owner never defeated the drone it came from.
 import {CORE_TTL,distance} from '../../../sim.js?v=98';
-import {emptyProgress} from '../../ships/economy.mjs?v=98';
+import {emptyProgress} from '../../ships/economy.mjs?v=99';
 
 const PICKUP=58,LIMIT=50;
 

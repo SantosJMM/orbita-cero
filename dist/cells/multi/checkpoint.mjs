@@ -2,6 +2,7 @@
 // that a later simulator could not load; browsers apply the same check before
 // they restore one. These rules protect the format, not fair play.
 import {readContracts} from '../missions/contracts.mjs?v=98';
+import {readDanger} from '../missions/danger.mjs?v=99';
 import {readFit} from '../ships/loadout.mjs?v=98';
 
 // Frame numbers advance about 20 times per second and are saved twice per
@@ -10,7 +11,7 @@ export const MAX_SEQ_STEP=10_000;
 export const MAX_COMMAND_SEQ=2**40;
 
 const PILOT=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
-const ENEMY_SLOT=/^[AB][23]?$/;
+const ENEMY_SLOT=/^[AB][234]?$/;
 const CELL=/^[AB]$/;
 const COUNT_LIMIT=1e9;
 
@@ -39,7 +40,7 @@ const progress=v=>shape({
  looted:optional(count),
  escort:v=>v===undefined||shape({count,lastCore:lives})(v),
  escortedDeliveries:optional(count),
-})(v)&&readContracts(v)!==null;
+})(v)&&readContracts(v)!==null&&readDanger(v)!==null;
 const ship=shape({
  ...place,slot:v=>v==='a'||v==='b',a:number,hp:between(0,100),life,
  x2:optional(place.x),y2:optional(place.y),route,routeGoal:optional(point),

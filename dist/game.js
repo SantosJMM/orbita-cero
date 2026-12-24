@@ -1,10 +1,11 @@
-import {escortTarget} from './cells/missions/escort.mjs?v=98';
+import {escortTarget} from './cells/missions/escort.mjs?v=99';
 import {CONTRACTS} from './cells/missions/contracts.mjs?v=98';
-import {salvageGoal} from './cells/pvp/domain/loot.mjs?v=98';
-import {mountStationShop} from './ui/station-shop.mjs?v=98';
-import {mountFlightHud} from './ui/flight-hud.mjs?v=98';
+import {DANGER_CREDITS,dangerLevel,pendingCredits} from './cells/missions/danger.mjs?v=99';
+import {salvageGoal} from './cells/pvp/domain/loot.mjs?v=99';
+import {mountStationShop} from './ui/station-shop.mjs?v=99';
+import {mountFlightHud} from './ui/flight-hud.mjs?v=99';
 import {createFlightNotice} from './ui/flight-notice.mjs?v=88';
-import {mountCombatHud} from './ui/combat-hud.mjs?v=98';
+import {mountCombatHud} from './ui/combat-hud.mjs?v=99';
 import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=98';
 import {connectRoom} from './room.js?v=98';
 import {connectRtcRoom} from './rtc-room.js?v=98';
@@ -19,7 +20,7 @@ import {beginFlightPress,updateFlightPress,finishFlightPress,shouldSteerFlightPr
 import {bindRadarInput,radarBounds} from './radar-input.js?v=1';
 import {targetClick} from './target-click.js?v=9';
 import {performanceWindow} from './perf.js?v=10';
-import {startArena} from './phaser-arena.js?v=98';
+import {startArena} from './phaser-arena.js?v=99';
 import {droneDistance} from './drone-distance.js?v=98';
 import {createAudio} from './audio.js?v=5';
 import {flightReveal} from './flight-reveal.js?v=2-v43';
@@ -83,7 +84,7 @@ const launch=parseFlight(url.href);let ownCallsign='Piloto';
 // Celdas flights use neither creator authentication nor room saves.
 const playableCells=launch.cells;
 const labModule=launch.lab?await import('./lab-room.js?v=98'):null;
-const cellsModule=playableCells?await import('./cells/multi/flight-ui.mjs?v=98'):null;
+const cellsModule=playableCells?await import('./cells/multi/flight-ui.mjs?v=99'):null;
 try{ownCallsign=readPilot(localStorage)?.name??ownCallsign;}catch{}
 if(launch.offer!==null||launch.answer!==null){url.hash='';history.replaceState(null,'',url);}
 const coarsePointer=matchMedia('(pointer: coarse)');
@@ -133,6 +134,13 @@ function receiveState(next,isHost){
  const before=state.pilots[id]?.progress?.contracts,after=own?.progress?.contracts;
  const paid=state.pilots[id]&&after&&CONTRACTS.find(c=>(after[c.kind]??0)>(before?.[c.kind]??0));
  if(paid){hint('Contrato cumplido: +'+paid.pay+' cr.');sfx.play('entrega',.6);}
+ const wasAt=state.pilots[id],level=dangerLevel(own);
+ if(level>dangerLevel(wasAt))hint(level===1?'Sube el peligro: cada derribo suma un extra que cobras en la estación.':level===2?'Peligro 2: un Interceptor sale a buscarte.':'Peligro máximo: más daño y más paga por derribo.');
+ else if(pendingCredits(wasAt)&&!own?.progress?.danger){
+  const gain=((own?.progress?.banked??0)-(wasAt.progress.banked??0))*DANGER_CREDITS;
+  if(gain>0){hint('Cobraste '+gain+' cr. por el peligro.');sfx.play('entrega',.6);}
+  else lostPay=pendingCredits(wasAt);
+ }
  // The first real frame already looks at your ship, in its actual sector.
  if(own&&(!state.pilots[id]||view.sector!==state.sector)){
   cam.x=own.x;cam.y=own.y;motion[id]={x:own.x,y:own.y,a:own.a};
@@ -545,7 +553,7 @@ function missionText(now){
  return 'Abate al dron para liberar el núcleo';
 }
 const heard=new Set();
-let lastHealth=null,lastOwn=null,thrust=0,lastMission=null;
+let lostPay=0,lastHealth=null,lastOwn=null,thrust=0,lastMission=null;
 function scoreAudio(own,now,dt){
  if(lastOwn&&own?.hp&&dt>0){
   const movement=Math.hypot(own.x-lastOwn.x,own.y-lastOwn.y);
@@ -554,7 +562,7 @@ function scoreAudio(own,now,dt){
  }
  if(!own?.hp)thrust=0;
  if(lastHealth!==null&&own&&own.hp<lastHealth)sfx.play(own.hp?'casco':'derribo',own.hp?.62:.80);
- if(own&&own.hp===0&&lastHealth!==0)hint('Nave destruida. Pulsa Reaparecer.');
+ if(own&&own.hp===0&&lastHealth!==0){hint('Nave destruida. '+(lostPay?'Perdiste '+lostPay+' cr. sin cobrar. ':'')+'Pulsa Reaparecer.');lostPay=0;}
  lastHealth=own?.hp??null;
  lastOwn=own?{x:own.x,y:own.y}:null;
  sfx.propulsion(thrust,state.core?.carrier===id,!own?.hp);

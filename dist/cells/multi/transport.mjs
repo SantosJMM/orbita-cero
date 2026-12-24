@@ -1,6 +1,6 @@
 import {openCellDirect} from '../cells-direct.mjs?v=96';
-import {multiCommand,multiSimulation} from './simulation.mjs?v=98';
-import {isWorld} from './checkpoint.mjs?v=98';
+import {multiCommand,multiSimulation} from './simulation.mjs?v=99';
+import {isWorld} from './checkpoint.mjs?v=99';
 import {randomKey} from './identity.mjs?v=96';
 const MAX_FRAME=180000;
 const ERRORS={

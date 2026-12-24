@@ -30,7 +30,7 @@ test('every world produced by a long fight passes the check and reloads',()=>{
  sim.members(pilots);
  for(let i=0;i<12000;i++){
   t+=50;
-  if(i%10===0)for(const {id} of pilots){
+  if(i%10===0)for(const [n,{id}] of pilots.entries()){
    const world=sim.view().sectors[1],me=world.pilots[id];
    if(!me)continue;
    const enemies=Object.entries(world.enemies).filter(([,e])=>e.hp).map(([k,e])=>({target:k,life:e.life,x:e.x,y:e.y}));
@@ -38,7 +38,8 @@ test('every world produced by a long fight passes the check and reloads',()=>{
    const near=[...enemies,...(random()<.3?rivals:[])].sort((a,b)=>Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0];
    const core=me.progress?.core;
    const command=!me.hp?{kind:'respawn'}:random()<.1?{kind:'boost'}:random()<.01?{kind:'skip-contract'}:random()<.05?{kind:'purchase-module',module:['reinforced','amplifier','reinforced-2','amplifier-2'][Math.floor(random()*4)]}:
-    core&&random()<.5?(core.carried?{kind:'dock'}:{kind:'waypoint',x:core.x,y:core.y}):
+    // The last two pilots stay out with their core, so danger rises.
+    core&&!(n>3&&core.carried)&&random()<.5?(core.carried?{kind:'dock'}:{kind:'waypoint',x:core.x,y:core.y}):
     near&&random()<.7?{kind:'fire',target:near.target,life:near.life,...(near.attackerLife?{attackerLife:near.attackerLife}:{})}:
     near&&random()<.6?{kind:'waypoint',x:near.x,y:near.y}:{kind:'steer',x:random()*3200,y:random()*2000};
    sim.input(id,{seq:++seqs[id],command});
@@ -53,6 +54,7 @@ test('every world produced by a long fight passes the check and reloads',()=>{
    if(p.progress?.delivered)seen.add('delivered');
    if(p.pvp?.kills)seen.add('pvp');
    if(p.progress?.contracts)seen.add('contract');
+   if(p.progress?.danger?.units)seen.add('danger');
   }
   if(i%2000===0){
    sim=multiSimulation({instance:pilots[1].id,clock,restore:world});
@@ -60,7 +62,7 @@ test('every world produced by a long fight passes the check and reloads',()=>{
   }
  }
  // The run is only evidence if it reached the states that carry extra fields.
- for(const state of ['patrol','aim','chase','scan','investigate','delivered','pvp','loot','contract'])assert.ok(seen.has(state),state);
+ for(const state of ['patrol','aim','chase','scan','investigate','delivered','pvp','loot','contract','danger'])assert.ok(seen.has(state),state);
 });
 
 test('malformed worlds are refused by the Worker and leave the last save intact',async()=>{

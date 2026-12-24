@@ -3,13 +3,14 @@ import {DEFAULT_SHIP,SHIP_PROFILES,resetFit,startWeaponCycle,weaponOf,weaponRead
 // pacing. Network I/O, message validation, and rendering stay outside this module.
 import {RANGE,docked,distance,obstruction} from '../../../sim.js?v=98';
 import {LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
-import {WAVE_DELAY,SPAWN_GAP,ALERT_MS,ENEMIES,slots,stats,spawnSlots,slotFor,slotsForSimulation} from './profiles.mjs?v=98';
-import {positions,pilotReturn,near,rangeCell,pickSpawn} from './arena.mjs?v=98';
-import {adoptScout,mobile,newest,offerScout,otherCell,unitCell} from './scout-transfer.mjs?v=98';
-import {enemyStrategies} from './behaviors/index.mjs?v=98';
+import {WAVE_DELAY,HUNT_DELAY,HUNT_LEVEL,SPAWN_GAP,ALERT_MS,ENEMIES,slots,cell,stats,spawnSlots,slotFor,slotsForSimulation} from './profiles.mjs?v=99';
+import {positions,pilotReturn,near,rangeCell,pickSpawn} from './arena.mjs?v=99';
+import {adoptScout,mobile,newest,offerScout,otherCell,unitCell} from './scout-transfer.mjs?v=99';
+import {enemyStrategies} from './behaviors/index.mjs?v=99';
 
-import {purchaseModule} from '../../ships/economy.mjs?v=98';
-import {protectCarrier} from '../../missions/escort.mjs?v=98';
+import {purchaseModule} from '../../ships/economy.mjs?v=99';
+import {dangerLevel,returnFactor} from '../../missions/danger.mjs?v=99';
+import {protectCarrier} from '../../missions/escort.mjs?v=99';
 
 export const combatCommand=m=>m?.kind==='purchase-shield'?{kind:'purchase-module',module:REINFORCED_SHIELD}:
  m?.kind==='purchase-module'&&isModule(m.module)?{kind:'purchase-module',module:m.module}:m?.kind==='respawn'?{kind:'respawn'}:
@@ -17,7 +18,11 @@ export const combatCommand=m=>m?.kind==='purchase-shield'?{kind:'purchase-module
  {kind:'fire',target:m.target,life:m.life}:null;
 
 export function createCombat({army,waves,gates,readReplica,onBeam,onDefeat=()=>{}}){
- function returnDelay(target,owns){
+ // Highest danger level among the pilots of each cell, refreshed every step.
+ const heat={A:0,B:0};
+ function returnDelay(target){
+  if(spawnSlots[target].arrival==='dispatch')return 0;
+  if(spawnSlots[target].arrival==='hunt')return HUNT_DELAY;
   let here=0,away=0;
   for(const k of slots){
    if(k===target)continue;
@@ -26,7 +31,24 @@ export function createCombat({army,waves,gates,readReplica,onBeam,onDefeat=()=>{
    if(unitCell(k,d)===unitCell(target,army[target]))here++;
    else away++;
   }
-  return stats(target).baseReturn+here*2900+away*1000;
+  return (stats(target).baseReturn+here*2900+away*1000)*returnFactor(heat[unitCell(target,army[target])]);
+ }
+ // An interceptor leaves its base toward a contact's position at that moment.
+ function sortie(slot,contact,pilots,t){
+  const life=(army[slot]?.life??0)+1,spawn=pickSpawn(slot,life,pilots,army);
+  if(!spawn)return false;
+  const {id,life:targetLife,x,y}=contact,spec=stats(slot);
+  army[slot]={...spawn,home:spawn,a:Math.atan2(y-spawn.y,x-spawn.x),hp:spec.maxHP,
+   life,back:0,hurt:0,cool:t+500,mode:'investigate',report:{x,y,id,life:targetLife},searchUntil:t+spec.searchMs};
+  return true;
+ }
+ // Without waiting for a scout, a pilot who stays out long enough is hunted.
+ function hunt(base,live,pilots,t){
+  const slot=slots.find(k=>cell(k)===base&&spawnSlots[k].arrival==='hunt'),d=army[slot];
+  if(d?.hp||t<(d?.back??0)||t<(gates[base]??0))return;
+  const [id,p]=[...live].sort(([,a],[,b])=>dangerLevel(b)-dangerLevel(a))[0]??[];
+  if(dangerLevel(p)<HUNT_LEVEL)return;
+  if(sortie(slot,{id,life:p.life,x:p.x,y:p.y},pilots,t))gates[base]=t+SPAWN_GAP;
  }
  function fire(local,id,cmd,t,owns,absent=null){
   const p=local.pilots[id];if(!p||id===absent)return false;
@@ -52,7 +74,7 @@ export function createCombat({army,waves,gates,readReplica,onBeam,onDefeat=()=>{
    if(d.scan){d.scan=null;d.scanAfter=t+1200;}
    d.hp=Math.max(0,d.hp-weaponOf(p).damage);d.hurt=t+230;
    if(d.hp){d.alert=id;d.alertLife=p.life;d.alertUntil=t+ALERT_MS;}
-   else{onDefeat(p,k,d);d.downAt=t;d.back=spawnSlots[k].arrival==='dispatch'?0:t+returnDelay(k,owns);d.scan=null;d.tracking=null;d.alert=null;d.route=null;d.aim=null;d.escape=null;}
+   else{onDefeat(p,k,d);d.downAt=t;d.back=spawnSlots[k].arrival==='dispatch'?0:t+returnDelay(k);d.scan=null;d.tracking=null;d.alert=null;d.route=null;d.aim=null;d.escape=null;}
   }
   return true;
  }
@@ -60,17 +82,18 @@ export function createCombat({army,waves,gates,readReplica,onBeam,onDefeat=()=>{
   const moved=new Set();
   for(const base of owns){
    const live=Object.entries(pilots).filter(([id,p])=>id!==exclude&&p.hp&&rangeCell(p,base)&&!docked(p,LAB_SECTOR));
+   heat[base]=Math.max(0,...live.map(([,p])=>dangerLevel(p)));
    if(live.length&&army[slotFor(base,'guard')])waves[base]??=t+WAVE_DELAY;
    for(const k of slotsForSimulation(base)){
     let d=army[k];
     if(unitCell(k,d)!==base||d?.offered||moved.has(k))continue;
     if(mobile(k)&&!d&&readReplica(k))continue;
     const spec=stats(k),{arrival}=spawnSlots[k];
-    if(arrival==='dispatch'&&!d?.hp)continue;
+    if((arrival==='dispatch'||arrival==='hunt')&&!d?.hp)continue;
     if(d&&!d.hp){
      // Preserve time already spent down, but recalculate as the map fills/empties.
      d.downAt??=Math.min(t,(d.back??t)-spec.previousReturn);
-     d.back=Math.max(d.downAt+returnDelay(k,owns),gates[base]??0);
+     d.back=Math.max(d.downAt+returnDelay(k),gates[base]??0);
     }
     if((!d||(!d.hp&&t>=d.back))&&live.length&&t>=(gates[base]??0)&&(arrival==='initial'||t>=waves[base])){
      const life=(d?.life??0)+1,spawn=pickSpawn(mobile(k)?slotFor(base,spec.kind):k,life,pilots,army);
@@ -89,16 +112,13 @@ export function createCombat({army,waves,gates,readReplica,onBeam,onDefeat=()=>{
      offerScout(d);
      if(owns.includes(otherCell(base))){Object.assign(d,adoptScout(k,d));moved.add(k);}
     },onReport(report){
-     const life=(reinforcement?.life??0)+1;
-     const spawn=pickSpawn(reportSlot,life,pilots,army);
-     if(!spawn){d.scanAfter=t+1200;return;}
-     const {id,life:targetLife,x,y}=report;
+     if(!sortie(reportSlot,report,pilots,t)){d.scanAfter=t+1200;return;}
      d.reported=true;
      d.scanAfter=t+spec.scanCooldown;
-     army[reportSlot]={...spawn,home:spawn,a:Math.atan2(y-spawn.y,x-spawn.x),hp:stats(reportSlot).maxHP,
-      life,back:0,hurt:0,cool:t+500,mode:'investigate',report:{x,y,id,life:targetLife},searchUntil:t+stats(reportSlot).searchMs};
     }});
+    if(arrival==='hunt'&&!d.hp)d.back=t+HUNT_DELAY;
    }
+   hunt(base,live,pilots,t);
   }
  }
  return {fire,step};
