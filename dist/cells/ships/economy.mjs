@@ -4,7 +4,7 @@ import {HOLD,distance,docked} from '../../sim.js?v=102';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
 import {slots} from '../pve/domain/profiles.mjs?v=102';
 import {contractCredits,readContracts} from '../missions/contracts.mjs?v=98';
-import {dangerCredits,readDanger} from '../missions/danger.mjs?v=99';
+import {dangerCredits,readDanger} from '../missions/danger.mjs?v=105';
 import {MODULES,REINFORCED_SHIELD,isModule,moduleLevel} from './loadout.mjs?v=100';
 
 export const CORE_CREDITS=50;

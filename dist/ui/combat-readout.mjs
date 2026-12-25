@@ -1,6 +1,6 @@
 import {enemyBrief,enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=102';
-import {cargoOf} from '../cells/ships/economy.mjs?v=103';
-import {enemyDamage} from '../cells/missions/danger.mjs?v=99';
+import {cargoOf} from '../cells/ships/economy.mjs?v=105';
+import {enemyDamage} from '../cells/missions/danger.mjs?v=105';
 import {SHIP_PROFILES,guarded,WEAPONS,shieldCapacity,weaponOf} from '../cells/ships/loadout.mjs?v=100';
 import {DRONE} from '../sim.js?v=102';
 

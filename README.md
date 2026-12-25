@@ -94,7 +94,7 @@ Cada enemigo que derribas deja un núcleo, y cada núcleo vendido da 50 crédito
 
 ## Peligro creciente en Celdas
 
-Tras tu primer derribo, el peligro sube cada 30 segundos que pases fuera de la estación, hasta el nivel 3. Los enemigos hacen más daño, vuelven antes y, desde el nivel 2, un Interceptor sale a buscarte. A cambio, cada derribo suma 30, 60 o 90 créditos extra. Los cobras al entrar en la estación y los pierdes si te destruyen. [Reglas](docs/cells-economy.md#rising-danger).
+Tras tu primer derribo, el peligro sube cada 30 segundos que pases fuera de la estación, hasta el nivel 3. Cada derribo más lo adelanta 10 segundos. Los enemigos hacen más daño, vuelven antes y, desde el nivel 2, un Interceptor sale a buscarte. A cambio, cada derribo suma 30, 60 o 90 créditos extra. Los cobras al entrar en la estación y los pierdes si te destruyen. [Reglas](docs/cells-economy.md#rising-danger).
 
 ## Protección al reaparecer en Celdas
 

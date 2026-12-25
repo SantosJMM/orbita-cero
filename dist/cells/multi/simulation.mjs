@@ -2,17 +2,17 @@
 // the existing cell rules; the Site never calculates a hit or a credit.
 import {action,docked,fresh,tick} from '../../sim.js?v=102';
 import {LAB_SECTOR,LAB_CELL} from '../../lab-geometry.js?v=2-v40';
-import {cellCombat,combatCommand} from '../cells-pve.mjs?v=103';
+import {cellCombat,combatCommand} from '../cells-pve.mjs?v=105';
 import {newFit,DEFAULT_SHIP,DEFAULT_WEAPON,startBoost,stepFit} from '../ships/loadout.mjs?v=100';
 import {enlist} from '../ships/career.mjs?v=103';
-import {careerOf,emptyProgress,salvage,settleSalvage,upgradeProgress} from '../ships/economy.mjs?v=103';
+import {careerOf,emptyProgress,salvage,settleSalvage,upgradeProgress} from '../ships/economy.mjs?v=105';
 import {contractEvent,contractFall,defeatEvent,skipContract} from '../missions/contracts.mjs?v=98';
-import {dangerDefeat,stepDanger} from '../missions/danger.mjs?v=99';
+import {dangerDefeat,stepDanger} from '../missions/danger.mjs?v=105';
 import {stats} from '../pve/domain/profiles.mjs?v=102';
 import {pilotReturn,near} from '../pve/domain/arena.mjs?v=102';
-import {createPilotCombat,pilotFireCommand} from '../pvp/domain/combat.mjs?v=103';
-import {collectLoot,dropCargo} from '../pvp/domain/loot.mjs?v=103';
-import {MAX_COMMAND_SEQ} from './checkpoint.mjs?v=103';
+import {createPilotCombat,pilotFireCommand} from '../pvp/domain/combat.mjs?v=105';
+import {collectLoot,dropCargo} from '../pvp/domain/loot.mjs?v=105';
+import {MAX_COMMAND_SEQ} from './checkpoint.mjs?v=105';
 import {isPilotId} from '../../rtc-peer.js?v=96';
 const safeNumber=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;
 export const multiCommand=raw=>pilotFireCommand(raw)??combatCommand(raw)??(['stop','dock','boost','skip-contract'].includes(raw?.kind)?{kind:raw.kind}:['waypoint','move','steer'].includes(raw?.kind)&&safeNumber(raw.x,0,3200)&&safeNumber(raw.y,0,2000)?{kind:raw.kind,x:raw.x,y:raw.y}:null);

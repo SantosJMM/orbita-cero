@@ -1,4 +1,4 @@
-import {readCode,redeemCareer,shareCareer} from '../cells/multi/transfer.mjs?v=104';
+import {readCode,redeemCareer,shareCareer} from '../cells/multi/transfer.mjs?v=105';
 
 // Hangar panel that creates a code or uses one. `progress` describes what this
 // browser would lose, because using a code replaces the career it holds.

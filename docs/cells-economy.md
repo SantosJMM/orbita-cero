@@ -76,13 +76,14 @@ from those numbers. The rules live in `dist/cells/missions/contracts.mjs`.
 ## Rising danger
 
 The danger clock starts with the first defeat after leaving the station and
-goes up one level every 30 seconds, to a maximum of 3.
+goes up one level every 30 seconds, to a maximum of 3. Each further defeat adds
+10 seconds, so a quick hunter meets the danger too, not only a slow one.
 
 | Level | Enemy damage against this pilot | Guards and scouts return | Extra per defeat |
 | --- | ---: | ---: | ---: |
-| 1 | +25% | 20% sooner | 30 credits |
-| 2 | +50% | 40% sooner | 60 credits |
-| 3 | +75% | 60% sooner | 90 credits |
+| 1 | +50% | 20% sooner | 30 credits |
+| 2 | +100% | 40% sooner | 60 credits |
+| 3 | +150% | 60% sooner | 90 credits |
 
 From level 2 an extra interceptor (slots `A4` and `B4`) leaves its base toward
 the pilot's position at that moment, and again 8 seconds after it is gone.

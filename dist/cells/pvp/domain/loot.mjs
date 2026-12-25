@@ -3,7 +3,7 @@
 // new owner never defeated the drone it came from.
 import {CORE_TTL,HOLD,distance,scatter} from '../../../sim.js?v=102';
 import {endGuard} from '../../ships/loadout.mjs?v=100';
-import {cargoOf,emptyProgress,waitingOf} from '../../ships/economy.mjs?v=103';
+import {cargoOf,emptyProgress,waitingOf} from '../../ships/economy.mjs?v=105';
 
 const PICKUP=58,LIMIT=50;
 
