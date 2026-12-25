@@ -14,7 +14,7 @@ import {pairPanel} from './rtc-panel.js?v=102';
 import {hostFlight} from './host-flight.js?v=1';
 import {viewOf,portalReady} from './world.js?v=102';
 import {sectorOf,sectorTitle} from './sectors.js?v=3-v40';
-import {parseFlight,readPilot,homeURL} from './pilot.js?v=103';
+import {parseFlight,readPilot,homeURL} from './pilot.js?v=104';
 import {touchAim,TAP_TRAVEL} from './touch-aim.js?v=1';
 import {beginFlightPress,updateFlightPress,finishFlightPress,shouldSteerFlightPress} from './flight-gesture.js?v=2-v41';
 import {bindRadarInput,radarBounds} from './radar-input.js?v=1';
@@ -84,7 +84,7 @@ const launch=parseFlight(url.href);let ownCallsign='Piloto';
 // Celdas flights use neither creator authentication nor room saves.
 const playableCells=launch.cells;
 const labModule=launch.lab?await import('./lab-room.js?v=102'):null;
-const cellsModule=playableCells?await import('./cells/multi/flight-ui.mjs?v=103'):null;
+const cellsModule=playableCells?await import('./cells/multi/flight-ui.mjs?v=104'):null;
 try{ownCallsign=readPilot(localStorage)?.name??ownCallsign;}catch{}
 if(launch.offer!==null||launch.answer!==null){url.hash='';history.replaceState(null,'',url);}
 const coarsePointer=matchMedia('(pointer: coarse)');

@@ -1,7 +1,7 @@
 import {openCellDirect} from '../cells-direct.mjs?v=96';
 import {multiCommand,multiSimulation} from './simulation.mjs?v=103';
 import {isWorld} from './checkpoint.mjs?v=103';
-import {randomKey} from './identity.mjs?v=103';
+import {randomKey} from './identity.mjs?v=104';
 const MAX_FRAME=180000;
 const ERRORS={
  'flight-capacity':'Este vuelo está lleno.',
@@ -194,6 +194,7 @@ export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPe
   }catch(e){
    if(e.status===410){running=false;closeLanes();unlocked();onExpired(seat);return;}
    if(e.status===409&&e.code==='connection-replaced'){running=false;closeLanes();unlocked();onStatus('Continuaste este vuelo en otra pestaña.');return;}
+   if(e.status===409&&e.code==='career-elsewhere'){running=false;leaseUntil=0;closeLanes();unlocked();onStatus('Tu piloto entró en otro vuelo, quizá desde otro dispositivo. Tu progreso sigue allí.','elsewhere');return;}
    // A failed lease/checkpoint is not retried as a mutation after expiry.
    if(e.status===409)leaseUntil=0;
    onStatus(leaseOK()?'Reconectando…':'Esperando a otro piloto…');

@@ -76,10 +76,11 @@ position and the active contract stay in the flight.
 - **Identity.** The browser creates a random career id and a 256-bit key in
   `orbita-cero:career:v1`. They are sent on `create`, `join` and `resume` only,
   and other pilots never receive them. Clearing the browser data loses the
-  career, and there is no way yet to move it to another device.
+  career unless a transfer code took it to another device first.
 - **One flight at a time.** `cell_careers` records the flight and seat that
   hold the career. Entering another flight raises `claim`, and saves with an
-  older claim are ignored. A Web Lock also stops a second tab.
+  older claim are ignored. A Web Lock also stops a second tab, and a flight
+  open on another device stops with `career-elsewhere`.
 - **Loading.** The Worker gives the simulator each career it has not loaded
   yet. The simulator puts the pilot in a new ship with those modules, and the
   balance starts from the credits brought.
@@ -91,6 +92,17 @@ never go down, modules must be affordable, and gains since entering the flight
 stay under a generous pace. This limits the damage that a dishonest simulator
 can do; it does not prove that a result really happened. Seats saved before
 this version keep their own progress until their flight expires.
+
+### Transfer codes
+
+`POST /api/career` moves the credential to another browser. `share` stores it
+for ten minutes and `redeem` returns it once. The 12-character code (60 random
+bits) stays in the two browsers: the Worker receives one hash of it to find the
+row, and the key combined with a second hash. Creating a code cancels the
+previous one. Both devices then use the same career, one flight at a time.
+Using a code replaces the career of that browser after a warning; the two are
+not merged. A code gives full control of the pilot, and there is no way to
+revoke a device.
 
 ### PvP ranking
 

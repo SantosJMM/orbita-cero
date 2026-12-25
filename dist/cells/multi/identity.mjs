@@ -31,10 +31,15 @@ export function multiRecovery(storage,clock=Date.now){
  };
 }
 // The pilot's permanent identity for careers. It is separate from the seats of
-// each flight, never reaches other pilots, and is lost with the browser data.
+// each flight, never reaches other pilots, and is lost with the browser data
+// unless a transfer code took it to another device first.
 const CAREER='orbita-cero:career:v1';
 export function readCareer(storage){
  try{const c=JSON.parse(storage.getItem(CAREER));return isPilotId(c?.id)&&validKey(c.key)?{id:c.id,key:c.key}:null;}catch{return null;}
+}
+export function replaceCareer(storage,career){
+ try{storage.setItem(CAREER,JSON.stringify({id:career.id,key:career.key}));}catch{}
+ return readCareer(storage)?.id===career.id;
 }
 export function openCareer(storage){
  const saved=readCareer(storage);

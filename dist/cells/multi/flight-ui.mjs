@@ -2,8 +2,8 @@ import {mountCellsView} from '../../ui/cells-view.mjs?v=93';
 import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from '../ships/loadout.mjs?v=100';
 import {fresh} from '../../sim.js?v=102';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
-import {forgetRetiredFlights,isRetiredLink,multiLink,multiURL,multiRecovery,openCareer} from './identity.mjs?v=103';
-import {multiTransport} from './transport.mjs?v=103';
+import {forgetRetiredFlights,isRetiredLink,multiLink,multiURL,multiRecovery,openCareer} from './identity.mjs?v=104';
+import {multiTransport} from './transport.mjs?v=104';
 export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}){
  const {model:ui}=mountCellsView(document),dialog=by('cellDialog'),select=by('cellWeapon');
  const intent=multiLink(location.href),retired=isRetiredLink(location.href);
@@ -44,7 +44,8 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
   onStatus:(message,status)=>{
    if(message!==null)text('cellPairStatus',message);
    if(status){admissionStatus=status;syncAdmission();}
-   if(status==='removed'&&!dialog.open)dialog.showModal();
+   if(status==='elsewhere')ui.hidden.cellResumeFlights=!listFlights();
+   if(['removed','elsewhere'].includes(status)&&!dialog.open)dialog.showModal();
   },
   onMembership:sync,onReady:sync,onSave:save,
   onExpired:entry=>{
@@ -119,12 +120,15 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
   catch{field.focus();field.select();text('cellPairStatus','No se pudo copiar solo. Copia el enlace seleccionado.');}
  };
  by('cellLeaveFlight').onclick=async()=>{if(closed)return;ui.disabled.cellLeaveFlight=true;await Promise.race([close(),new Promise(r=>setTimeout(r,900))]);location.assign('./');};
- const list=by('cellResumeList');
- for(const r of recovery.list()){
-  const li=document.createElement('li'),a=document.createElement('a');
-  a.href=multiURL(location.href,{id:r.id,pilot:r.pilot});a.textContent='Reanudar · '+r.name+' · '+r.id.slice(0,8);li.append(a);list.append(li);
+ function listFlights(){
+  by('cellResumeList').replaceChildren(...recovery.list().map(r=>{
+   const li=document.createElement('li'),a=document.createElement('a');
+   a.href=multiURL(location.href,{id:r.id,pilot:r.pilot});a.textContent='Reanudar · '+r.name+' · '+r.id.slice(0,8);
+   li.append(a);return li;
+  }));
+  return by('cellResumeList').children.length;
  }
- ui.hidden.cellResumeFlights=!!intent||!list.children.length;
+ ui.hidden.cellResumeFlights=!listFlights()||!!intent;
  const preview=fresh(LAB_SECTOR);preview.drone.hp=0;preview.drone.back=Infinity;
  onState({sectors:{1:preview,2:fresh(2)},transits:0},false);dialog.showModal();
  if(retired)text('cellPairStatus','Este enlace es de un vuelo antiguo de dos plazas, que ya no está disponible. Inicia un vuelo nuevo o pide otra invitación.');
