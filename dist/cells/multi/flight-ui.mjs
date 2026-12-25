@@ -124,6 +124,8 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
   by('cellResumeList').replaceChildren(...recovery.list().map(r=>{
    const li=document.createElement('li'),a=document.createElement('a');
    a.href=multiURL(location.href,{id:r.id,pilot:r.pilot});a.textContent='Reanudar · '+r.name+' · '+r.id.slice(0,8);
+   // Flights differ only in the URL hash, which does not load the page.
+   a.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();history.replaceState(null,'',a.href);location.reload();};
    li.append(a);return li;
   }));
   return by('cellResumeList').children.length;
