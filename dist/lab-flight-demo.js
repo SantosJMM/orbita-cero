@@ -61,7 +61,7 @@ export function createFlightDemo(preset,{id,world,now,act}){
   lastAuthority=current;
  }
  function living(t){
-  const wingCarrying=arena.core?.carrier===DEMO_PILOT;
+  const wingCarrying=arena.cores.some(c=>c.carrier===DEMO_PILOT);
   if(!wing.hp){send(DEMO_PILOT,'respawn',{},t);wingDocking=false;}
   else if(wingCarrying){
    if(!wingDocking||wing.dockStatus==='blocked')send(DEMO_PILOT,'dock',{},t);
@@ -76,7 +76,8 @@ export function createFlightDemo(preset,{id,world,now,act}){
    send(id,'respawn',{},t);
    return;
   }
-  const {drone,core}=arena;
+  const {drone,cores}=arena;
+  const core=cores.find(c=>c.carrier===id)??cores.find(c=>!c.carrier)??cores[0];
   if(drone.hp&&lastDrone!==drone.life){lastDrone=drone.life;waves++;}
   let key,kind,point;
   if(core?.carrier===id){

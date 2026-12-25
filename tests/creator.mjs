@@ -77,7 +77,7 @@ test('lab drives real flight rules with synthetic rewards plus reset, without a 
  assert.equal(currency,500);
  lab.reset('extract');
  assert.equal(currency,0);
- assert.equal(viewOf(state,room).core.carrier,room);
+ assert.equal(viewOf(state,room).cores[0].carrier,room);
  assert.ok(lab.input({kind:'dock'}));
  for(let i=0;i<100;i++){t+=50;tick();}
  assert.equal(viewOf(state,room).deliveries,1);

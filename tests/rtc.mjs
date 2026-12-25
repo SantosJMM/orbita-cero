@@ -57,7 +57,7 @@ test('tablet input advances the one shared mission, including pickup and a singl
  assert.equal(a.guest.input({kind:'target',target:DRONE,life:d.life}),true);
  assert.equal(a.guest.input({kind:'fire',target:DRONE,life:d.life}),true);
  a.advance(300);
- assert.equal(a.remote().core.carrier,tablet);
+ assert.equal(a.remote().cores[0].carrier,tablet);
  a.guest.input({kind:'dock'});
  a.advance(3500);
  assert.equal(s.deliveries,1);
@@ -107,13 +107,13 @@ test('save, close, reopen with new browser IDs and deliver the same carried core
  const s=first.state();
  s.score.b=3;
  s.pilots[tablet].x=DOCK.x+120;s.pilots[tablet].y=DOCK.y-35;
- s.core={x:s.pilots[tablet].x,y:s.pilots[tablet].y,carrier:tablet,dropped:999000,expires:1055000};
+ s.cores=[{x:s.pilots[tablet].x,y:s.pilots[tablet].y,carrier:tablet,dropped:999000,expires:1055000}];
  s.drone.hp=0;
  s.droneKills=1;
  s.pilots[tablet].back=1001500;
  s.pilots[tablet].target=pc;s.pilots[tablet].x2=1230;
  first.host.close();
- assert.equal(history.at(-1).state.sectors[1].core.carrier,tablet);
+ assert.equal(history.at(-1).state.sectors[1].cores[0].carrier,tablet);
  const ids=['1'+pc.slice(1),'2'+tablet.slice(1)],tomorrow=8.9e7;
  const second=arena(history.at(-1),null,ids,tomorrow);
  const guest=second.remote().pilots[ids[1]];
@@ -121,20 +121,28 @@ test('save, close, reopen with new browser IDs and deliver the same carried core
  assert.equal(guest.target,null);
  assert.equal(guest.x2,null);
  assert.equal(guest.back,tomorrow+1500);
- assert.equal(second.remote().core.carrier,ids[1]);
+ assert.equal(second.remote().cores[0].carrier,ids[1]);
  assert.equal(second.remote().score.b,3);
- assert.equal(second.remote().core.expires,tomorrow+55000);
+ assert.equal(second.remote().cores[0].expires,tomorrow+55000);
  second.guest.input({kind:'dock'});
  second.advance(2500);
  assert.equal(second.remote().deliveries,1);
 });
 test('a checkpoint preserves time left and tolerates future read without mutating prior state',()=>{
  const a=arena(),s=a.state();
- s.core={x:1,y:2,carrier:null,dropped:1000010,expires:1006000};s.drone.hp=0;
+ s.cores=[{x:1,y:2,carrier:null,dropped:1000010,expires:1006000}];s.drone.hp=0;
  const c=makeCheckpoint(s,1001000);
  const restored=restoreCheckpoint(c,pc,tablet,2000000);
- assert.equal(restored.sectors[1].core.expires,2005000);
- assert.equal(c.state.sectors[1].core.expires,1006000);
+ assert.equal(restored.sectors[1].cores[0].expires,2005000);
+ assert.equal(c.state.sectors[1].cores[0].expires,1006000);
+});
+test('a save made before ships had a hold keeps its single core',()=>{
+ const a=arena(),s=a.state(),c=makeCheckpoint(s,1001000);
+ for(const zone of Object.values(c.state.sectors))delete zone.cores;
+ c.state.sectors[1].core={x:1,y:2,carrier:tablet,dropped:1000010,expires:1006000};c.state.sectors[2].core=null;
+ const {sectors}=restoreCheckpoint(c,pc,tablet,2000000);
+ assert.equal(sectors[1].cores.length,1);assert.equal(sectors[1].cores[0].carrier,tablet);
+ assert.deepEqual(sectors[2].cores,[]);assert.equal(Object.hasOwn(sectors[1],'core'),false);
 });
 test('independent browser saves are sorted without deleting other games; storage failure is reported',()=>{
  const a=arena(),state=a.state(), data=new Map();
@@ -202,9 +210,9 @@ test('going through a portal requires proximity, life and no undelivered core',(
  assert.equal(a.host.input({kind:'jump',sector:1,visit:0}),false);
  Object.assign(p,{x:1460,y:540,hp:0});
  assert.equal(a.host.input({kind:'jump',sector:1,visit:0}),false);
- p.hp=100;s.core={carrier:pc,x:p.x,y:p.y};
+ p.hp=100;s.cores=[{carrier:pc,x:p.x,y:p.y}];
  assert.equal(a.host.input({kind:'jump',sector:1,visit:0}),false);
- assert.equal(s.core.carrier,pc);
+ assert.equal(s.cores[0].carrier,pc);
  assert.equal(a.world().transits,0);
 });
 
@@ -237,7 +245,7 @@ test('graceful founding-host exit hands over the carried core; successor deliver
  const a=arena(null,null,[pc,tablet],1e6,h);
  const s=a.state();s.deliveries=2;s.drone.hp=0;
  const p=s.pilots[tablet];p.x=DOCK.x+130;p.y=DOCK.y;
- s.core={x:p.x,y:p.y,carrier:tablet,dropped:999000,expires:1090000};
+ s.cores=[{x:p.x,y:p.y,carrier:tablet,dropped:999000,expires:1090000}];
  const leaving=a.host.transfer(pc);
  assert.equal(a.host.input({kind:'move',x:550,y:500}),false);
  assert.equal(a.guest.input({kind:'dock'}),false);
@@ -249,7 +257,7 @@ test('graceful founding-host exit hands over the carried core; successor deliver
   onState:s=>soloState=s,onSave:c=>{save=c;return true;}});
  assert.equal(viewOf(soloState,tablet).pilotCount,1);
  assert.equal(viewOf(soloState,tablet).pilots[tablet].slot,'b');
- assert.equal(viewOf(soloState,tablet).core.carrier,tablet);
+ assert.equal(viewOf(soloState,tablet).cores[0].carrier,tablet);
  assert.equal(solo.input({kind:'dock'}),true);a.advance(3500);
  assert.equal(viewOf(soloState,tablet).deliveries,3);
  assert.equal(save.hostSlot,'b');assert.equal(save.state.sectors[1].deliveries,3);

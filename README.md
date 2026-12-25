@@ -23,8 +23,9 @@ estático en localhost. Busca **Menú → Jugar en otra pestaña**.
 - Mantén pulsado y arrastra para pilotar manualmente.
 - Clic o toque en el enemigo: fija o suelta el blanco. Doble clic o toque:
   activa el láser continuo. También puedes usar **Láser** o la tecla Ctrl.
-- Abate al dron, recoge el núcleo y llévalo a la estación. Usa el portal
-  para viajar al otro sector después de entregar el núcleo.
+- Derriba drones y recoge sus núcleos. Caben 8 en la bodega y se venden juntos
+  en la estación; cuantos más llevas, más lento vuelas. Usa el portal para
+  viajar al otro sector con la bodega vacía.
 
 ## Dos dispositivos
 
@@ -86,7 +87,7 @@ privada de la instancia desplegada.
 
 ## Equipamiento en Celdas
 
-Cada núcleo entregado da 50 créditos de juego. En la estación puedes subir el escudo y el daño del arma hasta tres niveles, a 150, 400 y 900 créditos cada uno. El amplificador aumenta el daño por disparo un 25, 50 o 75 %, sin cambiar el ciclo. Cada piloto conserva su propio saldo y módulos en el vuelo. Consulta [las reglas del sistema](docs/cells-economy.md).
+Cada enemigo que derribas deja un núcleo, y cada núcleo vendido da 50 créditos de juego. En la bodega caben 8. Si te destruyen, sueltas los que llevabas. En la estación puedes subir el escudo y el daño del arma hasta tres niveles, a 150, 400 y 900 créditos cada uno. El amplificador aumenta el daño por disparo un 25, 50 o 75 %, sin cambiar el ciclo. Cada piloto conserva su propio saldo y módulos en el vuelo. Consulta [las reglas del sistema](docs/cells-economy.md).
 
 ## Impulso y contratos en Celdas
 

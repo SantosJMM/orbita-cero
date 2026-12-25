@@ -1,6 +1,7 @@
 import {ShipView} from './ship-view.mjs?v=100';
 import {destructionHistory,shipExplosions} from './ship-explosion.mjs?v=1';
 import {artFor} from './ship-art.mjs?v=101';
+import {cargoOf,waitingOf} from '../cells/ships/economy.mjs?v=101';
 import {enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=101';
 import {DEFAULT_SHIP,SHIP_PROFILES,shieldCapacity} from '../cells/ships/loadout.mjs?v=100';
 import {DRONE,DRONE_HP,clamp} from '../sim.js?v=101';
@@ -123,22 +124,29 @@ function vehicle(scene,kind,color,art,fillTintMode,reducedMotion){
  }};
 }
 
+// A pilot's own core on the map, or the stack beside the ship carrying them.
 function coreObject(scene,reducedMotion){
  const image=scene.add.image(0,0,CORE_PULSE).setDepth(3).setVisible(false);
  const outline=ring(scene,34,C.core,1.5,.65);
  const label=scene.add.text(0,0,'NÚCLEO',{...font,color:'#bfffe6',fontStyle:'bold'}).setOrigin(.5,0).setDepth(4).setVisible(false);
  const pulse=reducedMotion?null:scene.tweens.add({targets:[image,outline],scaleX:1.14,scaleY:1.14,duration:620,ease:'Sine.inOut',yoyo:true,repeat:-1,paused:true});
  let present=false;
- return {draw(v){
-  const salvage=v.playableCells?v.own?.progress?.core:null;
-  const c=salvage?{...salvage,carrier:salvage.carried?v.id:null}:v.state.core;
-  const carrier=c?.carrier&&v.motion[c.carrier];
-  if(present!==Boolean(c)){present=Boolean(c);if(present)pulse?.resume();else pulse?.pause();}
-  image.setVisible(present);outline.setVisible(present&&!carrier);label.setVisible(present&&!carrier);
-  if(!c)return;
-  const x=carrier?carrier.x+30:c.x,y=carrier?carrier.y+29:c.y;
-  image.setPosition(x,y);outline.setPosition(x,y);label.setPosition(x,y+49);
- },destroy(){pulse?.remove();image.destroy();outline.destroy();label.destroy();}};
+ const show=on=>{if(present!==on){present=on;if(on)pulse?.resume();else pulse?.pause();}};
+ return {draw({x,y,stack=0}){
+  show(true);
+  const text=stack?'×'+stack:'NÚCLEO';
+  if(label.text!==text)label.setText(text);
+  image.setVisible(true).setPosition(x,y);outline.setVisible(!stack).setPosition(x,y);
+  label.setVisible(stack!==1).setPosition(x+(stack?22:0),y+(stack?-8:49));
+ },hide(){show(false);for(const o of [image,outline,label])o.setVisible(false);},destroy(){pulse?.remove();image.destroy();outline.destroy();label.destroy();}};
+}
+
+function visibleCores(v){
+ const loose=v.playableCells?waitingOf(v.own):(v.state.cores??[]).filter(c=>!c.carrier);
+ const stacks=v.playableCells?{[v.id]:cargoOf(v.own).length}:{};
+ if(!v.playableCells)for(const c of v.state.cores??[])if(c.carrier)stacks[c.carrier]=(stacks[c.carrier]??0)+1;
+ return [...loose,...Object.entries(stacks).filter(([id,stack])=>stack&&v.motion[id])
+  .map(([id,stack])=>({x:v.motion[id].x+30,y:v.motion[id].y+29,stack}))];
 }
 
 function lootObject(scene){
@@ -172,8 +180,7 @@ export function flightObjects(scene,{reducedMotion=globalThis.matchMedia?.('(pre
   disk(g,x,y,20,C.core,.12);polygon(g,x,y,[[0,-11],[8,0],[0,11],[-8,0]],C.core);
  });
  texture(scene,PARTICLE,10,10,(g,x,y)=>disk(g,x,y,3,0xffe4b7,.95));
- const objects=new Map(),beamPool=[],lootPool=[],impacts=new Map();
- const core=coreObject(scene,reducedMotion);
+ const objects=new Map(),beamPool=[],lootPool=[],corePool=[],impacts=new Map();
  const sparks=reducedMotion?null:scene.add.particles(0,0,PARTICLE,{
   emitting:false,maxParticles:64,speed:{min:42,max:125},lifespan:{min:170,max:380},
   scale:{start:.95,end:0},alpha:{start:1,end:0},blendMode:'ADD',
@@ -205,7 +212,9 @@ export function flightObjects(scene,{reducedMotion=globalThis.matchMedia?.('(pre
    deaths.observe(id,d,v.motion[id],d.kind);active.add(id);ensure(id,d.kind??'drone',droneColor[d.kind]??C.drone,artFor(d.kind)).draw(v,id,d,v.motion[id]);
   }
   for(const [key,object] of objects)if(!active.has(key)){object.destroy();objects.delete(key);}
-  core.draw(v);
+  const cores=visibleCores(v);
+  cores.forEach((item,i)=>(corePool[i]??=coreObject(scene,reducedMotion)).draw(item));
+  for(let i=cores.length;i<corePool.length;i++)corePool[i].hide();
   const loot=v.state.loot??[];
   loot.forEach((item,i)=>(lootPool[i]??=lootObject(scene)).draw(item));
   for(let i=loot.length;i<lootPool.length;i++)lootPool[i].hide();
@@ -228,8 +237,8 @@ export function flightObjects(scene,{reducedMotion=globalThis.matchMedia?.('(pre
  scene.events.once('shutdown',()=>{
   scene.events.off(IMPACT,impact);
   for(const o of objects.values())o.destroy();
-  for(const o of [...beamPool,...lootPool])o.destroy();
-  core.destroy();sparks?.destroy();explosions.destroy();
+  for(const o of [...beamPool,...lootPool,...corePool])o.destroy();
+  sparks?.destroy();explosions.destroy();
   objects.clear();impacts.clear();
  });
  return {draw};

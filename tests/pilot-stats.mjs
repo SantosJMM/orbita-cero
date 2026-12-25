@@ -27,8 +27,8 @@ test('damage, finishing blow and delivery are attributed separately; both player
  shot(s,b,2300);
  assert.deepEqual(viewOf(w,b).selfStats,d(1,0,0));
  // Position the assisting pilot nearest the dropped core, then dock.
- Object.assign(p,{x:s.core.x,y:s.core.y});tick(s,0,2320);
- assert.equal(s.core.carrier,a);
+ Object.assign(p,{x:s.cores[0].x,y:s.cores[0].y});tick(s,0,2320);
+ assert.equal(s.cores[0].carrier,a);
  Object.assign(p,{x:DOCK.x,y:DOCK.y});tick(s,0,2400);tick(s,0,2450);
  assert.deepEqual(viewOf(w,a).selfStats,d(0,1,1));
  assert.deepEqual(viewOf(w,b).selfStats,d(1,0,0));
@@ -54,7 +54,7 @@ test('an assisted encounter, attribution and legacy totals survive a reload and 
  assert.equal(viewOf(after,a).droneKills,12);
  assert.equal(viewOf(after,b).deliveries,9);
  // After a respawn, old contributors must not earn credit again.
- zone.core=null;tick(zone,0,8000);
+ zone.cores=[];tick(zone,0,8000);
  assert.equal(zone.drone.hitMask,0);
  Object.assign(zone.drone,{x:DOCK.x+125,y:DOCK.y-85,hp:20});
  shot(zone,b,8700);

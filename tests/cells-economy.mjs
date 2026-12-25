@@ -1,12 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {multiSimulation} from '../dist/cells/multi/simulation.mjs';
-import {creditsOf,moduleOffer,purchaseModule,purchaseShield,readProgress,salvage,settleSalvage} from '../dist/cells/ships/economy.mjs';
+import {isWorld} from '../dist/cells/multi/checkpoint.mjs';
+import {cargoOf,waitingOf,creditsOf,moduleOffer,purchaseModule,purchaseShield,readProgress,salvage,settleSalvage} from '../dist/cells/ships/economy.mjs';
 import {moduleAt,newFit,readFit,resetFit,shieldCapacity,stepFit,weaponOf,WEAPON_AMPLIFIER,REINFORCED_SHIELD} from '../dist/cells/ships/loadout.mjs';
 import {combatCommand,cellCombat} from '../dist/cells/cells-pve.mjs';
+import {dropCargo} from '../dist/cells/pvp/domain/loot.mjs';
 import {sectorOf} from '../dist/sectors.js';
 import {LAB_SECTOR} from '../dist/lab-geometry.js';
-import {fresh,tick,SALVAGE_SPEED} from '../dist/sim.js';
+import {fresh,tick,HOLD,SALVAGE_SPEED} from '../dist/sim.js';
 import {enemyProfiles} from '../dist/cells/pve/domain/profiles.mjs';
 
 const fit={profile:'vigia',weapon:'heavy'};
@@ -21,12 +23,12 @@ test('a core from a defeated drone pays once, and only the station can sell a mo
  assert.equal(salvage(p,'A',enemy),true);
  assert.equal(salvage(p,'A',enemy),false);
  assert.equal(creditsOf(p),0);
- assert.equal(settleSalvage(p),false);
- assert.equal(p.progress.core.carried,true);
+ assert.equal(settleSalvage(p),0);
+ assert.equal(p.progress.cores[0].carried,true);
  assert.equal(purchaseShield(p),false);
  Object.assign(p,{x:dock.x,y:dock.y});
- assert.equal(settleSalvage(p),true);
- assert.equal(settleSalvage(p),false);
+ assert.equal(settleSalvage(p),1);
+ assert.equal(settleSalvage(p),0);
  assert.equal(creditsOf(p),50);
  assert.equal(purchaseShield(p),false);
  deliver(p,2);
@@ -42,7 +44,7 @@ test('a core from a defeated drone pays once, and only the station can sell a mo
  assert.equal(p.fit.weapon,'heavy');
 });
 
-test('a carried core slows its own pilot below an interceptor',()=>{
+test('a full hold slows its own pilot below an interceptor',()=>{
  const run=progress=>{
   const s=fresh(LAB_SECTOR);s.drone.hp=0;s.drone.back=Infinity;
   s.pilots.p={x:300,y:1200,x2:1500,y2:1200,a:0,hp:100,seen:1000,steerUntil:0,route:null,progress};
@@ -50,20 +52,44 @@ test('a carried core slows its own pilot below an interceptor',()=>{
   return Math.round(s.pilots.p.x-300);
  };
  assert.equal(run(undefined),290);
- assert.equal(run({core:{carried:false}}),290);
- assert.equal(run({core:{carried:true}}),200);
+ assert.equal(run({cores:[{carried:false}]}),290);
+ assert.equal(run({cores:Array(HOLD).fill({carried:true})}),200);
  assert.ok(SALVAGE_SPEED<enemyProfiles.interceptor.speed);
 });
 
-test('destroyed hull drops unclaimed cargo but does not erase delivered credits',()=>{
+test('a destroyed hull keeps the core it had not collected but does not erase delivered credits',()=>{
  const p={x:1000,y:500,hp:100,fit:newFit(fit)};
  salvage(p,'A',{x:1000,y:500,life:1});settleSalvage(p);
  Object.assign(p,{x:dock.x,y:dock.y});settleSalvage(p);
  salvage(p,'A',{x:1100,y:700,life:2});
- p.hp=0;settleSalvage(p);
- assert.equal(p.progress.core,null);
+ p.hp=0;assert.equal(settleSalvage(p),0);assert.equal(dropCargo([],p,0),false);
+ assert.equal(p.progress.cores.length,1);
  assert.equal(creditsOf(p),50);
  assert.equal(readProgress({...p.progress,delivered:99}),null);
+});
+
+test('each defeat leaves its own core, the hold takes eight and the station buys them together',()=>{
+ const p={x:1000,y:500,hp:100,fit:newFit(fit)};
+ for(let life=1;life<=9;life++){assert.ok(salvage(p,'A',{x:1000,y:500,life}));settleSalvage(p);}
+ assert.equal(cargoOf(p).length,HOLD);assert.equal(waitingOf(p).length,1);
+ assert.deepEqual(readProgress(p.progress),p.progress);
+ for(let life=10;life<=16;life++)salvage(p,'A',{x:2000,y:500,life});
+ assert.equal(waitingOf(p).length,6);assert.equal(waitingOf(p).at(-1).life,16);
+ assert.deepEqual(readProgress(p.progress),p.progress);
+ const [first]=p.progress.cores;
+ assert.equal(readProgress({...p.progress,cores:[...p.progress.cores.slice(0,-1),first]}),null);
+ Object.assign(p,{x:dock.x,y:dock.y});
+ assert.equal(settleSalvage(p),HOLD);assert.equal(creditsOf(p),HOLD*50);assert.equal(waitingOf(p).length,6);
+});
+test('a checkpoint made before the hold keeps its single core',()=>{
+ let t=1000;const id=crypto.randomUUID(),crew=[{id,name:'P',weapon:'laser',online:true}];
+ const start=restore=>{const s=multiSimulation({instance:id,clock:()=>t,restore});s.members(crew);return s;};
+ const old=JSON.parse(JSON.stringify(start().save()));
+ old.pilots[id].progress={kills:1,delivered:0,lastLife:{A:1},core:{slot:'A',life:1,x:600,y:600,carried:true}};
+ assert.ok(isWorld(old));
+ const saved=start(old).save(),p=saved.pilots[id];
+ assert.equal(cargoOf(p).length,1);assert.equal(Object.hasOwn(p.progress,'core'),false);
+ assert.deepEqual(readProgress(p.progress),p.progress);assert.ok(isWorld(saved));
 });
 
 test('real NPC defeat, collection, crossing, payout, purchases, checkpoint and takeover',()=>{
@@ -80,16 +106,16 @@ test('real NPC defeat, collection, crossing, payout, purchases, checkpoint and t
  const life=world().enemies['enemy-A'].life;
  for(let i=0;i<5;i++){assert.ok(send({kind:'fire',target:'enemy-A',life}),'heavy shot '+i);frames(22);}
  assert.equal(own().progress.kills,1);
- const core=own().progress.core;assert.ok(core&&!core.carried);
- send({kind:'waypoint',x:core.x,y:core.y});until(()=>own().progress.core.carried);
+ const [core]=own().progress.cores;assert.ok(core&&!core.carried);
+ send({kind:'waypoint',x:core.x,y:core.y});until(()=>own().progress.cores[0].carried);
  assert.equal(creditsOf(own()),0);
  // Deliberately cross away from the dock with cargo in transit.
  send({kind:'waypoint',x:1870,y:630});until(()=>own().x>1800);
  assert.equal(sim.cellOf(me),'B');
- assert.ok(own().progress.core.carried);
+ assert.ok(own().progress.cores[0].carried);
  assert.equal(world().pilots[other].progress,undefined);
  send({kind:'dock'});until(()=>own().progress.delivered===1);
- assert.equal(creditsOf(own()),50);assert.equal(own().progress.core,null);
+ assert.equal(creditsOf(own()),50);assert.deepEqual(own().progress.cores.filter(c=>c.carried),[]);
  // The payout arrives at the edge of the station, where purchases are allowed.
  // Further receipts through the same domain functions shorten the fixture.
  const reload=extra=>{const saved=JSON.parse(JSON.stringify(sim.save()));deliver(saved.pilots[me],extra);sim=start(me,saved);};

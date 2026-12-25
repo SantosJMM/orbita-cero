@@ -4,14 +4,14 @@ import {action,docked,fresh,tick} from '../../sim.js?v=101';
 import {LAB_SECTOR,LAB_CELL} from '../../lab-geometry.js?v=2-v40';
 import {cellCombat,combatCommand} from '../cells-pve.mjs?v=101';
 import {newFit,DEFAULT_SHIP,DEFAULT_WEAPON,startBoost,stepFit} from '../ships/loadout.mjs?v=100';
-import {emptyProgress,salvage,settleSalvage} from '../ships/economy.mjs?v=101';
+import {emptyProgress,salvage,settleSalvage,upgradeProgress} from '../ships/economy.mjs?v=101';
 import {contractEvent,contractFall,defeatEvent,skipContract} from '../missions/contracts.mjs?v=98';
 import {dangerDefeat,stepDanger} from '../missions/danger.mjs?v=99';
 import {stats} from '../pve/domain/profiles.mjs?v=101';
 import {pilotReturn,near} from '../pve/domain/arena.mjs?v=101';
 import {createPilotCombat,pilotFireCommand} from '../pvp/domain/combat.mjs?v=101';
 import {collectLoot,dropCargo} from '../pvp/domain/loot.mjs?v=101';
-import {MAX_COMMAND_SEQ} from './checkpoint.mjs?v=100';
+import {MAX_COMMAND_SEQ} from './checkpoint.mjs?v=101';
 import {isPilotId} from '../../rtc-peer.js?v=96';
 const safeNumber=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;
 export const multiCommand=raw=>pilotFireCommand(raw)??combatCommand(raw)??(['stop','dock','boost','skip-contract'].includes(raw?.kind)?{kind:raw.kind}:['waypoint','move','steer'].includes(raw?.kind)&&safeNumber(raw.x,0,3200)&&safeNumber(raw.y,0,2000)?{kind:raw.kind,x:raw.x,y:raw.y}:null);
@@ -19,6 +19,7 @@ export function multiSimulation({instance,clock=Date.now,restore=null}){
  const arena=fresh(LAB_SECTOR),parked=structuredClone(restore?.parked??{}),acks={...restore?.acks};
  arena.drone.hp=0;arena.drone.back=Infinity;
  if(restore?.pilots)arena.pilots=structuredClone(restore.pilots);
+ for(const p of [...Object.values(arena.pilots),...Object.values(parked)])upgradeProgress(p.progress);
  const battle=cellCombat({side:'A',instance,restore:restore?.pve,onDefeat(ship,slot,enemy){
   if(!salvage(ship,slot,enemy))return;
   dangerDefeat(ship);
@@ -77,7 +78,7 @@ export function multiSimulation({instance,clock=Date.now,restore=null}){
    battle.step(arena.pilots,dt,at,['A','B']);
    for(const p of Object.values(arena.pilots)){
     if(!p.hp){dropCargo(loot,p,at);contractFall(p.progress);}
-    else if(settleSalvage(p))contractEvent(p.progress,'delivery');
+    else for(let sold=settleSalvage(p);sold>0;sold--)contractEvent(p.progress,'delivery');
     stepDanger(p,dt,docked(p,LAB_SECTOR));
    }
    loot=collectLoot(loot,arena.pilots,at);

@@ -4,7 +4,7 @@
 import {RANGE,distance,docked,obstruction,pilotSpeed} from '../../sim.js?v=101';
 import {LAB_SECTOR,LAB_CELL} from '../../lab-geometry.js?v=2-v40';
 import {HIT_RADIUS} from '../pve/domain/behaviors/shared.mjs?v=101';
-import {creditEscort} from '../ships/economy.mjs?v=101';
+import {cargoOf,creditEscort} from '../ships/economy.mjs?v=101';
 
 export const ESCORT_DISTANCE=600;
 const inCell=(p,cell)=>p&&((p.x<LAB_CELL.w)===(cell==='A'));
@@ -16,8 +16,8 @@ export function escortOpportunity({pilots,id,enemy,cell,now,detect,absent=null})
  for(const kind of ['scan','aim']){
   const threat=enemy[kind];
   if(!threat||threat.id===id||threat.id===absent||!Number.isFinite(threat.at)||threat.at<=now)continue;
-  const carrier=pilots[threat.id],cargo=carrier?.progress?.core;
-  if(!carrier?.hp||!carrier.fit||carrier.life!==threat.life||!cargo?.carried||
+  const carrier=pilots[threat.id];
+  if(!carrier?.hp||!carrier.fit||carrier.life!==threat.life||!cargoOf(carrier).length||
    !inCell(carrier,cell)||docked(carrier,LAB_SECTOR)||distance(pilot,carrier)>ESCORT_DISTANCE||
    obstruction(enemy,carrier,LAB_SECTOR))continue;
   if(kind==='scan'&&(!Number.isFinite(detect)||distance(enemy,carrier)>detect))continue;
@@ -30,7 +30,7 @@ export function escortOpportunity({pilots,id,enemy,cell,now,detect,absent=null})
 }
 
 // Called only after the existing authoritative firing checks and an
-// unobstructed hit. Repeated protection is useful but cannot farm one cargo.
+// unobstructed hit. Repeated protection is useful but pays each core once.
 export function protectCarrier(input){
  const opportunity=escortOpportunity(input);
  if(!opportunity)return false;

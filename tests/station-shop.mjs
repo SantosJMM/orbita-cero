@@ -33,7 +33,7 @@ test('independent products show actual prices, owned modules, authoritative bala
  const empty=pilot(0),few=pilot(2),one=pilot(3),two=pilot(11);
  assert.equal(view(empty).disabled.openStationShop,false,'zero credit does not block browsing');
  assert.equal(view(empty).disabled.buyShield,true);
- assert.match(view(empty).text.shieldShopHint,/Entrega un núcleo/);
+ assert.match(view(empty).text.shieldShopHint,/Vende un núcleo/);
  assert.equal(view(one).disabled.buyShield,false);
  assert.equal(view(few).disabled.buyWeapon,true);
  assert.equal(view(few).text.weaponShopHint,'Faltan 50 cr.');

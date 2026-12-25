@@ -79,16 +79,16 @@ function takeCore(a,p){
  for(let i=0;i<8;i++)landHit(a,p);
  assert.equal(p.state.drone.hp,0);
  assert.equal(p.state.pilots[p.id].target,null);
- const c=p.state.core;
+ const c=p.state.cores[0];
  p.room.input({kind:'move',x:c.x,y:c.y});a.step(2200);
- assert.equal(p.state.core.carrier,p.id);
+ assert.equal(p.state.cores[0].carrier,p.id);
 }
 test('the survivor carries the same core through a normal host exit, then delivers once',async()=>{
  const a=arena(),blue=a.peer(1),amber=a.peer(2);
  assert.equal(blue.host,true);assert.equal(amber.host,false);
  enter(a,amber);takeCore(a,amber);
  await a.close(blue);
- assert.equal(amber.host,true);assert.equal(amber.state.core.carrier,amber.id);
+ assert.equal(amber.host,true);assert.equal(amber.state.cores[0].carrier,amber.id);
  assert.equal(Object.keys(amber.state.pilots).length,1);
  assert.equal(amber.state.droneKills,1);assert.equal(amber.state.deliveries,0);
  const newcomer=a.peer(3);assert.equal(newcomer.host,false);
@@ -104,14 +104,14 @@ test('abrupt host loss drops the host cargo, never rolls back from a late snapsh
  const a=arena(),blue=a.peer(1),amber=a.peer(2);
  enter(a,blue);takeCore(a,blue);
  const old=a.sent.filter(m=>m.type==='snapshot'&&m.from===blue.id).at(-1);
- const c=structuredClone(amber.state.core);
+ const c=structuredClone(amber.state.cores[0]);
  await a.close(blue,{crash:true});
  assert.equal(amber.host,true);
- assert.equal(amber.state.core.carrier,null);
- assert.equal(amber.state.core.x,c.x);assert.equal(amber.state.core.y,c.y);
+ assert.equal(amber.state.cores[0].carrier,null);
+ assert.equal(amber.state.cores[0].x,c.x);assert.equal(amber.state.cores[0].y,c.y);
  const guest=a.peer(3);assert.equal(guest.host,false);
  a.inject(guest,old);
- assert.equal(guest.state.core.carrier,null);
+ assert.equal(guest.state.cores[0].carrier,null);
  assert.ok(!Object.hasOwn(guest.state.pilots,blue.id));
  assert.equal(guest.state.droneKills,1);
 });

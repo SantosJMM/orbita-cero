@@ -1,13 +1,17 @@
 # Celdas: salvage, credits and fitting
 
 Each pilot in a resumable flight has its own progress. A finishing hit
-makes an exclusive salvage core appear for that pilot if they do not already
-have one waiting or aboard. The radar marks it and **Ir al núcleo** plots a
-normal route. Fly within 58 map units to recover it, then enter the station's
-safe radius alive to earn **50 credits**. While a core is aboard, the ship
-flies at 200 units/s instead of 290, slower than an Interceptor (211). A destroyed ship loses unfinished
-salvage, not delivered credits. A core that was aboard becomes a [dropped core](cells-multiplayer.md#pilot-versus-pilot-combat-v91)
-that any pilot can take.
+always leaves an exclusive salvage core for that pilot. The radar marks every
+core and **Ir al núcleo** plots a route to the nearest one. Fly within 58 map
+units to load it. The hold takes 8 cores, and entering the station's safe
+radius alive sells them all for **50 credits** each. Every core aboard lowers
+the speed by the same amount, from 290 units/s with an empty hold to 200 with a
+full one, slower than an Interceptor (211). Up to 6 cores wait on the map for
+each pilot; past that the oldest one is lost. A destroyed ship keeps its
+credits and its waiting cores, and every core aboard becomes a
+[dropped core](cells-multiplayer.md#pilot-versus-pilot-combat-v91) that any
+pilot can take. Progress stores them in `cores`; a single `core` from an older
+checkpoint is converted on restore.
 
 The station shop now has two independent equipment slots.
 
@@ -29,7 +33,7 @@ source of prices, slot identities and stat modifiers.
 
 
 Each seat's simulator applies defeat, pickup, delivery and purchase. It tracks
-the last credited enemy life per spawn slot, clears the core when paying it out,
+the last credited enemy life per spawn slot, removes the cores it pays for,
 and derives balance from deliveries minus the total cost of the equipped levels and those below them. There
 are no client-supplied currency values and no real money. Economy travels in
 the same seat snapshots, authority transfers and recovery checkpoints as HP
@@ -93,7 +97,7 @@ the pilot who is hit. State travels as `progress.danger` (`ms`, `units`) and
 Two pilots can choose either role on each recovery. A carrier obtains an
 exclusive core using the normal rules. The escort earns 25 credits by landing
 an unobstructed hit on a hostile actively scanning or aiming at the carrier.
-The carrier must be alive, have collected the core, be outside the safe area,
+The carrier must be alive, have a core aboard, be outside the safe area,
 and be within 600 world units of the escort in the same authoritative cell.
 The shot, target life, threat deadline and line of sight are all verified by
 the simulator. A charged shot intercepted in this way is canceled; a scan is
@@ -103,8 +107,8 @@ threat, firing at a non-threat, a blocked shot, or an absent pilot.
 A cargo marked as escorted earns the carrier 75 credits when delivered alive
 (50 normal + 25 bonus). The escort's 25-credit receipt is paid when protection
 succeeds, even if the carrier later loses the cargo, because the protective
-action actually occurred. The same cargo life can only award one escort
-receipt; later protection still works without extra pay. Both records travel
+action actually occurred. Each core can only award one escort
+receipt, and one interception protects one core; later protection still works without extra pay. Both records travel
 with the respective ships during authority transfer, and the wallet is derived
 from reward counts, not a client-supplied amount. The flight uses its existing checkpoint recovery guarantees;
 there is no global wallet or promise beyond the latest replicated snapshot.

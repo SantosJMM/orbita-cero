@@ -8,6 +8,12 @@ export const SAVE_EVERY=2000;
 // V1 saved a single arena. Upgrade on read so existing browser saves
 // can be resumed without changing the storage key or deleting originals.
 function upgrade(state){
+ // Saves made before ships had a hold keep their single core.
+ const withHold=({core,...zone})=>({...zone,cores:zone.cores??(core?[core]:[])});
+ if(state?.sectors&&SECTOR_IDS.every(id=>state.sectors[id])){
+  if(SECTOR_IDS.some(id=>!state.sectors[id].cores))
+   state={...state,sectors:Object.fromEntries(SECTOR_IDS.map(id=>[id,withHold(state.sectors[id])]))};
+ }else if(state?.pilots&&!state.cores)state=withHold(state);
  if(worldSnapshot(state)){
   if(state.mapRevision!==undefined&&state.mapRevision!==MAP_REVISION)return null;
   return state.mapRevision===MAP_REVISION?state:{...state,mapRevision:MAP_REVISION};
@@ -80,7 +86,7 @@ export function restoreCheckpoint(checkpoint,host,guest,now,hostSlot=checkpoint?
   const d=state.drone;
   Object.assign(d,{cool:shift(d.cool),hurt:shift(d.hurt),back:shift(d.back),tracking:toNew(d.tracking),chase:null});
   d.alert=d.alert&&toNew(d.alert.id)?{...d.alert,id:toNew(d.alert.id),until:shift(d.alert.until)}:null;
-  if(state.core)Object.assign(state.core,{carrier:toNew(state.core.carrier),dropped:shift(state.core.dropped),expires:shift(state.core.expires)});
+  for(const core of state.cores)Object.assign(core,{carrier:toNew(core.carrier),dropped:shift(core.dropped),expires:shift(core.expires)});
   if(state.lastEvent)state.lastEvent.t=Math.min(shift(state.lastEvent.t),now-1000);
   state.shots=[];
  }
