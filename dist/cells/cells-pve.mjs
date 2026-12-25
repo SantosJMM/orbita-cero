@@ -2,11 +2,11 @@
 // the snapshot adapter handles transport representation, not game decisions.
 import {adoptScout,mobile,newest,otherCell,transferAge,unitCell} from './pve/domain/scout-transfer.mjs?v=102';
 import {slots,cell,stats} from './pve/domain/profiles.mjs?v=102';
-import {createCombat} from './pve/domain/combat.mjs?v=102';
+import {createCombat} from './pve/domain/combat.mjs?v=103';
 import {encodeCombatSnapshot,receiveCombatSnapshot} from './pve/adapters/snapshot.mjs?v=102';
 
 export {WAVE_DELAY,SCAN_MS,ENEMIES} from './pve/domain/profiles.mjs?v=102';
-export {combatCommand} from './pve/domain/combat.mjs?v=102';
+export {combatCommand} from './pve/domain/combat.mjs?v=103';
 
 export function cellCombat({side,instance,restore,onDefeat}){
  const army={...restore?.army},replica={...restore?.replica},waves={...restore?.waves},remoteWaves={...restore?.remoteWaves},remoteShots={};

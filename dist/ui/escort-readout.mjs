@@ -1,5 +1,5 @@
-import {cargoOf,cargoValue,escortable,CORE_CREDITS,ESCORT_CREDITS,ESCORTED_DELIVERY_BONUS} from '../cells/ships/economy.mjs?v=102';
-import {escortTarget,ESCORT_DISTANCE} from '../cells/missions/escort.mjs?v=102';
+import {cargoOf,cargoValue,escortable,CORE_CREDITS,ESCORT_CREDITS,ESCORTED_DELIVERY_BONUS} from '../cells/ships/economy.mjs?v=103';
+import {escortTarget,ESCORT_DISTANCE} from '../cells/missions/escort.mjs?v=103';
 import {LAB_CELL,LAB_SECTOR} from '../lab-geometry.js?v=2-v40';
 import {distance,docked} from '../sim.js?v=102';
 

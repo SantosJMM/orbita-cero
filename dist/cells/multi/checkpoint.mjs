@@ -3,6 +3,7 @@
 // they restore one. These rules protect the format, not fair play.
 import {readContracts} from '../missions/contracts.mjs?v=98';
 import {readDanger} from '../missions/danger.mjs?v=99';
+import {isCareer} from '../ships/career.mjs?v=103';
 import {readFit} from '../ships/loadout.mjs?v=100';
 
 // Frame numbers advance about 20 times per second and are saved twice per
@@ -49,6 +50,7 @@ const ship=shape({
  seen:optional(number),steerUntil:optional(number),cool:optional(number),hurt:optional(number),back:optional(number),
  fit:v=>readFit(v)!==null,
  progress:v=>v===undefined||progress(v),
+ career:v=>v===undefined||shape({claim:life,base:isCareer})(v),
  pvp:v=>v===undefined||shape({kills:count,deaths:count,bounties:optional(count),claimed:optional(count)})(v),
 });
 const enemy=shape({

@@ -30,3 +30,15 @@ export function multiRecovery(storage,clock=Date.now){
   remove(id,pilot){try{storage.removeItem(key(id,pilot));}catch{}}
  };
 }
+// The pilot's permanent identity for careers. It is separate from the seats of
+// each flight, never reaches other pilots, and is lost with the browser data.
+const CAREER='orbita-cero:career:v1';
+export function readCareer(storage){
+ try{const c=JSON.parse(storage.getItem(CAREER));return isPilotId(c?.id)&&validKey(c.key)?{id:c.id,key:c.key}:null;}catch{return null;}
+}
+export function openCareer(storage){
+ const saved=readCareer(storage);
+ if(saved)return saved;
+ try{storage.setItem(CAREER,JSON.stringify({id:crypto.randomUUID(),key:randomKey()}));}catch{}
+ return readCareer(storage);
+}

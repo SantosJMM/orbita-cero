@@ -1,5 +1,6 @@
 import {fail, fingerprint, json, networkOf, readBounded, secret, uuid} from './http.mjs';
 import {MAX_COMMAND_SEQ, MAX_SEQ_STEP, isWorld} from '../dist/cells/multi/checkpoint.mjs';
+import {acceptCareer} from '../dist/cells/ships/career.mjs';
 // Browser-owned pilots, invitation capability, lease-fenced temporary simulator.
 // No OpenAI account or caller-supplied account/user headers are trusted.
 const FLIGHT_LIFE = 48 * 3600000;
@@ -43,6 +44,12 @@ export async function handleCellsMulti(req, db, now = Date.now()) {
   room: () => sql('SELECT * FROM cell_flights WHERE id=? AND expires>?', p.id, now).first(),
   pilot: () => sql('SELECT * FROM cell_pilots WHERE flight=? AND id=?', p.id, p.pilot).first(),
  };
+ if (['create', 'join', 'resume'].includes(p.op) && p.career !== undefined) {
+  if (!uuid(p.career?.id) || !secret(p.career.key)) return fail('invalid', 400);
+  ctx.career = {id: p.career.id, hash: await fingerprint(p.career.key), name: pilotName(p.career.name) ?? 'Piloto'};
+  const owner = await sql('SELECT key_hash FROM cell_careers WHERE id=?', ctx.career.id).first();
+  if (owner && owner.key_hash !== ctx.career.hash) return fail('forbidden', 403);
+ }
  if (p.op === 'create') return createFlight(ctx);
 
  const r = await ctx.room();
@@ -83,6 +90,45 @@ const pendingRequests = async ({sql, p, now}) =>
   ).all()
  ).results;
 
+// A career lives outside flights and belongs to one seat at a time. Entering
+// another flight raises the claim, so late saves from the previous one no
+// longer match and cannot undo newer progress.
+async function claimCareer({db, now, p, sql, hash, career}) {
+ if (!career) return;
+ const seat = [p.id, p.pilot];
+ const statements = [
+  sql(
+   'INSERT OR IGNORE INTO cell_careers(id,key_hash,name,claimed,updated) VALUES(?,?,?,?,?)',
+   career.id,
+   career.hash,
+   career.name,
+   now,
+   now,
+  ),
+  sql('UPDATE cell_careers SET name=? WHERE id=? AND key_hash=? AND name!=?', career.name, career.id, career.hash, career.name),
+ ];
+ // A seat from before careers existed keeps its own progress until it expires.
+ if (p.op !== 'resume')
+  statements.push(
+   sql('UPDATE cell_pilots SET career=? WHERE flight=? AND id=? AND key_hash=? AND career IS NULL', career.id, ...seat, hash),
+  );
+ statements.push(
+  sql(
+   `UPDATE cell_careers SET flight=?,seat=?,claim=claim+1,claimed=?,base=state
+    WHERE id=? AND key_hash=? AND (flight IS NOT ? OR seat IS NOT ?)
+    AND EXISTS(SELECT 1 FROM cell_pilots WHERE flight=? AND id=? AND career=?)`,
+   ...seat,
+   now,
+   career.id,
+   career.hash,
+   ...seat,
+   ...seat,
+   career.id,
+  ),
+ );
+ await db.batch(statements);
+}
+
 async function createFlight(ctx) {
  const {db, now, p, sql, hash, network} = ctx;
  const name = pilotName(p.name);
@@ -120,6 +166,7 @@ async function createFlight(ctx) {
   sql(`DELETE FROM cell_signals WHERE flight IN (${expired})`, now),
   sql(`DELETE FROM cell_pilots WHERE flight IN (${expired})`, now),
   sql(`DELETE FROM cell_flights WHERE id IN (${expired})`, now),
+  sql('DELETE FROM cell_careers WHERE id IN (SELECT id FROM cell_careers WHERE state IS NULL AND updated<=? LIMIT 32)', now - FLIGHT_LIFE),
   sql(`DELETE FROM cell_signals WHERE flight IN (${surplus})`, ...surplusArgs),
   sql(`DELETE FROM cell_pilots WHERE flight IN (${surplus})`, ...surplusArgs),
   sql(`DELETE FROM cell_flights WHERE id IN (${surplus})`, ...surplusArgs),
@@ -158,10 +205,13 @@ async function createFlight(ctx) {
  ]);
  const r = await ctx.room();
  const m = await ctx.pilot();
- return r && m?.key_hash === hash ? json({status: 'approved', expires: r.expires}) : fail('room-limit', 409);
+ if (!r || m?.key_hash !== hash) return fail('room-limit', 409);
+ await claimCareer(ctx);
+ return json({status: 'approved', expires: r.expires});
 }
 
-async function joinFlight({now, p, sql, hash, network}, r, m) {
+async function joinFlight(ctx, r, m) {
+ const {now, p, sql, hash, network} = ctx;
  const name = pilotName(p.name);
  const weapon = pilotWeapon(p.weapon);
  if (!secret(p.invite) || (await fingerprint(p.invite)) !== r.invite_hash || !name || !weapon)
@@ -206,11 +256,15 @@ async function joinFlight({now, p, sql, hash, network}, r, m) {
   stale,
   MAX_REQUESTS,
  ).run();
- return result.meta.changes ? json({status: 'pending', expires: r.expires}) : fail('queue-full', 429);
+ if (!result.meta.changes) return fail('queue-full', 429);
+ await claimCareer(ctx);
+ return json({status: 'pending', expires: r.expires});
 }
 
-async function awaitAdmission({now, p, sql, hash}, r, m) {
+async function awaitAdmission(ctx, r, m) {
+ const {now, p, sql, hash} = ctx;
  if (!['resume', 'sync'].includes(p.op)) return fail('forbidden', 403);
+ if (p.op === 'resume') await claimCareer(ctx);
  if (p.op === 'resume')
   await sql(
    'UPDATE cell_pilots SET connection=? WHERE flight=? AND id=? AND key_hash=?',
@@ -286,7 +340,8 @@ async function removePilot({db, now, p, sql}, isCreator) {
 // Only a newly resumed connection can supersede the old one; old heartbeats
 // are fenced by the connection UUID after resume. The local Web Lock also
 // prevents two simultaneous tabs from using one saved pilot credential.
-async function resumeFlight({now, p, sql, hash}, r) {
+async function resumeFlight(ctx, r) {
+ const {now, p, sql, hash} = ctx;
  await sql(
   'UPDATE cell_pilots SET connection=?,seen=? WHERE flight=? AND id=? AND key_hash=?',
   p.connection,
@@ -295,6 +350,7 @@ async function resumeFlight({now, p, sql, hash}, r) {
   p.pilot,
   hash,
  ).run();
+ await claimCareer(ctx);
  return json({status: 'approved', expires: r.expires});
 }
 
@@ -392,6 +448,7 @@ async function syncFlight(ctx, r, isCreator) {
     ...connection,
    ),
   );
+ if (checkpoint) statements.push(...(await careerWrites(ctx, connected, connection)));
  if (leading)
   statements.push(
    sql(
@@ -446,6 +503,55 @@ async function syncFlight(ctx, r, isCreator) {
  return flightState(ctx, r, isCreator, checkpointAck);
 }
 
+// Saves the careers that changed, in the same batch as the checkpoint. The
+// flight row only has this sequence number if that checkpoint was accepted.
+async function careerWrites({now, p, sql}, connected, connection) {
+ const sent = p.careers;
+ if (!sent || typeof sent !== 'object' || Array.isArray(sent) || !Object.keys(sent).length) return [];
+ const rows = (await sql('SELECT id,seat,claim,claimed,base,state FROM cell_careers WHERE flight=?', p.id).all()).results;
+ return rows.flatMap(row => {
+  const mine = Object.hasOwn(sent, row.seat) ? sent[row.seat] : null;
+  if (mine?.claim !== row.claim) return [];
+  const saved = row.state ? JSON.parse(row.state) : null;
+  const next = acceptCareer({
+   next: mine.state,
+   saved,
+   base: row.base ? JSON.parse(row.base) : null,
+   elapsed: now - row.claimed,
+   rivals: rows.length > 1,
+  });
+  const state = next && JSON.stringify(next);
+  if (!state || state === row.state) return [];
+  return sql(
+   `UPDATE cell_careers SET state=?,points=?,kills=?,deaths=?,updated=?
+    WHERE id=? AND claim=? AND ${connected}
+    AND EXISTS(SELECT 1 FROM cell_flights WHERE id=? AND leader=? AND epoch=? AND seq=?)`,
+   state,
+   next.pvp.bounties,
+   next.pvp.kills,
+   next.pvp.deaths,
+   now,
+   row.id,
+   row.claim,
+   ...connection,
+   p.id,
+   p.pilot,
+   p.epoch,
+   p.checkpoint.seq,
+  );
+ });
+}
+
+// Careers the simulator has not loaded yet, by seat.
+async function newCareers({p, sql}) {
+ const rows = (await sql('SELECT seat,claim,state FROM cell_careers WHERE flight=?', p.id).all()).results;
+ return Object.fromEntries(
+  rows
+   .filter(row => p.careers?.[row.seat]?.claim !== row.claim)
+   .map(row => [row.seat, {claim: row.claim, state: row.state ? JSON.parse(row.state) : null}]),
+ );
+}
+
 async function flightState(ctx, r, isCreator, checkpointAck) {
  const {now, p, sql} = ctx;
  const isLeader = r.leader === p.pilot && r.lease_until > now;
@@ -456,6 +562,7 @@ async function flightState(ctx, r, isCreator, checkpointAck) {
    p.id,
   ).all()
  ).results.map(x => ({...x, online: x.seen > now - LEADER_LEASE}));
+ const careers = isLeader ? await newCareers(ctx) : {};
  const signals = (
   await sql(
    `SELECT sender,sender_conn,description FROM cell_signals
@@ -474,7 +581,14 @@ async function flightState(ctx, r, isCreator, checkpointAck) {
   lease: Math.max(0, Math.min(LEADER_LEASE, r.lease_until - now)),
   expires: r.expires,
   creator: isCreator,
-  members: approved.map(({id, name, weapon, connection, online}) => ({id, name, weapon, connection, online})),
+  members: approved.map(({id, name, weapon, connection, online}) => ({
+   id,
+   name,
+   weapon,
+   connection,
+   online,
+   ...(careers[id] ? {career: careers[id]} : {}),
+  })),
   pending: isLeader || isCreator ? await pendingRequests(ctx) : [],
   inputs: isLeader ? approved.filter(x => x.online).map(x => ({id: x.id, commands: JSON.parse(x.commands)})) : [],
   signals: signals.map(x => ({from: x.sender, connection: x.sender_conn, description: JSON.parse(x.description)})),

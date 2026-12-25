@@ -2,8 +2,8 @@ import {mountCellsView} from '../../ui/cells-view.mjs?v=93';
 import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from '../ships/loadout.mjs?v=100';
 import {fresh} from '../../sim.js?v=102';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
-import {forgetRetiredFlights,isRetiredLink,multiLink,multiURL,multiRecovery} from './identity.mjs?v=96';
-import {multiTransport} from './transport.mjs?v=102';
+import {forgetRetiredFlights,isRetiredLink,multiLink,multiURL,multiRecovery,openCareer} from './identity.mjs?v=103';
+import {multiTransport} from './transport.mjs?v=103';
 export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}){
  const {model:ui}=mountCellsView(document),dialog=by('cellDialog'),select=by('cellWeapon');
  const intent=multiLink(location.href),retired=isRetiredLink(location.href);
@@ -71,7 +71,7 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
    const li=document.createElement('li'),button=document.createElement('button');
    button.type='button';button.textContent='Retirar';button.setAttribute('aria-label','Retirar a '+m.name);
    button.onclick=()=>{
-    if(!confirm('¿Retirar a '+m.name+' del vuelo? Perderá su nave, módulos y créditos de este vuelo.'))return;
+    if(!confirm('¿Retirar a '+m.name+' del vuelo? Perderá su carga y su lugar en este vuelo.'))return;
     void operate('Retirando piloto…',async()=>{await network.remove(m.id);text('cellPairStatus',m.name+' ya no está en el vuelo.');});
    };
    li.append(m.name+(m.online?'':' · sin conexión')+' ',button);
@@ -100,7 +100,8 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
   try{await fn();}catch(e){text('cellPairStatus',e.message);}
   finally{busy=false;ui.disabled.cellCreateLink=!!seat;ui.disabled.cellJoinArmed=!!seat;ui.disabled.cellWeapon=!!seat;}
  }
- const config=()=>({name:callsign,weapon:select.value});
+ const career=()=>{const own=openCareer(storage);return own?{career:{...own,name:callsign}}:{};};
+ const config=()=>({name:callsign,weapon:select.value,...career()});
  const init=async fn=>{
   const entry=await fn();seat=entry;onPilot(entry.pilot);ui.hidden.cellFitting=true;
   ui.hidden.cellCreateLink=true;ui.hidden.cellJoinArmed=true;
@@ -127,7 +128,7 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
  const preview=fresh(LAB_SECTOR);preview.drone.hp=0;preview.drone.back=Infinity;
  onState({sectors:{1:preview,2:fresh(2)},transits:0},false);dialog.showModal();
  if(retired)text('cellPairStatus','Este enlace es de un vuelo antiguo de dos plazas, que ya no está disponible. Inicia un vuelo nuevo o pide otra invitación.');
- if(restored)void operate('Reanudando vuelo…',()=>init(()=>network.resume(restored)));
+ if(restored)void operate('Reanudando vuelo…',()=>init(()=>network.resume({...restored,...career()})));
  else if(intent?.pilot){text('cellPairStatus','Este vuelo no está guardado en este navegador.');ui.hidden.cellCreateLink=false;}
  const recheck=()=>{if(!document.hidden)network.wake();};
  document.addEventListener('visibilitychange',recheck);

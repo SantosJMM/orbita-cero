@@ -3,7 +3,7 @@
 import {RANGE,distance,docked,obstruction} from '../../../sim.js?v=102';
 import {LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
 import {guarded,impactShip,shieldContact,startWeaponCycle,weaponOf,weaponReady} from '../../ships/loadout.mjs?v=100';
-import {claimBounty} from '../../ships/economy.mjs?v=102';
+import {claimBounty} from '../../ships/economy.mjs?v=103';
 import {isPilotId} from '../../../rtc-peer.js?v=96';
 
 const life=n=>Number.isSafeInteger(n)&&n>0;

@@ -8,9 +8,9 @@ import {sectorOf,SECTOR_IDS,sectorTitle} from './sectors.js?v=3-v40';
 import {LAB_CELL,LAB_SECTOR} from './lab-geometry.js?v=2-v40';
 
 import {C,TAU,font,line,ring,disk,dashedRing,polygon,bake} from './render/phaser-shapes.js?v=1';
-import {flightObjects,droneColor} from './render/phaser-flight-objects.js?v=102';
+import {flightObjects,droneColor} from './render/phaser-flight-objects.js?v=103';
 
-import {waitingOf} from './cells/ships/economy.mjs?v=102';
+import {waitingOf} from './cells/ships/economy.mjs?v=103';
 import {preloadShipArt} from './render/ship-art.mjs?v=102';
 
 const STAR_W=578,STAR_H=448;

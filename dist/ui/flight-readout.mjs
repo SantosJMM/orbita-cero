@@ -1,6 +1,6 @@
-import {projectEscortReadout} from './escort-readout.mjs?v=102';
-import {salvageGoal} from '../cells/pvp/domain/loot.mjs?v=102';
-import {cargoOf,cargoValue,waitingOf,BOUNTY_CREDITS,bountyOn,creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=102';
+import {projectEscortReadout} from './escort-readout.mjs?v=103';
+import {salvageGoal} from '../cells/pvp/domain/loot.mjs?v=103';
+import {pvpOf,cargoOf,cargoValue,waitingOf,BOUNTY_CREDITS,bountyOn,creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=103';
 import {sectorTitle} from '../sectors.js?v=3-v40';
 import {HOLD,RANGE,docked} from '../sim.js?v=102';
 import {contractOf} from '../cells/missions/contracts.mjs?v=98';
@@ -52,7 +52,8 @@ export function projectFlightReadout({
  value.hp=own?.hp??0;
  text.score=state.score.a+' : '+state.score.b;
  hidden.pvpStats=!playableCells;
- text.pvpStats='PvP · Bajas '+(own?.pvp?.kills??0)+' · Derrotas '+(own?.pvp?.deaths??0)+' · Recompensas '+(own?.pvp?.bounties??0);
+ const pvp=pvpOf(own);
+ text.pvpStats='PvP · Puntos '+pvp.bounties+' · Bajas '+pvp.kills+' · Derrotas '+pvp.deaths;
  hidden.laserStatus=!autoTarget;
  const label=autoTarget?'Cortar láser':'Láser';
  text.laserLabel=label;

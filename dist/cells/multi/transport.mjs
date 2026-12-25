@@ -1,7 +1,7 @@
 import {openCellDirect} from '../cells-direct.mjs?v=96';
-import {multiCommand,multiSimulation} from './simulation.mjs?v=102';
-import {isWorld} from './checkpoint.mjs?v=101';
-import {randomKey} from './identity.mjs?v=96';
+import {multiCommand,multiSimulation} from './simulation.mjs?v=103';
+import {isWorld} from './checkpoint.mjs?v=103';
+import {randomKey} from './identity.mjs?v=103';
 const MAX_FRAME=180000;
 const ERRORS={
  'flight-capacity':'Este vuelo está lleno.',
@@ -14,7 +14,7 @@ export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPe
  let seat=null,connection=crypto.randomUUID(),running=false,closed=false,polling=false,timer=null,sim=null;
  let epoch=0,leader=null,leaseUntil=0,seenSeq=0,frameSeq=0,viewSeq=0,latest=null,members=[],pending=[],creator=false,paths=new Map();
  const seenPilotBeams=new Set();
- let commands=[],commandSeq=0,lastFrame=0,webLockRelease=null,committed=null,lanes=new Map();
+ let commands=[],commandSeq=0,lastFrame=0,webLocks=[],committed=null,lanes=new Map();
  const isLeader=()=>seat&&leader===seat.pilot,leaseOK=()=>clock()<leaseUntil;
  const info=()=>({run:!!latest,ready:!!latest&&leaseOK(),leaseOK:leaseOK(),leader,epoch,members,pending,creator,
   side:seat?.pilot,solo:isLeader()?{side:seat.pilot,epoch}:null,border:1600,
@@ -28,25 +28,31 @@ export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPe
   return res.json();
  }
  const persist=()=>{if(seat)onSave({...seat,savedAt:clock(),commandSeq,commands});};
- async function lockSeat(){
+ // One tab per saved seat, and one flight at a time per career.
+ async function hold(name,message){
   if(!globalThis.navigator?.locks)return;
   let answer;
   const got=new Promise(resolve=>answer=resolve);
-  navigator.locks.request('orbita:flight:'+seat.id+':'+seat.pilot,{ifAvailable:true},lock=>{
+  navigator.locks.request(name,{ifAvailable:true},lock=>{
    if(!lock){answer(false);return;}
-   return new Promise(resolve=>{webLockRelease=resolve;answer(true);});
+   return new Promise(resolve=>{webLocks.push(resolve);answer(true);});
   }).catch(()=>answer(false));
-  if(!await got)throw Error('Este piloto ya está en otra pestaña.');
+  if(await got)return;
+  unlocked();throw Error(message);
  }
- function unlocked(){webLockRelease?.();webLockRelease=null;}
+ async function lockSeat(career){
+  await hold('orbita:flight:'+seat.id+':'+seat.pilot,'Este piloto ya está en otra pestaña.');
+  if(career)await hold('orbita:career:'+career.id,'Ya estás volando en otra pestaña. Ciérrala para entrar aquí.');
+ }
+ function unlocked(){for(const release of webLocks.splice(0))release();}
  async function start(kind,data){
   if(running||closed)throw Error('Ya hay un vuelo abierto.');
   seat={id:data.id??crypto.randomUUID(),pilot:data.pilot??crypto.randomUUID(),key:data.key??randomKey(),invite:data.invite??randomKey(),
    name:data.name,weapon:data.weapon,expires:data.expires??clock()+48*3600000};
   commandSeq=data.commandSeq??0;commands=data.commands??[];
-  await lockSeat();
+  await lockSeat(data.career);
   try{
-   const r=await call(kind,{invite:seat.invite,name:seat.name,weapon:seat.weapon});
+   const r=await call(kind,{invite:seat.invite,name:seat.name,weapon:seat.weapon,...(data.career?{career:data.career}:{})});
    seat.expires=r.expires;running=true;persist();onStatus(r.status==='pending'?'Solicitud enviada. Espera a que te acepten.':'Preparando vuelo…',r.status);
    if(kind==='create'){leader=seat.pilot;epoch=1;}
    void poll();
@@ -161,7 +167,7 @@ export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPe
   let sent=null;
   try{
    if(isLeader()&&sim&&leaseOK())sent=checkpoint();
-   const r=await call('sync',{epoch,seenSeq,commands,...(sent?{checkpoint:sent}:{})});
+   const r=await call('sync',{epoch,seenSeq,commands,...(sent?{checkpoint:sent,careers:sim.careers()}:{})});
    if(closed)return;
    if(r.status!=='approved'){
     onStatus(r.status==='pending'?'Solicitud enviada. Espera a que te acepten.':r.status==='denied'?'No se aceptó la invitación.':r.status==='removed'?'El creador te retiró del vuelo.':'La solicitud caducó. Abre el enlace otra vez.',r.status);
@@ -221,7 +227,7 @@ export function multiTransport({clock=Date.now,request=fetch,direct=typeof RTCPe
  async function close({leave=true}={}){
   if(closed)return;closed=true;running=false;clearTimeout(timer);closeLanes();
   if(seat&&leave){
-   let body={epoch,commands};if(isLeader()&&sim&&leaseOK())body.checkpoint=checkpoint();
+   let body={epoch,commands};if(isLeader()&&sim&&leaseOK())Object.assign(body,{checkpoint:checkpoint(),careers:sim.careers()});
    // keepalive is only safe below the browser's 64 KiB cap.
    try{await call('leave',body,JSON.stringify(body).length<58000);}catch{}
   }

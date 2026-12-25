@@ -4,7 +4,7 @@
 import {RANGE,distance,docked,obstruction,pilotSpeed} from '../../sim.js?v=102';
 import {LAB_SECTOR,LAB_CELL} from '../../lab-geometry.js?v=2-v40';
 import {HIT_RADIUS} from '../pve/domain/behaviors/shared.mjs?v=102';
-import {cargoOf,creditEscort} from '../ships/economy.mjs?v=102';
+import {cargoOf,creditEscort} from '../ships/economy.mjs?v=103';
 
 export const ESCORT_DISTANCE=600;
 const inCell=(p,cell)=>p&&((p.x<LAB_CELL.w)===(cell==='A'));
