@@ -114,7 +114,7 @@ Al reaparecer tienes 3 segundos en los que ni los enemigos ni otros pilotos pued
 
 ## Ranking PvP
 
-El hangar muestra los 20 mejores pilotos en combate entre jugadores (*Player versus Player*). Ganas un punto al derribar a un piloto que vendió carga desde la última vez que alguien cobró por él, así que turnarse para derribarse no suma. [Funcionamiento y límites](docs/cells-multiplayer.md#pvp-ranking).
+El hangar muestra los 20 mejores pilotos en combate entre jugadores (*Player versus Player*). Derribar a un piloto da de 1 a 3 puntos, y 50 créditos por punto: más si va mejor equipado que tú, y ninguno si tu equipo es muy superior. Tiene que haber vendido carga desde la última vez que dio puntos, así que turnarse para derribarse no suma. [Funcionamiento y límites](docs/cells-multiplayer.md#pvp-ranking).
 
 ## Contrato cooperativo: rescate escoltado
 

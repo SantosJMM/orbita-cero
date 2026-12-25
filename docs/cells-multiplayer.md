@@ -108,7 +108,7 @@ revoke a device.
 
 `POST /api/ranking` returns the 20 best careers with at least one PvP kill,
 sorted by points, kills and fewer deaths. A caller who sends their credential
-also gets their own place and balance. A point is a paid bounty, so it needs a
+also gets their own place and balance. Points come from bounties, so they need a
 victim who sold a core since the last bounty on them. Results are saved only
 while two or more pilots with a career belong to the flight. Two cooperating
 browsers can still produce points; the ranking is for friendly play, not prizes.
@@ -155,8 +155,21 @@ fitting; shield impacts and destruction use the existing effects. A
 destroyed pilot may respawn after 2.5 seconds with its modules and earned
 credits intact, and with [3 seconds of protection](cells-ship-loadout.md#protection-after-respawn). Individual PvP kills/deaths are persisted with pilot state,
 separate from NPC rewards. Equipment is never transferred.
-Defeating a pilot pays a 50-credit bounty if that pilot has delivered a core
-since the last bounty paid on them, so repeated defeats earn nothing. Refresh every client before testing PvP.
+Defeating a pilot pays a bounty if that pilot has delivered a core since the
+last bounty paid on them, so repeated defeats earn nothing. The bounty depends
+on the equipment level of both pilots: shield level plus weapon level, plus 1
+for the Saeta or 2 for the Bastión (0 to 8).
+
+| Loser compared with the winner | Points | Credits |
+| --- | ---: | ---: |
+| 4 or more levels above | 3 | 150 |
+| 2 or 3 levels above | 2 | 100 |
+| From 3 levels below to 1 above | 1 | 50 |
+| 4 or more levels below | 0 | 0 |
+
+A defeat without points leaves the bounty in place for someone else. Combat
+damage does not depend on the level. `pvp.bounties` stores points; each paid
+defeat from older versions counts as one. Refresh every client before testing PvP.
 
 Cores aboard a destroyed ship, whoever destroyed it, stay on the map for 55
 seconds. Any living pilot with room in the hold picks them up within 58 units,
