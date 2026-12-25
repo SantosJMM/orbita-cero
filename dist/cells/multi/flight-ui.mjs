@@ -1,9 +1,9 @@
 import {mountCellsView} from '../../ui/cells-view.mjs?v=93';
-import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from '../ships/loadout.mjs?v=100';
-import {fresh} from '../../sim.js?v=102';
+import {DEFAULT_SHIP,DEFAULT_WEAPON,SHIP_PROFILES,WEAPONS,isWeapon} from '../ships/loadout.mjs?v=106';
+import {fresh} from '../../sim.js?v=106';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
-import {forgetRetiredFlights,isRetiredLink,multiLink,multiURL,multiRecovery,openCareer} from './identity.mjs?v=105';
-import {multiTransport} from './transport.mjs?v=105';
+import {forgetRetiredFlights,isRetiredLink,multiLink,multiURL,multiRecovery,openCareer} from './identity.mjs?v=106';
+import {multiTransport} from './transport.mjs?v=106';
 export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}){
  const {model:ui}=mountCellsView(document),dialog=by('cellDialog'),select=by('cellWeapon');
  const intent=multiLink(location.href),retired=isRetiredLink(location.href);
@@ -28,7 +28,7 @@ export function connectNativeCells({by,onState,callsign='Piloto',onPilot=()=>{}}
  for(const [id,w] of Object.entries(WEAPONS))select.append(new Option(w.name,id));
  let previous;try{previous=storage.getItem('orbita.cells.weapon');}catch{}
  select.value=isWeapon(previous)?previous:DEFAULT_WEAPON;
- text('cellHullInfo',pilot.name+' · '+pilot.role+' · Casco '+pilot.hull+' · Escudo '+pilot.shield);
+ text('cellHullInfo','Despegas con la última nave que usaste. La primera es la '+pilot.name+': casco '+pilot.hull+' y escudo '+pilot.shield+'.');
  function weaponInfo(){const w=WEAPONS[select.value];text('cellWeaponInfo',w.damage+' de daño · '+(w.cycle/1000).toLocaleString('es')+' s entre disparos');}
  select.onchange=()=>{try{storage.setItem('orbita.cells.weapon',select.value);}catch{}weaponInfo();};weaponInfo();
  function save(entry){

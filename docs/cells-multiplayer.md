@@ -70,7 +70,7 @@ a new pilot; the creator has to refuse that request.
 
 A flight expires 48 hours after its last activity, but a pilot's career does
 not. [`career.mjs`](../dist/cells/ships/career.mjs) defines what is kept:
-credits earned, defeats, cores sold, module levels and PvP results. Cargo,
+credits earned, defeats, cores sold, module levels, ships and PvP results. Cargo,
 position and the active contract stay in the flight.
 
 - **Identity.** The browser creates a random career id and a 256-bit key in
@@ -88,7 +88,7 @@ position and the active contract stay in the flight.
   writes only the ones that changed, in the same batch as the checkpoint.
 
 The simulator is a player's browser, so the Worker checks every save: totals
-never go down, modules must be affordable, and gains since entering the flight
+never go down, modules and ships must be affordable, and gains since entering the flight
 stay under a generous pace. This limits the damage that a dishonest simulator
 can do; it does not prove that a result really happened. Seats saved before
 this version keep their own progress until their flight expires.

@@ -86,7 +86,19 @@ privada de la instancia desplegada.
 
 ## Equipamiento en Celdas
 
-Cada enemigo que derribas deja un núcleo, y cada núcleo vendido da 50 créditos de juego. En la bodega caben 8. Si te destruyen, sueltas los que llevabas. En la estación puedes subir el escudo y el daño del arma hasta tres niveles, a 150, 400 y 900 créditos cada uno. El amplificador aumenta el daño por disparo un 25, 50 o 75 %, sin cambiar el ciclo. Tus créditos y módulos te acompañan a todos tus vuelos. Con **Llevar mi progreso a otro dispositivo**, en el hangar, usas el mismo piloto en el PC y en el teléfono. Si solo está en un navegador y borras sus datos, lo pierdes. Consulta [las reglas del sistema](docs/cells-economy.md).
+Cada enemigo que derribas deja un núcleo, y cada núcleo vendido da 50 créditos de juego. En la bodega de tu primera nave caben 8. Si te destruyen, sueltas los que llevabas. En la estación puedes subir el escudo y el daño del arma hasta tres niveles, a 150, 400 y 900 créditos cada uno. El amplificador aumenta el daño por disparo un 25, 50 o 75 %, sin cambiar el ciclo. Tus créditos y módulos te acompañan a todos tus vuelos. Con **Llevar mi progreso a otro dispositivo**, en el hangar, usas el mismo piloto en el PC y en el teléfono. Si solo está en un navegador y borras sus datos, lo pierdes. Consulta [las reglas del sistema](docs/cells-economy.md).
+
+## Naves en Celdas
+
+En la estación puedes comprar otras naves. Se paga una vez, son tuyas en todos tus vuelos y cambiar entre ellas es gratis. Tus módulos pasan a la nave que uses.
+
+| Nave | Precio | Casco / escudo | Bodega | Velocidad |
+| --- | ---: | ---: | ---: | ---: |
+| Vigía I | Gratis | 100 / 40 | 8 | Normal |
+| Saeta | 5000 créditos | 80 / 40 | 6 | +20 % |
+| Bastión | 12000 créditos | 180 / 60 | 14 | −12 % |
+
+La Saeta recarga además el Impulso en 4 segundos. [Reglas](docs/cells-ship-loadout.md#ships).
 
 ## Impulso y contratos en Celdas
 

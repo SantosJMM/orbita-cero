@@ -1,19 +1,20 @@
-import {DEFAULT_SHIP,SHIP_PROFILES,guarded,resetFit,startGuard,startWeaponCycle,weaponOf,weaponReady,REINFORCED_SHIELD,isModule} from '../../ships/loadout.mjs?v=100';
+import {guarded,hullOf,isShip,resetFit,startGuard,startWeaponCycle,weaponOf,weaponReady,REINFORCED_SHIELD,isModule} from '../../ships/loadout.mjs?v=106';
 // The authoritative rules. A read-only replica lookup only informs population
 // pacing. Network I/O, message validation, and rendering stay outside this module.
-import {RANGE,docked,distance,obstruction} from '../../../sim.js?v=102';
+import {RANGE,docked,distance,obstruction} from '../../../sim.js?v=106';
 import {LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
-import {WAVE_DELAY,HUNT_DELAY,HUNT_LEVEL,SPAWN_GAP,ALERT_MS,ENEMIES,slots,cell,stats,spawnSlots,slotFor,slotsForSimulation} from './profiles.mjs?v=102';
-import {positions,pilotReturn,near,rangeCell,pickSpawn} from './arena.mjs?v=102';
-import {adoptScout,mobile,newest,offerScout,otherCell,unitCell} from './scout-transfer.mjs?v=102';
-import {enemyStrategies} from './behaviors/index.mjs?v=105';
+import {WAVE_DELAY,HUNT_DELAY,HUNT_LEVEL,SPAWN_GAP,ALERT_MS,ENEMIES,slots,cell,stats,spawnSlots,slotFor,slotsForSimulation} from './profiles.mjs?v=106';
+import {positions,pilotReturn,near,rangeCell,pickSpawn} from './arena.mjs?v=106';
+import {adoptScout,mobile,newest,offerScout,otherCell,unitCell} from './scout-transfer.mjs?v=106';
+import {enemyStrategies} from './behaviors/index.mjs?v=106';
 
-import {purchaseModule} from '../../ships/economy.mjs?v=105';
-import {dangerLevel,returnFactor} from '../../missions/danger.mjs?v=105';
-import {protectCarrier} from '../../missions/escort.mjs?v=105';
+import {purchaseModule,takeShip} from '../../ships/economy.mjs?v=106';
+import {dangerLevel,returnFactor} from '../../missions/danger.mjs?v=106';
+import {protectCarrier} from '../../missions/escort.mjs?v=106';
 
 export const combatCommand=m=>m?.kind==='purchase-shield'?{kind:'purchase-module',module:REINFORCED_SHIELD}:
- m?.kind==='purchase-module'&&isModule(m.module)?{kind:'purchase-module',module:m.module}:m?.kind==='respawn'?{kind:'respawn'}:
+ m?.kind==='purchase-module'&&isModule(m.module)?{kind:'purchase-module',module:m.module}:
+ m?.kind==='take-ship'&&isShip(m.ship)?{kind:'take-ship',ship:m.ship}:m?.kind==='respawn'?{kind:'respawn'}:
  m?.kind==='fire'&&ENEMIES.includes(m.target)&&Number.isSafeInteger(m.life)&&m.life>0?
  {kind:'fire',target:m.target,life:m.life}:null;
 
@@ -53,13 +54,14 @@ export function createCombat({army,waves,gates,readReplica,onBeam,onDefeat=()=>{
  function fire(local,id,cmd,t,owns,absent=null){
   const p=local.pilots[id];if(!p||id===absent)return false;
   if(cmd.kind==='purchase-module')return owns.length>0&&purchaseModule(p,cmd.module);
+  if(cmd.kind==='take-ship')return owns.length>0&&takeShip(p,cmd.ship);
   if(cmd.kind==='respawn'){
    if(p.hp||t<(p.back??0))return false;
    const k=owns.length===1?owns[0]:rangeCell(p,'A')?'A':'B';if(!owns.includes(k))return false;
    const threats=Object.entries(army).filter(([s,d])=>unitCell(s,d)===k&&d.hp).map(([,d])=>d);
    const clearance=q=>Math.min(...threats.map(d=>distance(q,d)),3200);
    const spawn=[...pilotReturn[k]].filter(q=>near(q.x,q.y)).sort((a,b)=>clearance(b)-clearance(a))[0];
-   Object.assign(p,spawn,{hp:SHIP_PROFILES[p.fit?.profile??DEFAULT_SHIP].hull,life:p.life+1,back:0,hurt:0,cool:t+800,x2:null,y2:null,route:null,routeGoal:null,steerUntil:0});
+   Object.assign(p,spawn,{hp:hullOf(p),life:p.life+1,back:0,hurt:0,cool:t+800,x2:null,y2:null,route:null,routeGoal:null,steerUntil:0});
    resetFit(p);startGuard(p);
    return true;
   }

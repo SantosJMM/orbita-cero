@@ -1,7 +1,11 @@
 // Authoritative fitting and combat clocks for Celdas only. The mutable values
 // are plain data; relative timers travel with the ship, not with its simulator.
+// `speed` multiplies the cruise speed, `hold` is the number of cores aboard and
+// `price` is paid once. A ship without a price belongs to every pilot.
 export const SHIP_PROFILES=Object.freeze({
- vigia:Object.freeze({name:'Vigía I',role:'Escolta multipropósito',art:'vigia-i',weaponSlots:1,shieldSlots:1,hull:100,shield:40,shieldDelay:3500,shieldPerSecond:12}),
+ vigia:Object.freeze({name:'Vigía I',role:'Escolta multipropósito',art:'vigia-i',weaponSlots:1,shieldSlots:1,hull:100,shield:40,shieldDelay:3500,shieldPerSecond:12,speed:1,hold:8,boostCooldown:6000,price:0}),
+ saeta:Object.freeze({name:'Saeta',role:'Ataque rápido',art:'saeta',weaponSlots:1,shieldSlots:1,hull:80,shield:40,shieldDelay:3500,shieldPerSecond:12,speed:1.2,hold:6,boostCooldown:4000,price:5000}),
+ bastion:Object.freeze({name:'Bastión',role:'Carguero blindado',art:'bastion',weaponSlots:1,shieldSlots:1,hull:180,shield:60,shieldDelay:3500,shieldPerSecond:12,speed:.88,hold:14,boostCooldown:6000,price:12000}),
 });
 export const WEAPONS=Object.freeze({
  laser:Object.freeze({name:'Láser rápido',damage:20,cycle:520}),
@@ -9,6 +13,24 @@ export const WEAPONS=Object.freeze({
 });
 export const DEFAULT_SHIP='vigia';
 export const DEFAULT_WEAPON='laser';
+export const isShip=id=>typeof id==='string'&&Object.hasOwn(SHIP_PROFILES,id);
+export const MAX_HOLD=Math.max(...Object.values(SHIP_PROFILES).map(s=>s.hold));
+export const MAX_HULL=Math.max(...Object.values(SHIP_PROFILES).map(s=>s.hull));
+const profileOf=ship=>SHIP_PROFILES[ship?.fit?.profile]??SHIP_PROFILES[DEFAULT_SHIP];
+export const hullOf=ship=>profileOf(ship).hull;
+export const holdOf=ship=>profileOf(ship).hold;
+export const speedOf=ship=>profileOf(ship).speed;
+// Bought ships, in catalog order. `fit.ships` exists only after a purchase.
+export const ownsShip=(ships,id)=>isShip(id)&&(!SHIP_PROFILES[id].price||Boolean(ships?.includes(id)));
+export const validShips=ships=>Array.isArray(ships)&&ships.length>0&&new Set(ships).size===ships.length&&
+ ships.every(id=>isShip(id)&&SHIP_PROFILES[id].price>0);
+export const shipsPrice=ships=>(ships??[]).reduce((sum,id)=>sum+SHIP_PROFILES[id].price,0);
+// Moves the pilot, modules and damage to another ship they own.
+export function boardShip(ship,id){
+ const f=ship.fit,hull=ship.hp/hullOf(ship),charge=f.shield/shieldCapacity(f);
+ f.profile=id;
+ ship.hp=hull*hullOf(ship);f.shield=charge*shieldCapacity(f);
+}
 export const REINFORCED_SHIELD='reinforced';
 export const WEAPON_AMPLIFIER='amplifier';
 // One catalog defines fitting slots, benefits and station prices. The IDs and
@@ -47,6 +69,7 @@ export function shieldContact(ship,source){
 
 export function readFit(fit){
  if(!fit||typeof fit.profile!=='string'||!Object.hasOwn(SHIP_PROFILES,fit.profile)||!isWeapon(fit.weapon))return null;
+ if(fit.ships!==undefined&&!validShips(fit.ships)||!ownsShip(fit.ships,fit.profile))return null;
  for(const field of ['shieldModule','weaponModule']){
   const id=fit[field];
   if(id!==undefined&&(!isModule(id)||MODULES[id].field!==field))return null;
@@ -58,6 +81,7 @@ export function readFit(fit){
  // Optional presentation metadata: older clients and checkpoints still work.
  const bearing=fit.shieldBearing;
  return {profile,weapon,shield,shieldWait,weaponWait,shieldFlash,
+  ...(fit.ships?{ships:[...fit.ships]}:{}),
   ...Object.fromEntries(equippedModules(fit).map(id=>[MODULES[id].field,id])),
   ...Object.fromEntries([['boostLeft',BOOST_MS],['boostWait',BOOST_COOLDOWN],['guardLeft',GUARD_MS]].filter(([key,max])=>fit[key]>0&&fit[key]<=max).map(([key])=>[key,fit[key]])),
   ...(shieldFlash>0&&within(bearing,-Math.PI,Math.PI)?{shieldBearing:bearing}:{})};
@@ -120,13 +144,14 @@ export function startWeaponCycle(ship,t){
 export const canBoost=ship=>Boolean(ship?.hp&&ship.fit&&!ship.fit.boostWait&&ship.x2!=null);
 export function startBoost(ship){
  if(!canBoost(ship))return false;
- Object.assign(ship.fit,{boostLeft:BOOST_MS,boostWait:BOOST_COOLDOWN});
+ Object.assign(ship.fit,{boostLeft:BOOST_MS,boostWait:profileOf(ship).boostCooldown});
  return true;
 }
 export function resetFit(ship){
  if(!ship.fit)return;
- const modules=equippedModules(ship.fit);
+ const modules=equippedModules(ship.fit),{ships}=ship.fit;
  ship.fit=newFit(ship.fit);
+ if(ships)ship.fit.ships=ships;
  for(const id of modules)ship.fit[MODULES[id].field]=id;
  ship.fit.shield=shieldCapacity(ship.fit);
  ship.fit.weaponWait=800;

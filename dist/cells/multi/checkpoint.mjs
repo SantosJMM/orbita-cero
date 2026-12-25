@@ -2,9 +2,9 @@
 // that a later simulator could not load; browsers apply the same check before
 // they restore one. These rules protect the format, not fair play.
 import {readContracts} from '../missions/contracts.mjs?v=98';
-import {readDanger} from '../missions/danger.mjs?v=105';
-import {isCareer} from '../ships/career.mjs?v=103';
-import {readFit} from '../ships/loadout.mjs?v=100';
+import {readDanger} from '../missions/danger.mjs?v=106';
+import {isCareer} from '../ships/career.mjs?v=106';
+import {MAX_HOLD,MAX_HULL,hullOf,readFit} from '../ships/loadout.mjs?v=106';
 
 // Frame numbers advance about 20 times per second and are saved twice per
 // second, so an honest step stays far below this limit.
@@ -39,13 +39,13 @@ const core=shape({slot:v=>ENEMY_SLOT.test(v),life,...place,carried:flag,escorted
 const progress=v=>shape({
  kills:count,delivered:count,lastLife:lives,
  // `core` comes from checkpoints made before ships had a hold.
- cores:optional(list(core,14)),core:optional(core),
+ cores:optional(list(core,MAX_HOLD+6)),core:optional(core),
  looted:optional(count),
  escort:v=>v===undefined||shape({count,lastCore:lives})(v),
  escortedDeliveries:optional(count),
 })(v)&&readContracts(v)!==null&&readDanger(v)!==null;
-const ship=shape({
- ...place,slot:v=>v==='a'||v==='b',a:number,hp:between(0,100),life,
+const vessel=shape({
+ ...place,slot:v=>v==='a'||v==='b',a:number,hp:between(0,MAX_HULL),life,
  x2:optional(place.x),y2:optional(place.y),route,routeGoal:optional(point),
  seen:optional(number),steerUntil:optional(number),cool:optional(number),hurt:optional(number),back:optional(number),
  fit:v=>readFit(v)!==null,
@@ -53,6 +53,7 @@ const ship=shape({
  career:v=>v===undefined||shape({claim:life,base:isCareer})(v),
  pvp:v=>v===undefined||shape({kills:count,deaths:count,bounties:optional(count),claimed:optional(count)})(v),
 });
+const ship=v=>vessel(v)&&v.hp<=hullOf(v);
 const enemy=shape({
  ...place,a:number,hp:between(0,1000),life,home:optional(point),route,
  patrol:optional(v=>[0,1,2,3].includes(v)),owner:optional(v=>CELL.test(v)),handoff:optional(count),

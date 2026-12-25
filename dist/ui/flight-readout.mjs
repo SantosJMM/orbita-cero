@@ -1,11 +1,11 @@
-import {projectEscortReadout} from './escort-readout.mjs?v=105';
-import {salvageGoal} from '../cells/pvp/domain/loot.mjs?v=105';
-import {pvpOf,cargoOf,cargoValue,waitingOf,BOUNTY_CREDITS,bountyOn,creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=105';
+import {projectEscortReadout} from './escort-readout.mjs?v=106';
+import {salvageGoal} from '../cells/pvp/domain/loot.mjs?v=106';
+import {pvpOf,cargoOf,cargoValue,waitingOf,BOUNTY_CREDITS,bountyOn,creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=106';
 import {sectorTitle} from '../sectors.js?v=3-v40';
-import {HOLD,RANGE,docked} from '../sim.js?v=102';
+import {RANGE,docked} from '../sim.js?v=106';
 import {contractOf} from '../cells/missions/contracts.mjs?v=98';
-import {MAX_LEVEL,dangerLevel,pendingCredits} from '../cells/missions/danger.mjs?v=105';
-import {canBoost,guarded} from '../cells/ships/loadout.mjs?v=100';
+import {MAX_LEVEL,dangerLevel,pendingCredits} from '../cells/missions/danger.mjs?v=106';
+import {canBoost,guarded,holdOf,hullOf} from '../cells/ships/loadout.mjs?v=106';
 import {LAB_CELL} from '../lab-geometry.js?v=2-v40';
 
 // Presentation only. Consumes the visible sector snapshot; never mutates it.
@@ -25,7 +25,7 @@ export function projectFlightReadout({
  text.self=own?(demo&&!playableCells?'Azul · piloto automático':ownCallsign):'Sin nave asignada';
  const banner=playableCells?'Sector 03 · Espacio abierto':sectorTitle(sector.id)+' · '+sector.name;
  text.sectorLabel=banner;
- text.hullText=own?Math.ceil(own.hp)+'%':'—';
+ text.hullText=own?Math.ceil(own.hp/hullOf(own)*100)+'%':'—';
  const partner=state.partnerSector;
  hidden.partnerSector=playableCells||partner==null;
  if(partner!=null)text.partnerSector=inCellLab?'Compañero · mismo mapa':'Compañero · '+sectorTitle(partner);
@@ -49,7 +49,7 @@ export function projectFlightReadout({
  const routeLabel=nav&&!steering&&own.route?.length>1?nav+' · '+own.route.length+' tramos':nav;
  hidden.navigation=!nav;
  text.navigation=routeLabel??'';
- value.hp=own?.hp??0;
+ value.hp=own?own.hp/hullOf(own)*100:0;
  text.score=state.score.a+' : '+state.score.b;
  hidden.pvpStats=!playableCells;
  const pvp=pvpOf(own);
@@ -112,7 +112,7 @@ export function projectFlightReadout({
   text.contractPay='+'+contract.pay+' cr.';
   text.contractLine=contract.line+(contract.goal>1?' · '+contract.count+' de '+contract.goal:'');
   const goal=salvageGoal(own,state.loot);
-  text.salvageStatus=(carried?'Bodega '+carried+'/'+HOLD+' · '+cargoValue(own)+' cr. '+(carried===HOLD?'Está llena.':waiting?waiting+' por recoger.':''):
+  text.salvageStatus=(carried?'Bodega '+carried+'/'+holdOf(own)+' · '+cargoValue(own)+' cr. '+(carried>=holdOf(own)?'Está llena.':waiting?waiting+' por recoger.':''):
    waiting?(waiting>1?'Tienes '+waiting+' núcleos por recoger.':'Tienes un núcleo por recoger.'):
    goal?'Hay un núcleo suelto: recógelo antes que otro piloto':
    'Derriba drones y recoge sus núcleos');
