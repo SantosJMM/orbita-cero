@@ -1,11 +1,11 @@
 // Private-flight salvage. Only the simulator that owns a seat can change it.
 // The same pilot record carries cargo, receipts and fitting through a handoff.
-import {HOLD,distance,docked} from '../../sim.js?v=102';
+import {distance,docked} from '../../sim.js?v=106';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
-import {slots} from '../pve/domain/profiles.mjs?v=102';
+import {slots} from '../pve/domain/profiles.mjs?v=106';
 import {contractCredits,readContracts} from '../missions/contracts.mjs?v=98';
-import {dangerCredits,readDanger} from '../missions/danger.mjs?v=105';
-import {MODULES,REINFORCED_SHIELD,isModule,moduleLevel} from './loadout.mjs?v=100';
+import {dangerCredits,readDanger} from '../missions/danger.mjs?v=106';
+import {MAX_HOLD,MODULES,REINFORCED_SHIELD,SHIP_PROFILES,boardShip,holdOf,isModule,isShip,moduleLevel,ownsShip,shipsPrice} from './loadout.mjs?v=106';
 
 export const CORE_CREDITS=50;
 export const ESCORT_CREDITS=25;
@@ -54,7 +54,7 @@ export function readProgress(raw){
  const missions=readContracts(raw),risk=readDanger(raw);
  if(!missions||!risk)return null;
  const cores=raw.cores;
- if(!Array.isArray(cores)||cores.length>HOLD+WAITING||cores.filter(c=>c?.carried).length>HOLD)return null;
+ if(!Array.isArray(cores)||cores.length>MAX_HOLD+WAITING||cores.filter(c=>c?.carried).length>MAX_HOLD)return null;
  const own=cores.filter(c=>!c?.looted);
  if(raw.delivered+own.length>raw.kills||new Set(own.map(c=>c?.slot+':'+c?.life)).size<own.length)return null;
  for(const c of cores)if(!c||!ownSlot(c.slot)||!Number.isSafeInteger(c.life)||c.life<1||
@@ -84,7 +84,7 @@ export function salvage(ship,slot,enemy){
 export function settleSalvage(ship){
  const p=ship.progress;
  if(!p?.cores.length||!ship.hp)return 0;
- let room=HOLD-cargoOf(ship).length;
+ let room=holdOf(ship)-cargoOf(ship).length;
  for(const c of p.cores)if(!c.carried&&room>0&&distance(ship,c)<=58){c.carried=true;room--;}
  if(!docked(ship,LAB_SECTOR))return 0;
  const sold=cargoOf(ship);
@@ -116,9 +116,9 @@ export function creditEscort(escort,carrier){
  c.escorted=true;
  return true;
 }
-// An installed level includes the price of every level below it.
+// An installed level includes the price of every level below it. Bought ships stay bought.
 export const spentCredits=fit=>Object.values(MODULES).reduce((total,item)=>
- total+(item.level<=moduleLevel(fit,item.field)?item.price:0),0);
+ total+(item.level<=moduleLevel(fit,item.field)?item.price:0),shipsPrice(fit?.ships));
 export const deliveriesOf=ship=>(ship?.progress?.delivered??0)+(ship?.progress?.looted??0);
 // A defeated pilot is worth a bounty only after a delivery since the last
 // one, so two pilots cannot trade defeats for credits.
@@ -140,6 +140,7 @@ export const careerOf=ship=>({
  kills:ship.career.base.kills+(ship.progress?.kills??0),
  delivered:ship.career.base.delivered+deliveriesOf(ship),
  shield:moduleLevel(ship.fit,'shieldModule'),weapon:moduleLevel(ship.fit,'weaponModule'),
+ ...(ship.fit.ships?{ships:ship.fit.ships,ship:ship.fit.profile}:{}),
  pvp:pvpOf(ship),
 });
 
@@ -158,6 +159,25 @@ export function moduleOffer(ship,id){
 export function purchaseModule(ship,id){
  if(moduleOffer(ship,id)!=='ready')return false;
  ship.fit[MODULES[id].field]=id;
+ return true;
+}
+// Buying a ship boards it at once; changing to an owned one is free. Both need
+// the station, where the hold has already been sold.
+export function shipOffer(ship,id){
+ if(!isShip(id)||!ship?.fit)return 'unavailable';
+ if(ship.fit.profile===id)return 'active';
+ const owned=ownsShip(ship.fit.ships,id);
+ if(!ship.hp)return 'defeated';
+ if(!owned&&creditsOf(ship)<SHIP_PROFILES[id].price)return 'funds';
+ if(!docked(ship,LAB_SECTOR))return 'station';
+ return owned?'owned':'ready';
+}
+export function takeShip(ship,id){
+ const offer=shipOffer(ship,id);
+ if(offer!=='ready'&&offer!=='owned')return false;
+ if(offer==='ready')ship.fit.ships=Object.keys(SHIP_PROFILES).filter(x=>x===id||ship.fit.ships?.includes(x));
+ settleSalvage(ship);
+ boardShip(ship,id);
  return true;
 }
 export const purchaseShield=ship=>purchaseModule(ship,REINFORCED_SHIELD);

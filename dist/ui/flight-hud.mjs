@@ -1,5 +1,5 @@
 import {ids,mountView} from './reactive-view.mjs?v=1';
-import {projectFlightReadout} from './flight-readout.mjs?v=105';
+import {projectFlightReadout} from './flight-readout.mjs?v=106';
 
 export function mountFlightHud(root){
  const view=mountView(root,{

@@ -1,9 +1,11 @@
 // PvP ranking and saved career on the hangar page. Names come from other
 // pilots, so they are only ever written as text.
+import {DEFAULT_SHIP,SHIP_PROFILES} from '../cells/ships/loadout.mjs?v=106';
+
 const levelName=(n,basic)=>[basic,'I','II','III'][n];
 const cell=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el;};
 const plural=(n,one,many)=>n+' '+(n===1?one:many);
-export const careerLine=me=>me?me.credits.toLocaleString('es')+' cr. · '+plural(me.delivered,'núcleo vendido','núcleos vendidos')+
+export const careerLine=me=>me?'Nave '+(SHIP_PROFILES[me.ship]??SHIP_PROFILES[DEFAULT_SHIP]).name+' · '+me.credits.toLocaleString('es')+' cr. · '+plural(me.delivered,'núcleo vendido','núcleos vendidos')+
  ' · Escudo '+levelName(me.shield,'básico')+' · Arma '+levelName(me.weapon,'básica'):'';
 export function placeLine({top,me}){
  if(!top.length)return 'Aún no hay duelos. Derriba a otro piloto y serás el primero.';

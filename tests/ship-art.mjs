@@ -8,8 +8,9 @@ import {enemyBrief,enemyProfiles} from '../dist/cells/pve/domain/profiles.mjs';
 test('ship art maps all profiles and pilot liveries to transparent preloaded PNGs',async()=>{
  const files=new Map();preloadShipArt({image:(id,url)=>files.set(id,url)});
  const keys=[...['a','b','labA','labB'].map(s=>artFor('pilot',s,'vigia')),
+  ...['saeta','bastion'].flatMap(p=>['a','b'].map(s=>artFor('pilot',s,p))),
   ...Object.keys(enemyProfiles).map(k=>artFor(k))];
- assert.equal(new Set(keys).size,7);assert.equal(files.size,7);
+ assert.equal(new Set(keys).size,11);assert.equal(files.size,11);
  for(const k of keys){
   const uri=new URL(files.get(k));assert.equal(uri.search,'?v=2');
   const b=await readFile(uri);

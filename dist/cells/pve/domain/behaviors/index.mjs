@@ -1,6 +1,6 @@
-import {stepGuard} from './guard.mjs?v=105';
-import {stepScout} from './scout.mjs?v=105';
-import {stepInterceptor} from './interceptor.mjs?v=105';
+import {stepGuard} from './guard.mjs?v=106';
+import {stepScout} from './scout.mjs?v=106';
+import {stepInterceptor} from './interceptor.mjs?v=106';
 
 // The authoritative tick delegates here once. None of the strategies knows
 // about the other strategies, Phaser, the network, or how a slot ID is spelled.

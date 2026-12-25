@@ -1,7 +1,7 @@
 # Celdas ship fitting
 
-A new Celdas flight starts with the Vigía I hull (100 hull points) and the
-Blue Shield (40 points). Each pilot chooses a primary weapon before creating
+A new pilot starts with the Vigía I hull (100 hull points) and the
+Blue Shield (40 points); later flights start in the last ship used. Each pilot chooses a primary weapon before creating
 or joining a flight. Each seat retains its initial choice for that flight.
 
 | Weapon | Damage per hit | Minimum time between shots |
@@ -28,10 +28,26 @@ continue to load with the original weapon damage until a module is purchased.
 
 Validation: node --test tests/cells-ship-loadout.mjs tests/cells-multi.mjs.
 
+## Ships
+
+`SHIP_PROFILES` in [`loadout.mjs`](../dist/cells/ships/loadout.mjs) defines hull,
+shield, hold, speed, boost cooldown and price. [The capability table](ship-capabilities.md)
+compares them. The command `take-ship` buys a ship the first time and changes to
+it at no cost afterwards. It needs the station, where the hold is sold first.
+
+- Modules work in every ship. Damage and shield charge keep their percentage,
+  so a change of ship never repairs.
+- `fit.ships` lists the bought ships and `fit.profile` the one in use. A fitting
+  with a priced ship that is not in the list is not valid.
+- Both travel in the permanent career (`ships`, `ship`). Careers saved before
+  ships existed stay valid and own only the Vigía I.
+- A browser that still runs older code does not know these ships. Every pilot
+  must reload after an update.
+
 ## Boost
 
 **Impulso** (key E) multiplies the ship's speed by 2.4 for 0.4 seconds and is
-ready again after 6 seconds. It needs a course, works with a core aboard and
+ready again after 6 seconds (4 in the Saeta). It needs a course, works with a core aboard and
 resets on respawn. Enemies aim for the cruise course, so a boost during their
 charge makes the shot miss. The simulator keeps both timers in the fitting
 (`boostLeft`, `boostWait`), only while they run. It exists only in Celdas.

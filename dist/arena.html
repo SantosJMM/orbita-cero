@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" data-flight-reveal="waiting"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Órbita Cero · Vuelo</title><link rel="stylesheet" href="./flight-hud.css?v=97"><link rel="stylesheet" href="./station-shop.css?v=85"><link rel="stylesheet" href="./flight-panels.css?v=99"><link rel="icon" type="image/svg+xml" href="./favicon.svg"></head><body>
+<html lang="es" data-flight-reveal="waiting"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Órbita Cero · Vuelo</title><link rel="stylesheet" href="./flight-hud.css?v=97"><link rel="stylesheet" href="./station-shop.css?v=106"><link rel="stylesheet" href="./flight-panels.css?v=99"><link rel="icon" type="image/svg+xml" href="./favicon.svg"></head><body>
 <svg class="svg-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
 <symbol id="i-station" viewBox="0 0 24 24"><path d="M12 2 3.5 7v10l8.5 5 8.5-5V7L12 2Z"/><circle cx="12" cy="12" r="4"/><path d="M12 2v6m0 8v6M3.5 7l5 3m7 4 5 3M3.5 17l5-3m7-4 5-3"/></symbol>
 <symbol id="i-portal" viewBox="0 0 24 24"><path d="M7 3H4v18h3m10-18h3v18h-3M8 12h8m-4-4 4 4-4 4"/></symbol>
@@ -157,11 +157,12 @@
  <div class="stationShopBody">
   <nav class="stationFilters" aria-label="Categorías de equipamiento">
    <button type="button" data-shop-filter="all" aria-pressed="true">Todo</button>
+   <button type="button" data-shop-filter="ships" aria-pressed="false">Naves</button>
    <button type="button" data-shop-filter="weapons" aria-pressed="false">Armamento</button>
    <button type="button" data-shop-filter="defense" aria-pressed="false">Defensa</button>
    <button type="button" data-shop-filter="systems" aria-pressed="false">Sistemas</button>
   </nav>
-  <div class="stationCatalogBar"><div><h3>Catálogo de módulos</h3><p>Mejora tu nave con los créditos que ganas jugando.</p></div><span class="stationDock"><span aria-hidden="true">●</span> Zona segura</span></div>
+  <div class="stationCatalogBar"><div><h3>Catálogo</h3><p>Compra módulos y naves con los créditos que ganas jugando.</p></div><span class="stationDock"><span aria-hidden="true">●</span> Zona segura</span></div>
   <div class="stationCatalog">
    <article class="stationItem itemDefense" data-shop-category="defense">
     <div class="stationItemArt"><svg aria-hidden="true"><use href="./art/shop/equipment.svg#shield"/></svg><span id="shieldBadge" class="itemTag">Disponible</span></div>
@@ -172,6 +173,21 @@
     <div class="stationItemArt"><svg aria-hidden="true"><use href="./art/shop/equipment.svg#amplifier"/></svg><span id="weaponBadge" class="itemTag">Disponible</span></div>
     <div class="stationItemInfo"><span class="itemClass">ARMAMENTO · MÓDULO</span><h4 id="weaponItemName">Amplificador de arma</h4><p>Aumenta el daño de tu arma equipada sin cambiar su cadencia.</p><div class="itemStat"><span>Daño por disparo</span><strong id="weaponBonus"></strong></div></div>
     <div class="stationItemAction"><strong id="weaponPrice"></strong><button id="buyWeapon" type="button" aria-describedby="weaponShopHint" disabled>Potenciar arma</button><span id="weaponShopHint" role="status"></span></div>
+   </article>
+   <article class="stationItem itemShip" data-shop-category="ships">
+    <div class="stationItemArt"><img src="./art/ships/vigia-i.png?v=2" alt="" width="128" height="128"><span id="vigiaBadge" class="itemTag"></span></div>
+    <div class="stationItemInfo"><span class="itemClass">NAVE · EQUILIBRADA</span><h4>Vigía I</h4><p>Tu primera nave. Sirve para todo.</p><p id="vigiaStats" class="shipStats"></p></div>
+    <div class="stationItemAction"><strong id="vigiaPrice"></strong><button id="takeVigia" type="button" aria-describedby="vigiaHint" disabled>Usar esta nave</button><span id="vigiaHint" role="status"></span></div>
+   </article>
+   <article class="stationItem itemShip" data-shop-category="ships">
+    <div class="stationItemArt"><img src="./art/ships/saeta.png?v=2" alt="" width="128" height="128"><span id="saetaBadge" class="itemTag"></span></div>
+    <div class="stationItemInfo"><span class="itemClass">NAVE · RÁPIDA</span><h4>Saeta</h4><p>Alcanza y escapa mejor. Impulso listo cada 4 s, pero lleva menos carga.</p><p id="saetaStats" class="shipStats"></p></div>
+    <div class="stationItemAction"><strong id="saetaPrice"></strong><button id="takeSaeta" type="button" aria-describedby="saetaHint" disabled>Usar esta nave</button><span id="saetaHint" role="status"></span></div>
+   </article>
+   <article class="stationItem itemShip" data-shop-category="ships">
+    <div class="stationItemArt"><img src="./art/ships/bastion.png?v=2" alt="" width="128" height="128"><span id="bastionBadge" class="itemTag"></span></div>
+    <div class="stationItemInfo"><span class="itemClass">NAVE · CARGUERO</span><h4>Bastión</h4><p>Aguanta mucho y llena una bodega enorme, a cambio de velocidad.</p><p id="bastionStats" class="shipStats"></p></div>
+    <div class="stationItemAction"><strong id="bastionPrice"></strong><button id="takeBastion" type="button" aria-describedby="bastionHint" disabled>Usar esta nave</button><span id="bastionHint" role="status"></span></div>
    </article>
    <article class="stationItem itemDefense comingSoon" data-shop-category="defense">
     <div class="stationItemArt"><svg aria-hidden="true"><use href="./art/shop/equipment.svg#capacitor"/></svg><span class="itemTag">Próximamente</span></div>
@@ -195,7 +211,7 @@
    </article>
   </div>
  </div>
- <footer class="stationShopFoot"><span>Los módulos se instalan en cuanto los compras.</span><span id="shopReceipt" role="status" aria-live="polite"></span></footer>
+ <footer class="stationShopFoot"><span>Todo lo que compras es tuyo en todos tus vuelos.</span><span id="shopReceipt" role="status" aria-live="polite"></span></footer>
 </dialog>
 <dialog id="pairDialog" class="plate" aria-labelledby="pairTitle">
 <header class="pairHead"><h2 id="pairTitle">Partida en red</h2><button id="pairBack" type="button" autofocus>Volver al juego</button></header>
@@ -291,4 +307,4 @@
 </div>
 </dialog>
 <div id="labFlag" hidden><span id="labFlagLabel">LABORATORIO · SIN PROGRESO REAL</span> <span id="labHudCredits">· 0 créditos de prueba</span></div>
-<script type="module" src="./boot-flight.js?v=105"></script></body></html>
+<script type="module" src="./boot-flight.js?v=106"></script></body></html>

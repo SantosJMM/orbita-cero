@@ -1,4 +1,4 @@
-import {SHIELD_FLASH_MS,guarded,SHIELD_VISUAL_RADIUS,shieldCapacity} from '../cells/ships/loadout.mjs?v=100';
+import {SHIELD_FLASH_MS,guarded,SHIELD_VISUAL_RADIUS,shieldCapacity} from '../cells/ships/loadout.mjs?v=106';
 import {bake} from './phaser-shapes.js?v=1';
 
 const ARC='orbita-shield-arc-v3', THRUST='orbita-vigia-thrust-v1', FRAME=96, radius=SHIELD_VISUAL_RADIUS;

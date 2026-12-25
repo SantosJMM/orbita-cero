@@ -1,18 +1,19 @@
 import {blankPilotStats,recordDroneHit,recordCoreDelivery} from './pilot-stats.js?v=1';
 import {clearLeg,routeTo,planWaypoint} from './nav.js?v=7';
+import {holdOf,hullOf,speedOf} from './cells/ships/loadout.mjs?v=106';
 import {LAB_SECTOR} from './lab-geometry.js?v=2-v40';
 import {W,H,DOCK,ROCKS,sectorOf} from './sectors.js?v=3-v40';
 export {W,H,DOCK,ROCKS};
 export const RANGE=430;
 export const SHIP_SPEED=290,CORE_SPEED=182,SALVAGE_SPEED=200;
-// Cores that fit in one ship. Each one aboard takes an equal part of the
+// Cores that fit in one ship of a two-pilot room. Celdas ships have their own hold. Each one aboard takes an equal part of the
 // speed, so only a full hold flies at CORE_SPEED or SALVAGE_SPEED.
 export const HOLD=8;
-const loaded=(full,cores)=>SHIP_SPEED-(SHIP_SPEED-full)*Math.min(1,cores/HOLD);
+const loaded=(full,cores,hold=HOLD)=>SHIP_SPEED-(SHIP_SPEED-full)*Math.min(1,cores/hold);
 // Two-pilot rooms store their shared cores in the sector; Celdas stores each pilot's own.
 export const aboard=(s,id)=>(s.cores??[]).filter(c=>c.carrier===id).length;
 export const cruiseSpeed=(p,sectorCores=0)=>sectorCores?loaded(CORE_SPEED,sectorCores):
- loaded(SALVAGE_SPEED,p.progress?.cores?.filter(c=>c.carried).length??0);
+ loaded(SALVAGE_SPEED,p.progress?.cores?.filter(c=>c.carried).length??0,holdOf(p))*speedOf(p);
 // Several cores released by one ship land around it instead of in one pile.
 export const scatter=(p,i)=>i?{x:clamp(p.x+Math.cos(i*2.4)*26,34,3166),y:clamp(p.y+Math.sin(i*2.4)*26,34,1966)}:{x:p.x,y:p.y};
 export const BOOST=2.4;
@@ -164,7 +165,7 @@ export function tick(s,dt,t){
     p.a+=Math.atan2(Math.sin(a-p.a),Math.cos(a-p.a))*Math.min(1,dt*10);
    }
   }
-  if(docked(p,s.sector))p.hp=Math.min(100,p.hp+dt*18);
+  if(docked(p,s.sector))p.hp=Math.min(hullOf(p),p.hp+dt*18);
  }
  updateCores(s,t);
  updateDrone(s,dt,t);

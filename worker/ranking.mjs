@@ -1,4 +1,5 @@
 import {spentOf} from '../dist/cells/ships/career.mjs';
+import {DEFAULT_SHIP} from '../dist/cells/ships/loadout.mjs';
 import {fail, fingerprint, json, readBounded, secret, uuid} from './http.mjs';
 
 const TOP = 20;
@@ -51,5 +52,5 @@ export async function handleRanking(req, db) {
    ).n;
  const credits = Math.max(0, earned - spentOf({shield, weapon, ...rest}));
  const {points, kills, deaths, name} = own;
- return json({top, me: {place, name, points, kills, deaths, credits, delivered, shield, weapon}});
+ return json({top, me: {place, name, points, kills, deaths, credits, delivered, shield, weapon, ship: rest.ship ?? DEFAULT_SHIP}});
 }

@@ -20,7 +20,7 @@ test('the ranking sorts by points, marks the reader and keeps identifiers privat
   {place:1,name:'Beto',points:3,kills:3,deaths:4,self:false},
   {place:2,name:'Ana',points:1,kills:5,deaths:2,self:true},
  ]);
- assert.deepEqual(seen.me,{place:2,name:'Ana',points:1,kills:5,deaths:2,credits:200,delivered:4,shield:0,weapon:0});
+ assert.deepEqual(seen.me,{place:2,name:'Ana',points:1,kills:5,deaths:2,credits:200,delivered:4,shield:0,weapon:0,ship:'vigia'});
  assert.equal((await ranking(carla)).me.place,null);
  assert.ok(!JSON.stringify(seen).includes(ana.career.id)&&!JSON.stringify(seen).includes(beto.career.id));
  // Outside the visible list, the pilot still learns their place.
@@ -28,5 +28,5 @@ test('the ranking sorts by points, marks the reader and keeps identifiers privat
  for(let i=0;i<25;i++)add.run(crypto.randomUUID());
  const low=await ranking(ana);
  assert.equal(low.top.length,20);assert.equal(low.me.place,27);assert.match(placeLine(low),/puesto 27 con 1 punto\./);
- assert.equal(careerLine(seen.me),'200 cr. · 4 núcleos vendidos · Escudo básico · Arma básica');
+ assert.equal(careerLine(seen.me),'Nave Vigía I · 200 cr. · 4 núcleos vendidos · Escudo básico · Arma básica');
 });

@@ -1,15 +1,21 @@
 // The terminal is presentation only. The simulator validates and applies every
 // purchase; a catalog preview can never become a gameplay command.
 import {ids,mountView} from './reactive-view.mjs?v=1';
-import {MODULES,MAX_LEVEL,moduleAt,moduleLevel,shieldCapacity,weaponOf} from '../cells/ships/loadout.mjs?v=100';
-import {CORE_CREDITS,creditsOf,moduleOffer} from '../cells/ships/economy.mjs?v=105';
-import {docked} from '../sim.js?v=102';
+import {MODULES,MAX_LEVEL,SHIP_PROFILES,moduleAt,moduleLevel,shieldCapacity,weaponOf} from '../cells/ships/loadout.mjs?v=106';
+import {CORE_CREDITS,creditsOf,moduleOffer,shipOffer} from '../cells/ships/economy.mjs?v=106';
+import {docked} from '../sim.js?v=106';
 import {LAB_SECTOR} from '../lab-geometry.js?v=2-v40';
 
 const products=Object.freeze([
  {field:'shieldModule',action:'Reforzar escudo',bonus:'shieldBonus',button:'buyShield',hint:'shieldShopHint',price:'shieldPrice',badge:'shieldBadge'},
  {field:'weaponModule',action:'Potenciar arma',bonus:'weaponBonus',button:'buyWeapon',hint:'weaponShopHint',price:'weaponPrice',badge:'weaponBadge'},
 ]);
+const title=id=>id[0].toUpperCase()+id.slice(1);
+const ships=Object.freeze(Object.keys(SHIP_PROFILES).map(id=>({id,button:'take'+title(id),price:id+'Price',badge:id+'Badge',hint:id+'Hint',stats:id+'Stats'})));
+export function shipStats(id){
+ const s=SHIP_PROFILES[id],pace=Math.round((s.speed-1)*100);
+ return 'Casco '+s.hull+' · Escudo '+s.shield+' · Bodega '+s.hold+' · Velocidad '+(pace?(pace>0?'+':'−')+Math.abs(pace)+' %':'normal');
+}
 export function canAccessStation({playableCells,own,sector,demo}){
  return Boolean(playableCells&&sector===LAB_SECTOR&&own?.hp>0&&own.fit&&
   demo?.run&&demo.leaseOK&&(demo.ready||(demo.solo&&demo.solo.side===demo.side))&&docked(own,sector));
@@ -38,17 +44,28 @@ export function projectStationShop(context,pending=null){
    offer==='funds'?(isShield&&balance===0?'Vende un núcleo para ganar '+CORE_CREDITS+' créditos.':'Faltan '+(item.price-balance)+' cr.'):
    !allowed?'Solo puedes comprar en la estación.':offer==='ready'?(level?'Listo para instalar. '+installed+'.':'Listo para instalar.'):'No puedes instalar este módulo ahora.';
  }
+ for(const {id,button,price,badge,hint,stats} of ships){
+  const offer=shipOffer(own,id),cost=SHIP_PROFILES[id].price,waiting=pending===id,mine=offer==='active'||offer==='owned'||!cost||Boolean(own?.fit?.ships?.includes(id));
+  text[stats]=shipStats(id);
+  text[price]=mine?'Tuya':cost+' cr.';
+  text[badge]=offer==='active'?'En uso':mine?'En tu hangar':'Disponible';
+  disabled[button]=!allowed||pending!==null||!['ready','owned'].includes(offer);
+  text[button]=waiting?'Preparando…':offer==='active'?'Nave en uso':mine?'Usar esta nave':'Comprar · '+cost+' cr.';
+  text[hint]=waiting?'Preparando la nave…':offer==='active'?'Vuelas con ella ahora.':offer==='defeated'?'Reaparece antes de cambiar de nave.':
+   offer==='funds'?'Faltan '+(cost-balance)+' cr.':!allowed?'Solo puedes cambiar de nave en la estación.':'Tus módulos pasan a esta nave.';
+ }
  return {text,disabled};
 }
+export const mayTakeShip=(context,id)=>canAccessStation(context)&&['ready','owned'].includes(shipOffer(context.own,id));
 export function mayPurchase(context,module){
  return canAccessStation(context)&&moduleOffer(context.own,module)==='ready';
 }
 
-export function mountStationShop(root,{context,onOpen,onPurchase,onForcedClose,clock=Date.now}){
+export function mountStationShop(root,{context,onOpen,onPurchase,onShip,onForcedClose,clock=Date.now}){
  const dialog=root.getElementById('stationShop'),open=root.getElementById('openStationShop');
  const view=mountView(root,{
-  text:ids('stationAccessHint','shopBalance','shieldPrice','weaponPrice','shieldBadge','weaponBadge','shieldBonus','weaponBonus','buyShield','buyWeapon','shieldShopHint','weaponShopHint','shopReceipt'),
-  disabled:ids('openStationShop','buyShield','buyWeapon'),
+  text:ids('stationAccessHint','shopBalance','shieldPrice','weaponPrice','shieldBadge','weaponBadge','shieldBonus','weaponBonus','buyShield','buyWeapon','shieldShopHint','weaponShopHint','shopReceipt',...ships.flatMap(s=>[s.button,s.price,s.badge,s.hint,s.stats])),
+  disabled:ids('openStationShop','buyShield','buyWeapon',...ships.map(s=>s.button)),
  });
  let pending=null;
  const setReceipt=message=>{view.model.text.shopReceipt=message;};
@@ -58,13 +75,13 @@ export function mountStationShop(root,{context,onOpen,onPurchase,onForcedClose,c
    dialog.close();onForcedClose?.();
   }
   if(pending){
-   if(moduleOffer(input.own,pending.module)==='equipped'){
-    setReceipt(MODULES[pending.module].name+' instalado.');pending=null;
+   if(pending.ship?shipOffer(input.own,pending.ship)==='active':moduleOffer(input.own,pending.module)==='equipped'){
+    setReceipt(pending.ship?'Nave '+SHIP_PROFILES[pending.ship].name+' lista para volar.':MODULES[pending.module].name+' instalado.');pending=null;
    }else if(clock()>=pending.until){
-    setReceipt('No se completó la compra. Revisa tu saldo e inténtalo de nuevo.');pending=null;
+    setReceipt(pending.ship?'No se completó el cambio de nave. Inténtalo de nuevo.':'No se completó la compra. Revisa tu saldo e inténtalo de nuevo.');pending=null;
    }
   }
-  view.patch(projectStationShop(input,pending?.module??null));
+  view.patch(projectStationShop(input,pending?.module??pending?.ship??null));
  }
  open.onclick=()=>{
   const input=context();
@@ -91,5 +108,11 @@ export function mountStationShop(root,{context,onOpen,onPurchase,onForcedClose,c
    refresh();
   };
  }
+ for(const {id,button} of ships)root.getElementById(button).onclick=()=>{
+  if(!dialog.open||pending||!mayTakeShip(context(),id))return;
+  if(onShip(id)){pending={ship:id,until:clock()+5000};setReceipt('Preparando la nave…');}
+  else setReceipt('No se pudo enviar el cambio. Inténtalo de nuevo.');
+  refresh();
+ };
  return {refresh};
 }
