@@ -45,7 +45,7 @@
  <section id="hangar" hidden aria-label="Hangar privado">
   <section class="pilot-strip panel" aria-label="Piloto actual">
    <div class="callsign" aria-hidden="true">◎</div>
-   <div><div class="tag">Piloto activo · En este navegador</div><strong id="activePilot"></strong><div class="pilot-id" id="activeId"></div></div>
+   <div><div class="tag">Piloto activo · En este navegador</div><strong id="activePilot"></strong><div class="pilot-id" id="activeId"></div><div id="careerLine" class="career-line"></div></div>
    <button id="renamePilot" class="quiet" type="button">Editar nombre</button>
   </section>
   <section id="arrival" class="panel arrival" aria-labelledby="arrivalTitle" hidden>
@@ -98,6 +98,15 @@
      </form>
     </article>
    </div>
+  </section>
+  <section class="panel ranking" aria-labelledby="rankingTitle">
+   <div class="section-title"><h2 id="rankingTitle">Ranking PvP</h2><span>Los 20 mejores</span></div>
+   <table id="rankingTable" hidden>
+    <thead><tr><th scope="col">#</th><th scope="col">Piloto</th><th scope="col">Puntos</th><th scope="col">Bajas</th><th scope="col">Derrotas</th></tr></thead>
+    <tbody id="rankingRows"></tbody>
+   </table>
+   <p id="rankingNote" role="status">Cargando ranking…</p>
+   <p class="roster-note">Ganas un punto al derribar a un piloto que vendió carga desde la última vez que alguien cobró por él.</p>
   </section>
   <section id="recentSection" class="panel recent" aria-labelledby="recentTitle" hidden>
    <div class="section-title"><h2 id="recentTitle">Servidores recientes</h2><span>En este navegador</span></div>

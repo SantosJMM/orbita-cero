@@ -11,7 +11,8 @@ import {settleOpacity} from './scene-motion.js?v=1';
 import {openHangarWire} from './hangar-wire.js?v=96';
 import {flightResumeDecision} from './flight-resume.js?v=1';
 import {flightAdmission} from './cells/multi/admissions.mjs?v=96';
-import {forgetRetiredFlights,multiRecovery,multiURL} from './cells/multi/identity.mjs?v=103';
+import {loadRanking,paintRanking} from './ui/ranking-view.mjs?v=103';
+import {forgetRetiredFlights,multiRecovery,multiURL,readCareer} from './cells/multi/identity.mjs?v=103';
 const here=location.href,intent=parseFlight(here),by=id=>document.getElementById(id);
 const {model:ui}=mountHangarView(document);
 const updateRoster=mountHangarRoster(by('rosterRooms'),id=>matchLink(homeURL(here),id));
@@ -57,6 +58,11 @@ function render(){
  }
  recentServers();
  schedule(0);
+ void ranking();
+}
+async function ranking(){
+ try{paintRanking(by,await loadRanking(readCareer(storage)));}
+ catch{by('rankingNote').textContent='No se pudo cargar el ranking. Vuelve a intentarlo más tarde.';}
 }
 function recentServers(){
  const saved=saves.list().filter(x=>x.managed),linked=recent.list(),sorted=new Map();
@@ -189,7 +195,7 @@ async function refresh(){
   renderCrew([...messages].map(([id,value])=>({id,value})).concat([...cellRequests.values()]));
  }finally{pulsing=false;if(!document.hidden&&!editing)schedule(resumePending?1000:savedFlights.length?1800:6000);}
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pilot&&!editing)schedule(0);else clearTimeout(refreshTimer);});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&pilot&&!editing){schedule(0);void ranking();}else clearTimeout(refreshTimer);});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
 by('pilotForm').addEventListener('submit',e=>{
  e.preventDefault();ui.text.nameError='';
