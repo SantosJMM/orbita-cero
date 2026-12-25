@@ -52,5 +52,5 @@ export async function handleRanking(req, db) {
    ).n;
  const credits = Math.max(0, earned - spentOf({shield, weapon, ...rest}));
  const {points, kills, deaths, name} = own;
- return json({top, me: {place, name, points, kills, deaths, credits, delivered, shield, weapon, ship: rest.ship ?? DEFAULT_SHIP}});
+ return json({top, me: {place, name, points, kills, deaths, credits, delivered, shield, weapon, ship: rest.ship ?? DEFAULT_SHIP, ships: rest.ships ?? []}});
 }

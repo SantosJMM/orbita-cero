@@ -2,7 +2,8 @@
 <html lang="es"><head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
  <meta name="theme-color" content="#091321"><title>Órbita Cero · Hangar</title>
- <link rel="stylesheet" href="./hangar.css?v=107">
+ <link rel="stylesheet" href="./hangar.css?v=108">
+<link rel="stylesheet" href="./hangar-bay.css?v=108">
 <link rel="stylesheet" href="./hangar-navigation.css?v=2-v48">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg"></head><body>
 <header class="mast">
@@ -10,55 +11,6 @@
  <span class="mast-note">Terminal de pilotos</span>
 </header>
 <main id="main">
- <section class="hero" aria-labelledby="headline">
-  <div class="hero-copy">
-   <span id="station" class="eyebrow">Estación 01 / Terminal</span>
-   <h1 id="headline" tabindex="-1">Tu hangar<br>privado</h1>
-   <p id="deckIntro">Crea tu piloto para volar solo, invitar a tus amigos o unirte a ellos.</p>
-  </div>
-  <div class="map" aria-hidden="true">
-   <svg viewBox="0 0 440 280" fill="none">
-    <g stroke="#78a4c8" opacity=".2"><path d="M30 140H410M220 16v248"/><circle cx="220" cy="140" r="39"/><circle cx="220" cy="140" r="77"/><circle cx="220" cy="140" r="112"/><ellipse cx="220" cy="140" rx="157" ry="50" transform="rotate(-24 220 140)"/></g>
-    <path d="M154 177A77 77 0 0 1 177 76M291 84a91 91 0 0 1 18 65" stroke="#9bcaff" opacity=".7"/>
-    <path d="M130 228l30-30m139-123 31-26" stroke="#65e6cf" opacity=".45"/>
-    <g transform="rotate(-22 220 140)" stroke="#9feaff"><path d="m277 140-91-28 14 28-14 28 91-28Z" fill="#14344a" stroke-width="2"/><path d="m208 140-10-17 56 17-56 17 10-17Z" fill="#55b6d2" fill-opacity=".45"/><path d="M181 134h-18m20 6h-31m29 6h-18" stroke="#7fe4d3" opacity=".65"/></g>
-    <circle cx="301" cy="78" r="4" fill="#83eed3"/><circle cx="149" cy="189" r="3" fill="#90bcff"/><circle cx="337" cy="195" r="2" fill="#d4a6f5"/>
-    <g fill="#d0e3ff" opacity=".6"><circle cx="80" cy="43" r="2"/><circle cx="350" cy="37" r="1"/><circle cx="387" cy="127" r="2"/><circle cx="57" cy="188" r="1"/><circle cx="118" cy="89" r="1"/><circle cx="366" cy="240" r="1"/><circle cx="69" cy="235" r="2"/></g>
-   </svg>
-   <span>CAZA DEL SECTOR <i></i> EN ESPERA</span>
-  </div>
- </section>
- <section id="profilePanel" class="panel profile-panel" aria-labelledby="profileTitle">
-  <div class="tag">01 / Perfil</div><h2 id="profileTitle">Crea tu piloto</h2>
-  <p id="profileNote">Tu piloto se guarda en este navegador.</p>
-  <form id="pilotForm">
-   <label for="pilotName">Nombre de piloto</label>
-   <div class="inline">
-    <input id="pilotName" name="pilotName" autocomplete="nickname" autocapitalize="words" maxlength="48" placeholder="Ej. Piloto Marte" required aria-describedby="nameError">
-    <button type="submit" id="savePilotButton" class="primary">Crear piloto</button>
-   </div>
-   <p id="nameError" class="error" role="alert"></p>
-   <button id="cancelProfile" type="button" class="quiet" hidden>Cancelar</button>
-  </form>
-  <a id="abortInvite" class="quiet" href="./" hidden>Volver al inicio</a>
- </section>
- <section id="hangar" hidden aria-label="Hangar privado">
-  <section class="pilot-strip panel" aria-label="Piloto actual">
-   <div class="callsign" aria-hidden="true">◎</div>
-   <div><div class="tag">Piloto activo · En este navegador</div><strong id="activePilot"></strong><div class="pilot-id" id="activeId"></div><div id="careerLine" class="career-line"></div></div>
-   <button id="renamePilot" class="quiet" type="button">Editar nombre</button>
-  </section>
-  <details id="transfer" class="panel transfer">
-   <summary>Llevar mi progreso a otro dispositivo</summary>
-   <p>Crea un código donde tienes tu progreso y escríbelo en el otro dispositivo. Después podrás jugar en los dos con el mismo piloto, uno a la vez.</p>
-   <div class="inline"><button type="button" id="transferCreate" class="secondary">Crear código</button><button type="button" id="transferOpen" class="secondary">Tengo un código</button></div>
-   <output id="transferCode" class="transfer-code" hidden></output>
-   <form id="transferForm" hidden>
-    <label for="transferInput">Código</label>
-    <div class="inline"><input id="transferInput" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX-XXXX" required><button type="submit" id="transferUse" class="primary">Usar código</button></div>
-   </form>
-   <p id="transferStatus" role="status"></p>
-  </details>
   <section id="arrival" class="panel arrival" aria-labelledby="arrivalTitle" hidden>
    <div class="section-title"><h2 id="arrivalTitle" tabindex="-1" tabindex="-1">Invitación de servidor</h2><a href="./" class="quiet">Ver mi hangar</a></div>
    <div class="availability"><span id="arrivalGame">Comprobando servidor…</span><span id="arrivalPeer">Buscando pilotos…</span></div>
@@ -77,6 +29,75 @@
   <section id="crew" class="panel arrival" aria-labelledby="crewTitle" hidden>
    <h2 id="crewTitle">Solicitudes de entrada</h2><p id="crewStatus" role="status"></p><ul id="crewList"></ul>
   </section>
+ <section class="hero" aria-labelledby="headline">
+  <div class="bay" aria-hidden="true"><svg viewBox="0 0 800 800" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="hbSky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0a1233"/><stop offset="1" stop-color="#1c3f86"/></linearGradient>
+<linearGradient id="hbPlanet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffbf8a"/><stop offset="1" stop-color="#c2446b"/></linearGradient>
+<linearGradient id="hbDeck" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#465c6d"/><stop offset="1" stop-color="#2a3947"/></linearGradient>
+<radialGradient id="hbLight"><stop stop-color="#dff3ff" stop-opacity=".42"/><stop offset="1" stop-color="#dff3ff" stop-opacity="0"/></radialGradient>
+<radialGradient id="hbGlow"><stop stop-color="#7df3ff" stop-opacity=".8"/><stop offset="1" stop-color="#7df3ff" stop-opacity="0"/></radialGradient>
+<pattern id="hbHazard" width="44" height="44" patternUnits="userSpaceOnUse" patternTransform="skewX(-35)"><path d="M0 0h44v44H0z" fill="#1c1f22"/><path d="M0 0h22v44H0z" fill="#ffc93c"/></pattern>
+<clipPath id="hbDoor"><path d="M130 0h540v156H130z"/></clipPath>
+</defs>
+<path d="M0 0h800v800H0z" fill="#1a2630"/>
+<g clip-path="url(#hbDoor)"><path d="M130 0h540v156H130z" fill="url(#hbSky)"/><g fill="#e8f2ff"><circle cx="315" cy="42" r="2.2"/><circle cx="483" cy="16" r="1"/><circle cx="570" cy="141" r="1"/><circle cx="337" cy="18" r="1"/><circle cx="169" cy="26" r="2.2"/><circle cx="364" cy="21" r="1"/><circle cx="196" cy="145" r="2.2"/><circle cx="180" cy="148" r="1"/><circle cx="635" cy="61" r="1"/><circle cx="445" cy="105" r="1"/><circle cx="649" cy="60" r="1"/><circle cx="435" cy="38" r="1.5"/><circle cx="364" cy="40" r="1"/><circle cx="442" cy="82" r="1"/><circle cx="202" cy="150" r="1"/><circle cx="340" cy="28" r="1"/><circle cx="438" cy="19" r="1"/><circle cx="404" cy="140" r="2.2"/><circle cx="547" cy="84" r="2.2"/><circle cx="449" cy="120" r="1.5"/><circle cx="303" cy="67" r="1"/><circle cx="507" cy="66" r="1"/><circle cx="444" cy="80" r="2.2"/><circle cx="598" cy="91" r="2.2"/><circle cx="297" cy="22" r="1"/><circle cx="412" cy="111" r="1"/><circle cx="537" cy="91" r="1"/><circle cx="627" cy="129" r="2.2"/><circle cx="170" cy="23" r="1.5"/><circle cx="324" cy="93" r="2.2"/><circle cx="446" cy="120" r="1"/><circle cx="580" cy="27" r="1.5"/><circle cx="392" cy="20" r="1"/><circle cx="524" cy="83" r="2.2"/><circle cx="295" cy="102" r="1.5"/><circle cx="161" cy="122" r="1.5"/><circle cx="236" cy="33" r="2.2"/><circle cx="180" cy="59" r="1.5"/><circle cx="216" cy="67" r="2.2"/><circle cx="350" cy="131" r="1"/><circle cx="235" cy="118" r="2.2"/><circle cx="431" cy="75" r="1"/><circle cx="569" cy="114" r="1.5"/><circle cx="511" cy="110" r="1.5"/><circle cx="499" cy="101" r="1"/><circle cx="227" cy="25" r="1"/></g><circle cx="560" cy="40" r="78" fill="url(#hbPlanet)"/><path d="M560-38a78 78 0 0 1 0 156 104 104 0 0 0 0-156z" fill="#7a2857" opacity=".55"/><path d="M462 66C500 84 610 62 660 14" fill="none" stroke="#ffe3c4" stroke-width="7" stroke-linecap="round" opacity=".85"/></g>
+<path d="M90 156h620v644H90z" fill="url(#hbDeck)"/>
+<g stroke="#22303c" stroke-width="3"><path d="M100 170V800" /><path d="M200 170V800" /><path d="M300 170V800" /><path d="M400 170V800" /><path d="M500 170V800" /><path d="M600 170V800" /><path d="M700 170V800" /><path d="M90 260H710"/><path d="M90 350H710"/><path d="M90 440H710"/><path d="M90 530H710"/><path d="M90 620H710"/><path d="M90 710H710"/></g><g fill="#6d8496"><circle cx="91" cy="179" r="2"/><circle cx="109" cy="179" r="2"/><circle cx="91" cy="269" r="2"/><circle cx="109" cy="269" r="2"/><circle cx="91" cy="359" r="2"/><circle cx="109" cy="359" r="2"/><circle cx="91" cy="449" r="2"/><circle cx="109" cy="449" r="2"/><circle cx="91" cy="539" r="2"/><circle cx="109" cy="539" r="2"/><circle cx="91" cy="629" r="2"/><circle cx="109" cy="629" r="2"/><circle cx="91" cy="719" r="2"/><circle cx="109" cy="719" r="2"/><circle cx="191" cy="179" r="2"/><circle cx="209" cy="179" r="2"/><circle cx="191" cy="269" r="2"/><circle cx="209" cy="269" r="2"/><circle cx="191" cy="359" r="2"/><circle cx="209" cy="359" r="2"/><circle cx="191" cy="449" r="2"/><circle cx="209" cy="449" r="2"/><circle cx="191" cy="539" r="2"/><circle cx="209" cy="539" r="2"/><circle cx="191" cy="629" r="2"/><circle cx="209" cy="629" r="2"/><circle cx="191" cy="719" r="2"/><circle cx="209" cy="719" r="2"/><circle cx="291" cy="179" r="2"/><circle cx="309" cy="179" r="2"/><circle cx="291" cy="269" r="2"/><circle cx="309" cy="269" r="2"/><circle cx="291" cy="359" r="2"/><circle cx="309" cy="359" r="2"/><circle cx="291" cy="449" r="2"/><circle cx="309" cy="449" r="2"/><circle cx="291" cy="539" r="2"/><circle cx="309" cy="539" r="2"/><circle cx="291" cy="629" r="2"/><circle cx="309" cy="629" r="2"/><circle cx="291" cy="719" r="2"/><circle cx="309" cy="719" r="2"/><circle cx="391" cy="179" r="2"/><circle cx="409" cy="179" r="2"/><circle cx="391" cy="269" r="2"/><circle cx="409" cy="269" r="2"/><circle cx="391" cy="359" r="2"/><circle cx="409" cy="359" r="2"/><circle cx="391" cy="449" r="2"/><circle cx="409" cy="449" r="2"/><circle cx="391" cy="539" r="2"/><circle cx="409" cy="539" r="2"/><circle cx="391" cy="629" r="2"/><circle cx="409" cy="629" r="2"/><circle cx="391" cy="719" r="2"/><circle cx="409" cy="719" r="2"/><circle cx="491" cy="179" r="2"/><circle cx="509" cy="179" r="2"/><circle cx="491" cy="269" r="2"/><circle cx="509" cy="269" r="2"/><circle cx="491" cy="359" r="2"/><circle cx="509" cy="359" r="2"/><circle cx="491" cy="449" r="2"/><circle cx="509" cy="449" r="2"/><circle cx="491" cy="539" r="2"/><circle cx="509" cy="539" r="2"/><circle cx="491" cy="629" r="2"/><circle cx="509" cy="629" r="2"/><circle cx="491" cy="719" r="2"/><circle cx="509" cy="719" r="2"/><circle cx="591" cy="179" r="2"/><circle cx="609" cy="179" r="2"/><circle cx="591" cy="269" r="2"/><circle cx="609" cy="269" r="2"/><circle cx="591" cy="359" r="2"/><circle cx="609" cy="359" r="2"/><circle cx="591" cy="449" r="2"/><circle cx="609" cy="449" r="2"/><circle cx="591" cy="539" r="2"/><circle cx="609" cy="539" r="2"/><circle cx="591" cy="629" r="2"/><circle cx="609" cy="629" r="2"/><circle cx="591" cy="719" r="2"/><circle cx="609" cy="719" r="2"/><circle cx="691" cy="179" r="2"/><circle cx="709" cy="179" r="2"/><circle cx="691" cy="269" r="2"/><circle cx="709" cy="269" r="2"/><circle cx="691" cy="359" r="2"/><circle cx="709" cy="359" r="2"/><circle cx="691" cy="449" r="2"/><circle cx="709" cy="449" r="2"/><circle cx="691" cy="539" r="2"/><circle cx="709" cy="539" r="2"/><circle cx="691" cy="629" r="2"/><circle cx="709" cy="629" r="2"/><circle cx="691" cy="719" r="2"/><circle cx="709" cy="719" r="2"/></g>
+<path d="M90 156h620v26H90z" fill="url(#hbHazard)"/><path d="M90 182h620v8H90z" fill="#0c141b" opacity=".45"/>
+<path d="M0 0h130v156H90v644H0z" fill="#26343f"/><path d="M670 0h130v800h-90V156h-40z" fill="#1f2b35"/>
+<path d="M130 0v156H90v644" fill="none" stroke="#7890a1" stroke-width="5"/><path d="M670 0v156h40v644" fill="none" stroke="#10191f" stroke-width="8"/>
+<g><path d="M40 230h16v70h-16z" fill="#e9f6ff"/><path d="M35 224h26v82h-26z" fill="none" stroke="#5c7282" stroke-width="4"/></g><g><path d="M40 390h16v70h-16z" fill="#e9f6ff"/><path d="M35 384h26v82h-26z" fill="none" stroke="#5c7282" stroke-width="4"/></g><g><path d="M40 550h16v70h-16z" fill="#e9f6ff"/><path d="M35 544h26v82h-26z" fill="none" stroke="#5c7282" stroke-width="4"/></g><g><path d="M40 710h16v70h-16z" fill="#e9f6ff"/><path d="M35 704h26v82h-26z" fill="none" stroke="#5c7282" stroke-width="4"/></g><g><path d="M744 230h16v70h-16z" fill="#e9f6ff"/><path d="M739 224h26v82h-26z" fill="none" stroke="#5c7282" stroke-width="4"/></g><g><path d="M744 390h16v70h-16z" fill="#e9f6ff"/><path d="M739 384h26v82h-26z" fill="none" stroke="#5c7282" stroke-width="4"/></g><g><path d="M744 550h16v70h-16z" fill="#e9f6ff"/><path d="M739 544h26v82h-26z" fill="none" stroke="#5c7282" stroke-width="4"/></g><g><path d="M744 710h16v70h-16z" fill="#e9f6ff"/><path d="M739 704h26v82h-26z" fill="none" stroke="#5c7282" stroke-width="4"/></g>
+<ellipse cx="150" cy="470" rx="210" ry="360" fill="url(#hbLight)" opacity=".5"/><ellipse cx="650" cy="470" rx="210" ry="360" fill="url(#hbLight)" opacity=".5"/>
+<circle cx="400" cy="480" r="250" fill="#22303c"/><circle cx="400" cy="480" r="250" fill="none" stroke="#ffc93c" stroke-width="9" stroke-dasharray="118 13.1"/><circle cx="400" cy="480" r="222" fill="#344756"/><circle cx="400" cy="480" r="222" fill="url(#hbLight)"/><circle cx="400" cy="480" r="150" fill="none" stroke="#5d7688" stroke-width="3"/>
+<path d="M386 208l14-14 14 14M386 222l14-14 14 14" fill="none" stroke="#ffc93c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="400" y="776" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="54" fill="#7f97a8" opacity=".75">03</text>
+<g transform="rotate(45 400 480)"><path d="M382 176h36v46l-8 18h-20l-8-18z" fill="#101a23" transform="translate(7 9)" opacity=".5"/><path d="M382 176h36v46l-8 18h-20l-8-18z" fill="#4d6273"/><path d="M400 176h18v46l-8 18h-10z" fill="#384a59"/><path d="M382 178h36" stroke="#8fa6b6" stroke-width="3"/><circle cx="400" cy="200" r="6" fill="#ffd166" class="beacon"/></g><g transform="rotate(135 400 480)"><path d="M382 176h36v46l-8 18h-20l-8-18z" fill="#101a23" transform="translate(7 9)" opacity=".5"/><path d="M382 176h36v46l-8 18h-20l-8-18z" fill="#4d6273"/><path d="M400 176h18v46l-8 18h-10z" fill="#384a59"/><path d="M382 178h36" stroke="#8fa6b6" stroke-width="3"/><circle cx="400" cy="200" r="6" fill="#ffd166" class="beacon"/></g><g transform="rotate(225 400 480)"><path d="M382 176h36v46l-8 18h-20l-8-18z" fill="#101a23" transform="translate(7 9)" opacity=".5"/><path d="M382 176h36v46l-8 18h-20l-8-18z" fill="#4d6273"/><path d="M400 176h18v46l-8 18h-10z" fill="#384a59"/><path d="M382 178h36" stroke="#8fa6b6" stroke-width="3"/><circle cx="400" cy="200" r="6" fill="#ffd166" class="beacon"/></g><g transform="rotate(315 400 480)"><path d="M382 176h36v46l-8 18h-20l-8-18z" fill="#101a23" transform="translate(7 9)" opacity=".5"/><path d="M382 176h36v46l-8 18h-20l-8-18z" fill="#4d6273"/><path d="M400 176h18v46l-8 18h-10z" fill="#384a59"/><path d="M382 178h36" stroke="#8fa6b6" stroke-width="3"/><circle cx="400" cy="200" r="6" fill="#ffd166" class="beacon"/></g>
+<g><path d="M116 652h88v70h-88z" fill="#0b131b" opacity=".55"/><path d="M106 640h88v70h-88z" fill="#c8733a"/><path d="M106 683.4h88v26.6h-88z" fill="#8f4a22"/><path d="M106 640h88" stroke="#f0a468" stroke-width="4"/><path d="M135.04 640v70M164.96 640v70" stroke="#8f4a22" stroke-width="3"/></g><g><path d="M138 734h70v60h-70z" fill="#0b131b" opacity=".55"/><path d="M128 722h70v60h-70z" fill="#3f7f8c"/><path d="M128 759.2h70v22.8h-70z" fill="#2a5863"/><path d="M128 722h70" stroke="#79bccb" stroke-width="4"/><path d="M151.1 722v60M174.9 722v60" stroke="#2a5863" stroke-width="3"/></g><g><path d="M622 676h84v88h-84z" fill="#0b131b" opacity=".55"/><path d="M612 664h84v88h-84z" fill="#3f7f8c"/><path d="M612 718.56h84v33.44h-84z" fill="#2a5863"/><path d="M612 664h84" stroke="#79bccb" stroke-width="4"/><path d="M639.72 664v88M668.28 664v88" stroke="#2a5863" stroke-width="3"/></g>
+<path d="M92 330C190 330 160 560 262 596S330 596 344 584" fill="none" stroke="#0c141b" stroke-width="13" opacity=".5" transform="translate(5 8)"/><path d="M92 330C190 330 160 560 262 596S330 596 344 584" fill="none" stroke="#e06a3b" stroke-width="10"/><path d="M92 327C190 327 160 557 262 593" fill="none" stroke="#ffab80" stroke-width="3"/>
+<g transform="rotate(-90 400 480)"><image id="bayShade" class="shade" href="./art/hangar/vigia.png?v=1" x="205" y="299" width="360" height="390"/><g class="engine"><ellipse cx="238" cy="430" rx="52" ry="30" fill="url(#hbGlow)"/><ellipse cx="238" cy="530" rx="52" ry="30" fill="url(#hbGlow)"/></g><image id="bayCraft" href="./art/hangar/vigia.png?v=1" x="220" y="285" width="360" height="390"/></g>
+</svg></div>
+  <div class="hero-copy">
+   <h1 id="headline" tabindex="-1">Tu hangar</h1>
+   <p id="deckIntro">Crea tu piloto para volar solo, invitar a tus amigos o unirte a ellos.</p>
+   <section id="pilotDock" hidden aria-label="Tu piloto y tu nave">
+    <div class="pilot-row"><div><strong id="activePilot"></strong><span class="pilot-id" id="activeId"></span></div><button id="renamePilot" class="quiet" type="button">Editar nombre</button></div>
+    <div><h2 id="bayShip" class="ship-name">Vigía I</h2><p id="bayRole"></p></div>
+    <div class="money"><b id="bayMoney">0 cr.</b><span id="baySold"></span></div>
+    <p id="bayNote" role="status"></p>
+    <dl id="bayGauges" class="gauges"></dl>
+    <div id="bayModules" class="modules"></div>
+    <div id="bayFleet" class="fleet" role="group" aria-label="Comparar naves"></div>
+    <div class="launch"><a class="primary" id="playGame" href="./arena.html?modo=celdas">Jugar</a><a class="secondary" id="returnToCells" href="./arena.html?modo=celdas" hidden>Continuar mi vuelo</a></div>
+   </section>
+ <section id="profilePanel" class="profile-panel" aria-labelledby="profileTitle">
+  <h2 id="profileTitle">Crea tu piloto</h2>
+  <p id="profileNote">Tu piloto se guarda en este navegador.</p>
+  <form id="pilotForm">
+   <label for="pilotName">Nombre de piloto</label>
+   <div class="inline">
+    <input id="pilotName" name="pilotName" autocomplete="nickname" autocapitalize="words" maxlength="48" placeholder="Ej. Piloto Marte" required aria-describedby="nameError">
+    <button type="submit" id="savePilotButton" class="primary">Crear piloto</button>
+   </div>
+   <p id="nameError" class="error" role="alert"></p>
+   <button id="cancelProfile" type="button" class="quiet" hidden>Cancelar</button>
+  </form>
+  <a id="abortInvite" class="quiet" href="./" hidden>Volver al inicio</a>
+ </section>
+  </div>
+ </section>
+ <section id="hangar" hidden aria-label="Hangar privado">
+  <details id="transfer" class="panel transfer">
+   <summary>Llevar mi progreso a otro dispositivo</summary>
+   <p>Crea un código donde tienes tu progreso y escríbelo en el otro dispositivo. Después podrás jugar en los dos con el mismo piloto, uno a la vez.</p>
+   <div class="inline"><button type="button" id="transferCreate" class="secondary">Crear código</button><button type="button" id="transferOpen" class="secondary">Tengo un código</button></div>
+   <output id="transferCode" class="transfer-code" hidden></output>
+   <form id="transferForm" hidden>
+    <label for="transferInput">Código</label>
+    <div class="inline"><input id="transferInput" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX-XXXX" required><button type="submit" id="transferUse" class="primary">Usar código</button></div>
+   </form>
+   <p id="transferStatus" role="status"></p>
+  </details>
   <section id="networkRoster" class="panel roster" aria-labelledby="rosterTitle">
    <div class="section-title"><h2 id="rosterTitle">Pilotos conectados</h2><span>Por servidor</span></div>
    <p id="rosterEmpty">Cuando tengas un servidor, aquí verás quién está conectado.</p>
@@ -84,21 +105,13 @@
    <p id="rosterPrivacy" class="roster-note" hidden>Solo los pilotos admitidos en cada servidor ven estos nombres.</p>
   </section>
   <section aria-labelledby="flightTitle">
-   <div class="section-title"><h2 id="flightTitle">Salida de vuelo</h2><span>Elige cómo quieres jugar</span></div>
+   <div class="section-title"><h2 id="flightTitle">Vuela con tus amigos</h2><span>No necesitan una cuenta</span></div>
    <div class="actions">
-    <article class="panel action primary-card">
-     <div class="tag">01 / Jugar</div>
-     <h3>Salir al espacio</h3><p>Caza drones, vende sus núcleos y mejora tu nave. Vuela solo o invita a otros pilotos al mismo mapa.</p>
-     <a class="primary" id="playGame" href="./arena.html?modo=celdas">Jugar <span aria-hidden="true">↗</span></a>
-     <a class="secondary" id="returnToCells" href="./arena.html?modo=celdas" hidden>Continuar mi vuelo</a>
+    <article class="panel action">
+     <h3>Crear servidor privado</h3><p>Crea un vuelo privado e invita a tus amigos con un enlace.</p>
+     <button class="secondary" id="createServer" type="button">Crear servidor</button><p id="creationStatus" role="status"></p>
     </article>
     <article class="panel action">
-     <div class="tag">02 / Sala para dos</div>
-     <h3>Crear servidor privado</h3><p>Crea un vuelo privado e invita a tus amigos con un enlace. Tus amigos no necesitan una cuenta.</p>
-     <button class="secondary" id="createServer" type="button">Crear servidor <span aria-hidden="true">↗</span></button><p id="creationStatus" role="status"></p>
-    </article>
-    <article class="panel action">
-     <div class="tag">03 / Invitación</div>
      <h3>Unirme a un servidor</h3><p>Abre el enlace que te enviaron y pide entrar.</p>
      <button type="button" id="openJoin" aria-expanded="false" aria-controls="joinForm" class="secondary">Usar un enlace</button>
      <form id="joinForm" hidden>
@@ -137,5 +150,5 @@
   </div>
  </div>
 </div>
-<script type="module" src="./hangar.js?v=107"></script>
+<script type="module" src="./hangar.js?v=108"></script>
 </body></html>

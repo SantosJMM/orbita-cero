@@ -1,6 +1,6 @@
 // PvP ranking and saved career on the hangar page. Names come from other
 // pilots, so they are only ever written as text.
-import {DEFAULT_SHIP,SHIP_PROFILES} from '../cells/ships/loadout.mjs?v=107';
+import {DEFAULT_SHIP,SHIP_PROFILES} from '../cells/ships/loadout.mjs?v=108';
 
 const levelName=(n,basic)=>[basic,'I','II','III'][n];
 const cell=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el;};
@@ -27,5 +27,4 @@ export function paintRanking(by,data){
   return row;
  }));
  by('rankingNote').textContent=placeLine(data);
- by('careerLine').textContent=careerLine(data.me);
 }

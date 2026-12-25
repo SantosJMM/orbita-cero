@@ -1,8 +1,8 @@
-import {impactShip,shieldContact} from '../../../ships/loadout.mjs?v=107';
-import {distance,obstruction} from '../../../../sim.js?v=107';
+import {impactShip,shieldContact} from '../../../ships/loadout.mjs?v=108';
+import {distance,obstruction} from '../../../../sim.js?v=108';
 import {LAB_SECTOR} from '../../../../lab-geometry.js?v=2-v40';
-import {enemyDamage} from '../../../missions/danger.mjs?v=107';
-import {copyPoint,leadPoint,walk} from '../arena.mjs?v=107';
+import {enemyDamage} from '../../../missions/danger.mjs?v=108';
+import {copyPoint,leadPoint,walk} from '../arena.mjs?v=108';
 
 export const HIT_RADIUS=34;
 

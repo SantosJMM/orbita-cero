@@ -1,11 +1,11 @@
-import {projectEscortReadout} from './escort-readout.mjs?v=107';
-import {salvageGoal} from '../cells/pvp/domain/loot.mjs?v=107';
-import {pvpOf,cargoOf,cargoValue,waitingOf,BOUNTY_CREDITS,bountyFor,bountyOn,creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=107';
+import {projectEscortReadout} from './escort-readout.mjs?v=108';
+import {salvageGoal} from '../cells/pvp/domain/loot.mjs?v=108';
+import {pvpOf,cargoOf,cargoValue,waitingOf,BOUNTY_CREDITS,bountyFor,bountyOn,creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=108';
 import {sectorTitle} from '../sectors.js?v=3-v40';
-import {RANGE,docked} from '../sim.js?v=107';
+import {RANGE,docked} from '../sim.js?v=108';
 import {contractOf} from '../cells/missions/contracts.mjs?v=98';
-import {MAX_LEVEL,dangerLevel,pendingCredits} from '../cells/missions/danger.mjs?v=107';
-import {canBoost,gearLevel,guarded,holdOf,hullOf} from '../cells/ships/loadout.mjs?v=107';
+import {MAX_LEVEL,dangerLevel,pendingCredits} from '../cells/missions/danger.mjs?v=108';
+import {canBoost,gearLevel,guarded,holdOf,hullOf} from '../cells/ships/loadout.mjs?v=108';
 import {LAB_CELL} from '../lab-geometry.js?v=2-v40';
 
 export const pointsText=n=>n+(n===1?' punto':' puntos')+' y '+n*BOUNTY_CREDITS+' cr.';

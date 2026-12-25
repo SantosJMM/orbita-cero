@@ -1,4 +1,4 @@
-import {flightURL,homeURL,parseFlight,readPilot,roomHangarURL,previewURL} from './pilot.js?v=107';
+import {flightURL,homeURL,parseFlight,readPilot,roomHangarURL,previewURL} from './pilot.js?v=108';
 import {creatorCall} from './creator-client.js?v=96';
 import {signalHangar} from './hangar-client.js?v=96';
 const here=location.href,intent=parseFlight(here);
@@ -36,7 +36,7 @@ function start(){
   if(parent!==window)backFromInvalid(message);
   else{document.documentElement.dataset.flightReveal='failed';document.getElementById('status').textContent=message;}
  };
- script.onload=()=>void import('./game.js?v=107').catch(error=>{ console.error('Error al iniciar el vuelo',error);failed(); });
+ script.onload=()=>void import('./game.js?v=108').catch(error=>{ console.error('Error al iniciar el vuelo',error);failed(); });
  script.onerror=failed;
  document.head.append(script);
 }

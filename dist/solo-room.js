@@ -1,6 +1,6 @@
-import {allPilots,pilotFor,sectorFor,leaveWorld,actWorld,tickWorld} from './world.js?v=107';
-import {makeCheckpoint,restoreCheckpoint,SAVE_EVERY,recordProgress} from './match-save.js?v=107';
-import {validInput} from './room.js?v=107';
+import {allPilots,pilotFor,sectorFor,leaveWorld,actWorld,tickWorld} from './world.js?v=108';
+import {makeCheckpoint,restoreCheckpoint,SAVE_EVERY,recordProgress} from './match-save.js?v=108';
+import {validInput} from './room.js?v=108';
 
 const defaultScheduler={every:(fn,ms)=>setInterval(fn,ms),clear:id=>clearInterval(id)};
 

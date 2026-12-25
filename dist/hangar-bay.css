@@ -1,0 +1,37 @@
+/* The hangar bay: a landing pad seen from above, like the game itself. */
+body{overflow-x:clip}
+.hero{position:relative;display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,37vw,500px);width:100vw;margin-inline:calc(50% - 50vw);min-height:min(820px,calc(100svh - 89px));background:#0e1822;border-bottom:1px solid var(--line)}
+.bay{position:relative;overflow:hidden;background:#1d2a36}
+.bay svg{position:absolute;inset:0;width:100%;height:100%}
+.bay .shade{filter:brightness(0);opacity:.42}
+.bay .engine{animation:bay-idle 2.6s ease-in-out infinite alternate}.bay .beacon{animation:bay-idle 1.3s ease-in-out infinite alternate}
+@keyframes bay-idle{from{opacity:.35}to{opacity:.95}}
+.hero-copy{min-width:0;display:flex;flex-direction:column;justify-content:center;padding:clamp(16px,3vh,34px) clamp(18px,2.6vw,40px)}
+.hero-copy h1{font-size:clamp(2.2rem,4.2vw,3.4rem);margin:0 0 .6rem;letter-spacing:-.02em}
+.hero-copy:has(#pilotDock:not([hidden])) h1{font-size:1rem;line-height:1.4;font-weight:500;letter-spacing:0;color:var(--dim);margin:0 0 8px}
+.hero-copy p{color:var(--dim)}#deckIntro{margin-bottom:22px;font-size:1.08rem}
+.profile-panel p{font-size:.92rem;margin:.3rem 0 .8rem}.profile-panel .primary{white-space:nowrap}
+#pilotDock{display:flex;flex-direction:column;gap:clamp(10px,1.8vh,18px)}#pilotDock p:empty{display:none}
+.pilot-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.pilot-row>div{min-width:0}.pilot-row strong{display:block;font-size:1.1rem;overflow-wrap:anywhere}.pilot-row button{flex:none}
+.ship-name{font-size:clamp(2.1rem,4vw,3.3rem);line-height:1.02;font-weight:750;letter-spacing:-.02em}
+.money{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.money b{font-size:1.6rem;color:#ffd166;font-variant-numeric:tabular-nums}.money span{color:var(--dim);font-size:.9rem}
+#bayNote{color:#ffd166;font-size:.9rem}
+.gauges{display:grid;gap:8px;margin:0}
+.gauges div{display:grid;grid-template-columns:5em minmax(0,1fr) 4em;align-items:center;gap:10px}
+.gauges dt{color:#c5d3de;font-size:.92rem}.gauges dd{margin:0}.gauges dd:last-child{text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
+.gauges .bar{height:9px;border-radius:3px;background:#263746;overflow:hidden}.gauges .bar i{display:block;height:100%;border-radius:3px;background:#59b8ff;transition:width .25s}
+.modules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;font-size:.92rem}.modules strong{display:block}.modules span{color:#c5d3de}
+.pips{display:flex;gap:4px;margin-top:6px}.pips i{flex:1;height:5px;border-radius:2px;background:#263746}.pips i.on{background:#ffd166}
+.fleet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fleet button{min-width:0;display:grid;justify-items:center;gap:2px;padding:8px 4px 9px;border:2px solid transparent;border-radius:10px;background:#1a2834;color:var(--ink);font-size:.875rem}
+.fleet button:hover{background:#223443}.fleet button[aria-pressed=true]{border-color:#59b8ff;background:#1b3347}
+.fleet img{width:56px;height:56px;object-fit:contain;transform:rotate(-90deg)}.fleet .far img{filter:grayscale(1) brightness(.6)}.fleet small{color:var(--dim);font-size:.8125rem}
+.launch{position:sticky;bottom:0;padding-block:8px;background:#0e1822;display:flex;gap:10px;flex-wrap:wrap}.launch a{text-align:center;flex:1 1 150px;min-height:56px;font-size:1.06rem}
+.launch .primary{background:#ffd166;border-color:#ffd166;color:#1b1500}.launch .primary:hover{background:#ffdf92}
+main>.arrival{margin-block:16px}
+@media(max-width:660px){
+ .hero{grid-template:36svh auto/minmax(0,1fr);min-height:0}.hero-copy{padding:16px 15px 20px}
+}
+@media(prefers-reduced-motion:reduce){.bay :is(.engine,.beacon){animation:none;opacity:.8}.gauges .bar i{transition:none}}

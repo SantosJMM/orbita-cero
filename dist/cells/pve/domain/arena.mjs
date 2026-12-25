@@ -1,9 +1,9 @@
 // Browser-independent geometry, navigation and safe spawn locations for Celdas.
-import {docked,distance,obstruction,cruiseSpeed} from '../../../sim.js?v=107';
+import {docked,distance,obstruction,cruiseSpeed} from '../../../sim.js?v=108';
 import {LAB_CELL,LAB_SECTOR} from '../../../lab-geometry.js?v=2-v40';
 import {sectorOf} from '../../../sectors.js?v=3-v40';
 import {routeTo,clearLeg} from '../../../nav.js?v=7';
-import {cell} from './profiles.mjs?v=107';
+import {cell} from './profiles.mjs?v=108';
 
 export const bounds=k=>cell(k)==='A'?[36,LAB_CELL.w-16]:[LAB_CELL.w+16,3164];
 export const positions={

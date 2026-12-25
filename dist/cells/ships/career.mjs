@@ -1,7 +1,7 @@
 // What a pilot keeps between flights: credits earned, modules, ships and PvP results.
 // Cargo, position and the current contract belong to one flight. The Worker
 // bundles this file, so it must not import game geometry.
-import {MODULES,hullOf,moduleAt,ownsShip,shieldCapacity,shipsPrice,validShips} from './loadout.mjs?v=107';
+import {MODULES,hullOf,moduleAt,ownsShip,shieldCapacity,shipsPrice,validShips} from './loadout.mjs?v=108';
 
 // Best PvP points for one defeat, as in economy.mjs.
 const LIMIT=1e9,MAX_POINTS=3;

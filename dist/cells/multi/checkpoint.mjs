@@ -2,9 +2,9 @@
 // that a later simulator could not load; browsers apply the same check before
 // they restore one. These rules protect the format, not fair play.
 import {readContracts} from '../missions/contracts.mjs?v=98';
-import {readDanger} from '../missions/danger.mjs?v=107';
-import {isCareer} from '../ships/career.mjs?v=107';
-import {MAX_HOLD,MAX_HULL,hullOf,readFit} from '../ships/loadout.mjs?v=107';
+import {readDanger} from '../missions/danger.mjs?v=108';
+import {isCareer} from '../ships/career.mjs?v=108';
+import {MAX_HOLD,MAX_HULL,hullOf,readFit} from '../ships/loadout.mjs?v=108';
 
 // Frame numbers advance about 20 times per second and are saved twice per
 // second, so an honest step stays far below this limit.
