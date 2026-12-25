@@ -1,15 +1,16 @@
 // Private-flight salvage. Only the simulator that owns a seat can change it.
 // The same pilot record carries cargo, receipts and fitting through a handoff.
-import {distance,docked} from '../../sim.js?v=106';
+import {distance,docked} from '../../sim.js?v=107';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
-import {slots} from '../pve/domain/profiles.mjs?v=106';
+import {slots} from '../pve/domain/profiles.mjs?v=107';
 import {contractCredits,readContracts} from '../missions/contracts.mjs?v=98';
-import {dangerCredits,readDanger} from '../missions/danger.mjs?v=106';
-import {MAX_HOLD,MODULES,REINFORCED_SHIELD,SHIP_PROFILES,boardShip,holdOf,isModule,isShip,moduleLevel,ownsShip,shipsPrice} from './loadout.mjs?v=106';
+import {dangerCredits,readDanger} from '../missions/danger.mjs?v=107';
+import {MAX_HOLD,MODULES,REINFORCED_SHIELD,SHIP_PROFILES,boardShip,gearLevel,holdOf,isModule,isShip,moduleLevel,ownsShip,shipsPrice} from './loadout.mjs?v=107';
 
 export const CORE_CREDITS=50;
 export const ESCORT_CREDITS=25;
-export const BOUNTY_CREDITS=50;
+// Paid for each PvP point. `pvp.bounties` counts points, not defeats.
+export const BOUNTY_CREDITS=50,MAX_POINTS=3;
 export const ESCORTED_DELIVERY_BONUS=25;
 const MAX=1_000_000;
 const amount=n=>Number.isSafeInteger(n)&&n>=0&&n<=MAX;
@@ -123,10 +124,18 @@ export const deliveriesOf=ship=>(ship?.progress?.delivered??0)+(ship?.progress?.
 // A defeated pilot is worth a bounty only after a delivery since the last
 // one, so two pilots cannot trade defeats for credits.
 export const bountyOn=ship=>Boolean(ship)&&deliveriesOf(ship)>(ship.pvp?.claimed??0);
+// A bounty is worth 0 to 3 points, by how much better or worse equipped the
+// loser is. Beating a beginner pays nothing and does not use up their bounty.
+export function bountyFor(winner,loser){
+ if(!bountyOn(loser))return 0;
+ const gap=gearLevel(loser)-gearLevel(winner);
+ return gap>=4?3:gap>=2?2:gap>-4?1:0;
+}
 export function claimBounty(winner,loser){
- if(!bountyOn(loser))return false;
+ const points=bountyFor(winner,loser);
+ if(!points)return false;
  loser.pvp={...(loser.pvp??{kills:0,deaths:0}),claimed:deliveriesOf(loser)};
- winner.pvp={...(winner.pvp??{kills:0,deaths:0}),bounties:Math.min(MAX,(winner.pvp?.bounties??0)+1)};
+ winner.pvp={...(winner.pvp??{kills:0,deaths:0}),bounties:Math.min(MAX,(winner.pvp?.bounties??0)+points)};
  return true;
 }
 export const earnedCredits=progress=>((progress?.delivered??0)+(progress?.looted??0))*CORE_CREDITS+

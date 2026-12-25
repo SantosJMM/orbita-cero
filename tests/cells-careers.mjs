@@ -49,11 +49,12 @@ test('impossible careers are refused: losses, unpaid modules, sudden wealth and 
  assert.ok(accept({...saved,earned:1000,shield:2,kills:11}));
  for(const bad of [{earned:400},{kills:9},{delivered:9},{shield:0},{weapon:3},{weapon:4},{earned:1e8},{earned:-1},{pvp:null}])
   assert.equal(accept({...saved,...bad}),null,JSON.stringify(bad));
+ assert.ok(accept({...saved,pvp:{kills:3,deaths:1,bounties:4}}),'one defeat can give three points');
  const duel={...saved,pvp:{kills:3,deaths:1,bounties:2}};
  assert.deepEqual(accept(duel).pvp,duel.pvp);
  assert.deepEqual(accept({...duel,earned:550},{rivals:false}),{...saved,earned:550});
  assert.deepEqual(accept({...saved,pvp:{kills:500,deaths:1,bounties:400}}).pvp,saved.pvp);
- assert.equal(accept({...saved,pvp:{kills:3,deaths:1,bounties:4}}),null);
+ assert.equal(accept({...saved,pvp:{kills:3,deaths:1,bounties:10}}),null);
 });
 
 test('the simulator loads a career once, adds this flight to it and keeps it through a takeover',()=>{

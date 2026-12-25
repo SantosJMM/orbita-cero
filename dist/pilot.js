@@ -1,5 +1,5 @@
 import {decodeCode,isPilotId} from './rtc-peer.js?v=96';
-import {multiLink} from './cells/multi/identity.mjs?v=106';
+import {multiLink} from './cells/multi/identity.mjs?v=107';
 import {parseMatchLink} from './match-links.js?v=96';
 const PROFILE='orbita-cero:pilot:v1';
 // Links to the retired single-player mode open the game instead.

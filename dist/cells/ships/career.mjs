@@ -1,9 +1,10 @@
 // What a pilot keeps between flights: credits earned, modules, ships and PvP results.
 // Cargo, position and the current contract belong to one flight. The Worker
 // bundles this file, so it must not import game geometry.
-import {MODULES,hullOf,moduleAt,ownsShip,shieldCapacity,shipsPrice,validShips} from './loadout.mjs?v=106';
+import {MODULES,hullOf,moduleAt,ownsShip,shieldCapacity,shipsPrice,validShips} from './loadout.mjs?v=107';
 
-const LIMIT=1e9;
+// Best PvP points for one defeat, as in economy.mjs.
+const LIMIT=1e9,MAX_POINTS=3;
 const count=n=>Number.isSafeInteger(n)&&n>=0&&n<=LIMIT;
 const level=(field,n)=>n===0||Boolean(moduleAt(field,n));
 export const NEW_CAREER=Object.freeze({earned:0,kills:0,delivered:0,shield:0,weapon:0,pvp:Object.freeze({kills:0,deaths:0,bounties:0})});
@@ -11,7 +12,7 @@ export const NEW_CAREER=Object.freeze({earned:0,kills:0,delivered:0,shield:0,wea
 export const isCareer=s=>Boolean(s)&&['earned','kills','delivered'].every(k=>count(s[k]))&&
  (s.ships===undefined?s.ship===undefined:validShips(s.ships)&&ownsShip(s.ships,s.ship))&&
  level('shieldModule',s.shield)&&level('weaponModule',s.weapon)&&
- Boolean(s.pvp)&&['kills','deaths','bounties'].every(k=>count(s.pvp[k]))&&s.pvp.bounties<=s.pvp.kills;
+ Boolean(s.pvp)&&['kills','deaths','bounties'].every(k=>count(s.pvp[k]))&&s.pvp.bounties<=s.pvp.kills*MAX_POINTS;
 export const copyCareer=({earned,kills,delivered,shield,weapon,ships,ship,pvp})=>
  ({earned,kills,delivered,shield,weapon,...(ships?{ships:[...ships],ship}:{}),pvp:{kills:pvp.kills,deaths:pvp.deaths,bounties:pvp.bounties}});
 export const spentOf=s=>Object.values(MODULES).reduce((sum,m)=>
@@ -32,7 +33,7 @@ export function enlist(ship,{claim,state}){
 // that a real flight could produce. Nothing goes down, modules and ships
 // must be paid for, and gains since the flight was entered stay under a generous pace.
 const PACE={earned:[1500,3000],kills:[30,60],delivered:[30,60]};
-const PVP_PACE={kills:[20,30],deaths:[20,30],bounties:[10,6]};
+const PVP_PACE={kills:[20,30],deaths:[20,30],bounties:[30,18]};
 const within=(pace,next,saved,base,minutes)=>Object.entries(pace).every(([k,[burst,perMinute]])=>
  next[k]>=saved[k]&&next[k]-base[k]<=burst+perMinute*minutes);
 export function acceptCareer({next,saved,base,elapsed,rivals}){

@@ -1,13 +1,14 @@
-import {projectEscortReadout} from './escort-readout.mjs?v=106';
-import {salvageGoal} from '../cells/pvp/domain/loot.mjs?v=106';
-import {pvpOf,cargoOf,cargoValue,waitingOf,BOUNTY_CREDITS,bountyOn,creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=106';
+import {projectEscortReadout} from './escort-readout.mjs?v=107';
+import {salvageGoal} from '../cells/pvp/domain/loot.mjs?v=107';
+import {pvpOf,cargoOf,cargoValue,waitingOf,BOUNTY_CREDITS,bountyFor,bountyOn,creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=107';
 import {sectorTitle} from '../sectors.js?v=3-v40';
-import {RANGE,docked} from '../sim.js?v=106';
+import {RANGE,docked} from '../sim.js?v=107';
 import {contractOf} from '../cells/missions/contracts.mjs?v=98';
-import {MAX_LEVEL,dangerLevel,pendingCredits} from '../cells/missions/danger.mjs?v=106';
-import {canBoost,guarded,holdOf,hullOf} from '../cells/ships/loadout.mjs?v=106';
+import {MAX_LEVEL,dangerLevel,pendingCredits} from '../cells/missions/danger.mjs?v=107';
+import {canBoost,gearLevel,guarded,holdOf,hullOf} from '../cells/ships/loadout.mjs?v=107';
 import {LAB_CELL} from '../lab-geometry.js?v=2-v40';
 
+export const pointsText=n=>n+(n===1?' punto':' puntos')+' y '+n*BOUNTY_CREDITS+' cr.';
 // Presentation only. Consumes the visible sector snapshot; never mutates it.
 export function projectFlightReadout({
  state,own,id,sector,demo,measurement,visibleView,inCellLab,now,targetId,observedDrone,preferredEnemyAlive,
@@ -74,11 +75,12 @@ export function projectFlightReadout({
   text.droneDistance=measurement.text;
   const zoneLabel=pilotTarget?(docked(own,state.sector)||docked(observedDrone,state.sector)?'Zona segura':measurement.zone==='fire'?'En alcance de combate':'Fuera de alcance'):playableCells?(measurement.zone==='fire'?'Al alcance de su disparo':'Fuera del alcance de su disparo'):{outside:'Fuera de detección',detect:'Zona de detección',fire:'Zona de disparo'}[measurement.zone];
   text.distanceZone=zoneLabel;
+  const bounty=pilotTarget?bountyFor(own,observedDrone):0;
   const alert=playableCells?observedDrone.alert===id&&observedDrone.alertUntil>now:observedDrone.alert?.id===id&&observedDrone.alert?.until>now;
   const disposition=observedDrone.kind==='scout'?'No dispara salvo que lo provoques':observedDrone.kind==='interceptor'?'Acude cuando otro dron pide ayuda':'Vigila su territorio';
   const awareness=observedDrone.mode==='scan'?'Está escaneando: dispárale para interrumpirlo':observedDrone.mode==='investigate'?'Investiga la última posición conocida':observedDrone.mode==='withdraw'?'Vuelve a su base':observedDrone.mode==='retreat'?'Casco crítico: se está retirando':observedDrone.mode==='return'?'Regresa a su zona':observedDrone.aim?.id===id?'Está apuntando: cambia de rumbo':alert?'En alerta por tu disparo':observedDrone.tracking===id?'Te está siguiendo':observedDrone.tracking?'Sigue al otro piloto':playableCells?disposition:'Sin contacto';
   data.alert=String(alert);
-  text.droneAwareness=pilotTarget?'Piloto rival · '+(guarded(observedDrone)?'acaba de reaparecer, aún no puedes dañarlo':bountyOn(observedDrone)?'derribarlo da '+BOUNTY_CREDITS+' cr.':'sin recompensa hasta su próxima entrega'):awareness;
+  text.droneAwareness=pilotTarget?'Piloto de nivel '+gearLevel(observedDrone)+' (tú, '+gearLevel(own)+') · '+(guarded(observedDrone)?'acaba de reaparecer, aún no puedes dañarlo':!bountyOn(observedDrone)?'sin puntos hasta su próxima entrega':bounty?'vale '+pointsText(bounty):'sin puntos: tu equipo es muy superior'):awareness;
  }
  const hostiles=Object.values(state.enemies??{}),enemyCount=hostiles.filter(d=>d.hp>0).length;
  if(playableCells){

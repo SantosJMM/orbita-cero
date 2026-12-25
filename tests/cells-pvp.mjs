@@ -2,8 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createPilotCombat,pilotFireCommand} from '../dist/cells/pvp/domain/combat.mjs';
 import {multiSimulation,multiCommand} from '../dist/cells/multi/simulation.mjs';
-import {newFit,stepFit,weaponOf} from '../dist/cells/ships/loadout.mjs';
-import {BOUNTY_CREDITS,bountyOn,creditsOf,readProgress} from '../dist/cells/ships/economy.mjs';
+import {newFit,stepFit,weaponOf,gearLevel} from '../dist/cells/ships/loadout.mjs';
+import {BOUNTY_CREDITS,bountyFor,bountyOn,claimBounty,creditsOf,readProgress} from '../dist/cells/ships/economy.mjs';
 import {collectLoot,dropCargo,salvageGoal} from '../dist/cells/pvp/domain/loot.mjs';
 import {HOLD} from '../dist/sim.js';
 import {isWorld} from '../dist/cells/multi/checkpoint.mjs';
@@ -108,6 +108,23 @@ test('dropped cores expire, need a free hold and go to the nearest pilot',()=>{
  const loot=[],waiting=ship(0,0);
  waiting.progress={kills:1,delivered:0,lastLife:{A:1},cores:[{slot:'A',life:1,x:9,y:9,carried:false}]};
  assert.equal(dropCargo(loot,waiting,0),false);assert.equal(waiting.progress.cores.length,1);assert.deepEqual(loot,[]);
+});
+test('points follow the difference in equipment and a beginner keeps their bounty',()=>{
+ const make=(shield,weapon,profile='vigia')=>{
+  const q=ship(1000,1000);
+  if(shield)q.fit.shieldModule='reinforced'+(shield>1?'-'+shield:'');
+  if(weapon)q.fit.weaponModule='amplifier'+(weapon>1?'-'+weapon:'');
+  Object.assign(q.fit,{profile,...(profile==='vigia'?{}:{ships:[profile]})});
+  q.progress={kills:1,delivered:1,lastLife:{A:1},cores:[]};return q;
+ };
+ const full=make(3,3,'bastion');assert.equal(gearLevel(full),8);assert.equal(gearLevel(make(1,0,'saeta')),2);
+ const novice=()=>make(0,0);
+ for(const [loser,points] of [[novice(),1],[make(1,0),1],[make(1,1),2],[make(2,1),2],[make(2,2),3],[full,3]])assert.equal(bountyFor(novice(),loser),points);
+ for(const [loser,points] of [[novice(),0],[make(2,2),0],[make(3,2),1],[make(3,3),1],[full,1]])assert.equal(bountyFor(full,loser),points);
+ const prey=novice();assert.equal(claimBounty(full,prey),false);assert.equal(prey.pvp,undefined);assert.equal(bountyOn(prey),true);
+ const hero=novice(),before=creditsOf(hero);
+ assert.ok(claimBounty(hero,full));assert.equal(hero.pvp.bounties,3);assert.equal(creditsOf(hero)-before,3*BOUNTY_CREDITS);
+ assert.equal(bountyFor(novice(),full),0,'only once until the next delivery');
 });
 test('a bounty needs a delivery since the last one, so traded defeats pay nothing',()=>{
  const {a,b,pilots,combat,command}=fixture(),p=pilots[a],q=pilots[b];

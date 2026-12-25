@@ -1,5 +1,5 @@
-import {SHIP_PROFILES,DEFAULT_SHIP} from '../cells/ships/loadout.mjs?v=106';
-import {enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=106';
+import {SHIP_PROFILES,DEFAULT_SHIP} from '../cells/ships/loadout.mjs?v=107';
+import {enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=107';
 
 // Each hull has one texture per seat color; the laboratory has two more.
 const liveries=Object.freeze({

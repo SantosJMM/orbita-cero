@@ -3,9 +3,9 @@
 // `speed` multiplies the cruise speed, `hold` is the number of cores aboard and
 // `price` is paid once. A ship without a price belongs to every pilot.
 export const SHIP_PROFILES=Object.freeze({
- vigia:Object.freeze({name:'Vigía I',role:'Escolta multipropósito',art:'vigia-i',weaponSlots:1,shieldSlots:1,hull:100,shield:40,shieldDelay:3500,shieldPerSecond:12,speed:1,hold:8,boostCooldown:6000,price:0}),
- saeta:Object.freeze({name:'Saeta',role:'Ataque rápido',art:'saeta',weaponSlots:1,shieldSlots:1,hull:80,shield:40,shieldDelay:3500,shieldPerSecond:12,speed:1.2,hold:6,boostCooldown:4000,price:5000}),
- bastion:Object.freeze({name:'Bastión',role:'Carguero blindado',art:'bastion',weaponSlots:1,shieldSlots:1,hull:180,shield:60,shieldDelay:3500,shieldPerSecond:12,speed:.88,hold:14,boostCooldown:6000,price:12000}),
+ vigia:Object.freeze({name:'Vigía I',role:'Escolta multipropósito',art:'vigia-i',weaponSlots:1,shieldSlots:1,hull:100,shield:40,shieldDelay:3500,shieldPerSecond:12,speed:1,hold:8,boostCooldown:6000,tier:0,price:0}),
+ saeta:Object.freeze({name:'Saeta',role:'Ataque rápido',art:'saeta',weaponSlots:1,shieldSlots:1,hull:80,shield:40,shieldDelay:3500,shieldPerSecond:12,speed:1.2,hold:6,boostCooldown:4000,tier:1,price:5000}),
+ bastion:Object.freeze({name:'Bastión',role:'Carguero blindado',art:'bastion',weaponSlots:1,shieldSlots:1,hull:180,shield:60,shieldDelay:3500,shieldPerSecond:12,speed:.88,hold:14,boostCooldown:6000,tier:2,price:12000}),
 });
 export const WEAPONS=Object.freeze({
  laser:Object.freeze({name:'Láser rápido',damage:20,cycle:520}),
@@ -47,6 +47,8 @@ export const MAX_LEVEL=3;
 export const isModule=id=>typeof id==='string'&&Object.hasOwn(MODULES,id);
 export const equippedModules=fit=>Object.keys(MODULES).filter(id=>fit?.[MODULES[id].field]===id);
 export const moduleLevel=(fit,field)=>MODULES[fit?.[field]]?.level??0;
+// Equipment level, from 0 to 8: both module levels plus the tier of the ship.
+export const gearLevel=ship=>moduleLevel(ship?.fit,'shieldModule')+moduleLevel(ship?.fit,'weaponModule')+profileOf(ship).tier;
 export const moduleAt=(field,level)=>Object.keys(MODULES).find(id=>MODULES[id].field===field&&MODULES[id].level===level)??null;
 export const shieldCapacity=fit=>(SHIP_PROFILES[fit?.profile]?.shield??0)+(MODULES[fit?.shieldModule]?.shieldBonus??0);
 export const BOOST_MS=400,BOOST_COOLDOWN=6000,GUARD_MS=3000;

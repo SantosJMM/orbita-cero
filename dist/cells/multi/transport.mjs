@@ -1,7 +1,7 @@
 import {openCellDirect} from '../cells-direct.mjs?v=96';
-import {multiCommand,multiSimulation} from './simulation.mjs?v=106';
-import {isWorld} from './checkpoint.mjs?v=106';
-import {randomKey} from './identity.mjs?v=106';
+import {multiCommand,multiSimulation} from './simulation.mjs?v=107';
+import {isWorld} from './checkpoint.mjs?v=107';
+import {randomKey} from './identity.mjs?v=107';
 const MAX_FRAME=180000;
 const ERRORS={
  'flight-capacity':'Este vuelo está lleno.',
