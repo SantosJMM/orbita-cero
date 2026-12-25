@@ -24,7 +24,7 @@ Verification:
 - Scene-object lifecycle, repeated snapshots, reduced motion and no mutation:
   `node --test tests/phaser-flight-objects.mjs`.
 - Full suite: `npm test`.
-- In a real browser, open Practice and Celdas, move by map, lock a target,
+- In a real browser, open Celdas and a two-pilot room, move by map, lock a target,
   and fire. Check HP, visual aim and target range. This is functional
   verification, not a device benchmark.
 

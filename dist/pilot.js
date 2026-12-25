@@ -2,7 +2,8 @@ import {decodeCode,isPilotId} from './rtc-peer.js?v=96';
 import {multiLink} from './cells/multi/identity.mjs?v=96';
 import {parseMatchLink} from './match-links.js?v=96';
 const PROFILE='orbita-cero:pilot:v1';
-const localRoom=/^[a-f0-9]{8}-[a-f0-9]{3}$/;
+// Links to the retired single-player mode open the game instead.
+const retiredRoom=/^[a-f0-9]{8}-[a-f0-9]{3}$/;
 
 export function normalizedName(value){
  if(typeof value!=='string'||/[\p{Cc}\p{Cf}\p{Cs}\r\n]/u.test(value))return null;
@@ -42,11 +43,11 @@ export function parseFlight(href){
   }catch{return {invalid:true};}}
  }
  if(offer&&answer)return {invalid:true};
- const local=!p.id&&!offer&&!answer&&(mode==='practica'||localRoom.test(u.searchParams.get('sala')??''));
- const lab=!p.id&&!offer&&!answer&&!local&&mode==='laboratorio';
- const cells=!p.id&&!offer&&!answer&&!local&&mode==='celdas';
- const create=!p.id&&!offer&&!answer&&!local&&mode==='crear';
- return {id:p.id,offer,answer,local,create,lab,cells,autoJoin:!!p.id&&mode==='jugar',requested:!!(p.id||offer||answer||local||create||lab||cells)};
+ const plain=!p.id&&!offer&&!answer;
+ const cells=plain&&(mode==='celdas'||mode==='practica'||retiredRoom.test(u.searchParams.get('sala')??''));
+ const lab=plain&&!cells&&mode==='laboratorio';
+ const create=plain&&!cells&&mode==='crear';
+ return {id:p.id,offer,answer,create,lab,cells,autoJoin:!!p.id&&mode==='jugar',requested:!!(p.id||offer||answer||create||lab||cells)};
 }
 export function flightURL(href,mode=null){
  const u=new URL('arena.html',homeURL(href));

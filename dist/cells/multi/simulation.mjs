@@ -1,16 +1,16 @@
 // N pilots are identities, not A/B slots. A temporary elected browser runs
 // the existing cell rules; the Site never calculates a hit or a credit.
-import {action,docked,fresh,tick} from '../../sim.js?v=101';
+import {action,docked,fresh,tick} from '../../sim.js?v=102';
 import {LAB_SECTOR,LAB_CELL} from '../../lab-geometry.js?v=2-v40';
-import {cellCombat,combatCommand} from '../cells-pve.mjs?v=101';
+import {cellCombat,combatCommand} from '../cells-pve.mjs?v=102';
 import {newFit,DEFAULT_SHIP,DEFAULT_WEAPON,startBoost,stepFit} from '../ships/loadout.mjs?v=100';
-import {emptyProgress,salvage,settleSalvage,upgradeProgress} from '../ships/economy.mjs?v=101';
+import {emptyProgress,salvage,settleSalvage,upgradeProgress} from '../ships/economy.mjs?v=102';
 import {contractEvent,contractFall,defeatEvent,skipContract} from '../missions/contracts.mjs?v=98';
 import {dangerDefeat,stepDanger} from '../missions/danger.mjs?v=99';
-import {stats} from '../pve/domain/profiles.mjs?v=101';
-import {pilotReturn,near} from '../pve/domain/arena.mjs?v=101';
-import {createPilotCombat,pilotFireCommand} from '../pvp/domain/combat.mjs?v=101';
-import {collectLoot,dropCargo} from '../pvp/domain/loot.mjs?v=101';
+import {stats} from '../pve/domain/profiles.mjs?v=102';
+import {pilotReturn,near} from '../pve/domain/arena.mjs?v=102';
+import {createPilotCombat,pilotFireCommand} from '../pvp/domain/combat.mjs?v=102';
+import {collectLoot,dropCargo} from '../pvp/domain/loot.mjs?v=102';
 import {MAX_COMMAND_SEQ} from './checkpoint.mjs?v=101';
 import {isPilotId} from '../../rtc-peer.js?v=96';
 const safeNumber=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;

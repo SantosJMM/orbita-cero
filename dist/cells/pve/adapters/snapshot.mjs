@@ -1,8 +1,8 @@
 // Celdas PvE wire codec. Relative deadlines permit takeover on another clock.
-import {WAVE_DELAY,SPAWN_GAP,MAX_DOWN,ALERT_MS,ESCAPE_REPLAN,SCAN_MS,SEARCH_MS,SCAN_COOLDOWN,MODES,slots,cell,stats,slotFor,enemyProfiles} from '../domain/profiles.mjs?v=101';
-import {bounds,positions,rangeCell,copyPoint} from '../domain/arena.mjs?v=101';
+import {WAVE_DELAY,SPAWN_GAP,MAX_DOWN,ALERT_MS,ESCAPE_REPLAN,SCAN_MS,SEARCH_MS,SCAN_COOLDOWN,MODES,slots,cell,stats,slotFor,enemyProfiles} from '../domain/profiles.mjs?v=102';
+import {bounds,positions,rangeCell,copyPoint} from '../domain/arena.mjs?v=102';
 
-import {mobile,otherCell,scoutBounds,seam,transferAge,unitCell} from '../domain/scout-transfer.mjs?v=101';
+import {mobile,otherCell,scoutBounds,seam,transferAge,unitCell} from '../domain/scout-transfer.mjs?v=102';
 
 const number=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max;
 const pos=p=>p&&number(p.x,0,3200)&&number(p.y,0,2000);

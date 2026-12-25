@@ -24,7 +24,6 @@
     <div class="shelfLabel">Ajustes de vuelo</div>
     <div class="sound"><button id="audio" aria-pressed="false" type="button">Activar sonido</button><meter id="signal" min="0" max="1" value="0" aria-label="Nivel de audio" hidden></meter></div>
     <button id="debugToggle" aria-controls="debugPanel" aria-expanded="false" type="button">Rendimiento</button>
-    <a id="join" target="_blank" rel="noopener" hidden>Jugar en otra pestaña</a>
     <div id="flightMenuNetwork" hidden></div>
     <a id="backToHangar" href="./">Volver al hangar</a>
     <div id="edition" class="coords">Preparando el vuelo…</div>
@@ -102,7 +101,7 @@
  </section>
  <section id="cellLive" class="plate" hidden aria-labelledby="cellLiveTitle">
 <details id="cellNetworkDetails" class="networkDetails">
-<summary><span class="panelEyebrow">Red</span><strong id="cellLiveTitle">Vuelo por Celdas</strong><span id="cellLabStatus" role="status">Sin conexión</span></summary>
+<summary><span class="panelEyebrow">Red</span><strong id="cellLiveTitle">Tu vuelo</strong><span id="cellLabStatus" role="status">Sin conexión</span></summary>
 <p id="cellLabNode"></p>
 <p id="cellAuthority" role="status">Vuelo sin iniciar</p>
 <p id="cellFlightHint" hidden></p>
@@ -257,11 +256,11 @@
 <div class="flightDemoActions">
 <button type="button" id="flightDemoPause" aria-pressed="false">Pausar</button>
 <button type="button" id="flightDemoReplay">Repetir</button>
-<button type="button" id="flightDemoExit">Volver a práctica</button>
+<button type="button" id="flightDemoExit">Volver al combate</button>
 </div>
 </section>
 <dialog id="cellDialog" class="plate" aria-labelledby="cellPairTitle">
-<header class="pairHead"><h2 id="cellPairTitle">Vuelo por Celdas</h2><button type="button" id="cellPairBack" autofocus>Cerrar</button></header>
+<header class="pairHead"><h2 id="cellPairTitle">Tu vuelo</h2><button type="button" id="cellPairBack" autofocus>Cerrar</button></header>
 <div class="pairContent">
  <div>
   <p id="cellOnlineHelp">Vuela solo o invita a tus amigos cuando quieras.</p>
@@ -274,7 +273,7 @@
   </fieldset>
   <button id="cellCreateLink" type="button">Iniciar vuelo</button>
   <button id="cellJoinArmed" type="button" hidden>Entrar al vuelo</button>
-  <p>Tus créditos y módulos se guardan hasta 48 horas después de tu último vuelo. No cuentan para el resto del juego.</p>
+  <p>Tus créditos y módulos se guardan hasta 48 horas después de tu último vuelo.</p>
   <div id="cellResumeFlights" hidden><strong>Continuar un vuelo anterior</strong><ul id="cellResumeList"></ul></div>
   <div id="cellAdmission" hidden>
    <p id="cellAdmissionText"></p>
@@ -292,4 +291,4 @@
 </div>
 </dialog>
 <div id="labFlag" hidden><span id="labFlagLabel">LABORATORIO · SIN PROGRESO REAL</span> <span id="labHudCredits">· 0 créditos de prueba</span></div>
-<script type="module" src="./boot-flight.js?v=101"></script></body></html>
+<script type="module" src="./boot-flight.js?v=102"></script></body></html>

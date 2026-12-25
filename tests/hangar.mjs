@@ -12,8 +12,8 @@ test('a landing or unrecognized link does not request any simulation or room',()
  for(const url of [base,base+'index.html',base+'arena.html',base+'?sala=bad',base+'?modo=bad',base+'#arbitrary'])
   assert.equal(parseFlight(url).requested,false);
  assert.equal(parseFlight(base+'arena.html?modo=crear').create,true);
- assert.equal(parseFlight(base+'arena.html?modo=practica').local,true);
- assert.equal(parseFlight(base+'?sala=fa341544-9f1').local,true);
+ for(const old of ['arena.html?modo=practica','?sala=fa341544-9f1','?sala=fa341544-9f1&modo=practica'])
+  assert.equal(parseFlight(base+old).cells,true,'an old single-player link opens the game');
  assert.equal(parseFlight(base+'?sala='+sala+'&modo=crear').create,false);
 });
 test('profile persists on reload, rename keeps identity, and other browsers are separate',()=>{

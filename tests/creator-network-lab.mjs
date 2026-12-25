@@ -74,17 +74,16 @@ test('hangar exposes playable cells without granting access to the creator labor
   assert.equal((await site.fetch(new Request(origin+'/cells/multi/'+name+'.mjs'),{})).status,200);
  assert.equal((await site.fetch(new Request(origin+'/creator-lab/index.html'),{})).status,401);
  const hangar=await (await site.fetch(new Request(origin+'/'),{})).text();
- assert.match(hangar,/03 \/ Beta/);
- assert.match(hangar,/href="\.\/arena\.html\?modo=celdas">Jugar en Celdas/);
+ assert.match(hangar,/id="playGame" href="\.\/arena\.html\?modo=celdas">Jugar/);
  const game=await (await site.fetch(new Request(origin+'/game.js'),{})).text();
  assert.match(game,/labFlag'\)\.hidden=true/);
  assert.match(game,/mountFlightHud/);
  const ui=await site.fetch(new Request(origin+'/ui/flight-readout.mjs'),{});
  assert.equal(ui.status,200);
- assert.match(await ui.text(),/Celdas · Beta/);
+ assert.match(await ui.text(),/En vuelo/);
  assert.doesNotMatch(game,/CELDAS EXPERIMENTAL · SIN PROGRESO/);
  const arena=await (await site.fetch(new Request(url),{})).text();
- assert.match(arena,/No cuentan para el resto del juego/);
+ assert.doesNotMatch(arena,/Beta/);
  assert.match(arena,/LABORATORIO · SIN PROGRESO REAL/);
 });
 

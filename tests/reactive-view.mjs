@@ -72,7 +72,7 @@ test('Celdas separates the wallet and salvage objective from ship integrity',()=
  assert.equal(view.hidden.flightEconomy,false);
  assert.equal(view.hidden.flightSalvage,false);
  assert.equal(view.hidden.salvageRoute,false);
- const practice=projectFlightReadout(input({...opts,playableCells:false}));
- assert.equal(practice.hidden.flightEconomy,true);
- assert.equal(practice.hidden.flightSalvage,true);
+ const room=projectFlightReadout(input({...opts,playableCells:false}));
+ assert.equal(room.hidden.flightEconomy,true);
+ assert.equal(room.hidden.flightSalvage,true);
 });

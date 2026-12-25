@@ -1,14 +1,5 @@
 # Multiplayer and reconnection
 
-## Same-browser tabs
-
-[room.js](../dist/room.js) uses a shared channel and an exclusive Web Lock for
-tabs in the same profile and origin. A tab that becomes the authority can
-start from the last valid snapshot it received. Epochs, sequence numbers, and
-snapshot checks keep old or duplicate traffic from being applied to the
-current authority. Closing every tab ends the local-tab match; state that has
-not reached the other tab is not guaranteed to survive handoff.
-
 ## Two devices with WebRTC
 
 [rtc-room.js](../dist/rtc-room.js) runs the world on the host, nominally every
@@ -70,7 +61,7 @@ the saved room. If the host's browser data is gone, the lobby cannot restore
 the game. Clearing recent rooms is separate from deleting host checkpoints.
 Neither action changes access to the hosted site.
 
-Relevant tests: [local room](../tests/room.mjs), [WebRTC](../tests/rtc.mjs),
+Relevant tests: [WebRTC](../tests/rtc.mjs),
 [lobby](../tests/lobby.mjs), [links](../tests/match-links.mjs), and
 [cleanup](../tests/cleanup.mjs). In a physical-device smoke test, confirm the
 same room restores after a tablet reload and that both ships agree on the

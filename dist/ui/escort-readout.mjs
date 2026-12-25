@@ -1,7 +1,7 @@
-import {cargoOf,cargoValue,escortable,CORE_CREDITS,ESCORT_CREDITS,ESCORTED_DELIVERY_BONUS} from '../cells/ships/economy.mjs?v=101';
-import {escortTarget,ESCORT_DISTANCE} from '../cells/missions/escort.mjs?v=101';
+import {cargoOf,cargoValue,escortable,CORE_CREDITS,ESCORT_CREDITS,ESCORTED_DELIVERY_BONUS} from '../cells/ships/economy.mjs?v=102';
+import {escortTarget,ESCORT_DISTANCE} from '../cells/missions/escort.mjs?v=102';
 import {LAB_CELL,LAB_SECTOR} from '../lab-geometry.js?v=2-v40';
-import {distance,docked} from '../sim.js?v=101';
+import {distance,docked} from '../sim.js?v=102';
 
 // The HUD describes the same opportunity the simulator will validate. A
 // selected contact is not a receipt and cannot award any credits locally.

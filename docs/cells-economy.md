@@ -50,7 +50,7 @@ count installed modules at the current prices: the balance stays at zero until
 new deliveries cover the difference. Old
 checkpoints without economy data start at zero. The amplifier is optional
 and is never granted implicitly.
-Practice and creator lab do not award credits.
+Two-pilot rooms and the creator lab do not award credits.
 
 Run `node --test tests/cells-economy.mjs` for reward replay, dock-only buying,
 cargo crossing, module pricing, checkpoint restore and a surviving simulator's takeover.
@@ -116,7 +116,7 @@ there is no global wallet or promise beyond the latest replicated snapshot.
 The contract panel explains the current role and individual counters. The
 **Interceptar amenaza** control selects the active, unobstructed hostile
 within weapon range and issues one ordinary shot on a press. It never starts
-automatic fire, and final acceptance still belongs to the simulator. In practice and the creator lab, this panel is absent.
+automatic fire, and final acceptance still belongs to the simulator. In two-pilot rooms and the creator lab, this panel is absent.
 
 `node --test tests/cells-escort.mjs` covers live threat interception, independent
 rewards, repeated action rejection, shipment and loss, and authority changes.

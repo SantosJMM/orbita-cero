@@ -1,7 +1,7 @@
 # Órbita Cero
 
 Arena espacial 2D para el navegador, inspirada en los controles y la exploración
-de DarkOrbit. Las salas normales admiten dos pilotos; los vuelos por Celdas, hasta 64. Los gráficos y sonidos del juego son propios. Este repositorio
+de DarkOrbit. El juego principal admite hasta 64 pilotos en el mismo mapa; las salas privadas, dos. Los gráficos y sonidos del juego son propios. Este repositorio
 respalda la edición Phaser, no la edición Canvas original.
 
 [Architecture, diagrams, and references (English)](docs/README.md) · [PvE in Celdas](docs/cells-pve.md)
@@ -14,9 +14,8 @@ Con Node.js 24 o posterior:
 npm run dev
 ```
 
-Abre http://127.0.0.1:4173. No hay dependencias de npm que instalar. Para jugar solo
-o entre dos pestañas del mismo perfil, también puedes servir `dist/` como sitio
-estático en localhost. Busca **Menú → Jugar en otra pestaña**.
+Abre http://127.0.0.1:4173. No hay dependencias de npm que instalar. Crea tu
+piloto y pulsa **Jugar**.
 
 - Clic o toque en el sector o en el radar: traza una ruta que rodea asteroides.
   El marcador ámbar señala un destino ajustado al borde de una roca.
@@ -41,13 +40,13 @@ el Worker requiere un proveedor de identidad confiable que inyecte el encabezado
 de identidad; no debe aceptar un valor enviado por el cliente.
 [Cómo comprobarlo](docs/architecture.md#identity-header).
 
-## Vuelo por Celdas (beta)
+## El juego: vuelo por Celdas
 
-En el hangar selecciona **Jugar en Celdas**, inicia un vuelo y comparte la
-invitación. Admite hasta 64 pilotos, que no necesitan cuenta: cada navegador
+En el hangar pulsa **Jugar**, elige tu arma e inicia el vuelo. Puedes volar solo o
+compartir la invitación. Admite hasta 64 pilotos, que no necesitan cuenta: cada navegador
 guarda la clave de su piloto. Quien creó el vuelo decide las solicitudes y
-puede retirar pilotos desde **Invitación → Pilotos en el vuelo**. Este modo no
-modifica el progreso del modo normal.
+puede retirar pilotos desde **Invitación → Pilotos en el vuelo**. Este
+progreso es independiente del de las salas de dos pilotos.
 
 Un navegador simula el vuelo y otro puede relevarlo, porque el Worker guarda en
 D1 la última copia del estado. [Funcionamiento y límites](docs/cells-multiplayer.md).

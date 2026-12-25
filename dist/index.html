@@ -2,7 +2,7 @@
 <html lang="es"><head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
  <meta name="theme-color" content="#091321"><title>Órbita Cero · Hangar</title>
- <link rel="stylesheet" href="./hangar.css?v=7">
+ <link rel="stylesheet" href="./hangar.css?v=102">
 <link rel="stylesheet" href="./hangar-navigation.css?v=2-v48">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg"></head><body>
 <header class="mast">
@@ -76,12 +76,18 @@
    <div class="section-title"><h2 id="flightTitle">Salida de vuelo</h2><span>Elige cómo quieres jugar</span></div>
    <div class="actions">
     <article class="panel action primary-card">
-     <div class="tag">01 / Tu escuadrón</div>
-     <h3>Crear servidor privado</h3><p>Crea un vuelo privado e invita a tus amigos con un enlace. Tus amigos no necesitan una cuenta.</p>
-     <button class="primary" id="createServer" type="button">Crear servidor <span aria-hidden="true">↗</span></button><p id="creationStatus" role="status"></p>
+     <div class="tag">01 / Jugar</div>
+     <h3>Salir al espacio</h3><p>Caza drones, vende sus núcleos y mejora tu nave. Vuela solo o invita a otros pilotos al mismo mapa.</p>
+     <a class="primary" id="playGame" href="./arena.html?modo=celdas">Jugar <span aria-hidden="true">↗</span></a>
+     <a class="secondary" id="returnToCells" href="./arena.html?modo=celdas" hidden>Continuar mi vuelo</a>
     </article>
     <article class="panel action">
-     <div class="tag">02 / Invitación</div>
+     <div class="tag">02 / Sala para dos</div>
+     <h3>Crear servidor privado</h3><p>Crea un vuelo privado e invita a tus amigos con un enlace. Tus amigos no necesitan una cuenta.</p>
+     <button class="secondary" id="createServer" type="button">Crear servidor <span aria-hidden="true">↗</span></button><p id="creationStatus" role="status"></p>
+    </article>
+    <article class="panel action">
+     <div class="tag">03 / Invitación</div>
      <h3>Unirme a un servidor</h3><p>Abre el enlace que te enviaron y pide entrar.</p>
      <button type="button" id="openJoin" aria-expanded="false" aria-controls="joinForm" class="secondary">Usar un enlace</button>
      <form id="joinForm" hidden>
@@ -91,19 +97,12 @@
       <div class="inline"><button class="primary" type="submit">Entrar</button><button id="cancelJoin" class="quiet" type="button">Cancelar</button></div>
      </form>
     </article>
-    <article class="panel action">
-     <div class="tag">03 / Beta</div>
-     <h3>Vuelo por Celdas</h3><p>Vuela solo o con varios pilotos en el mismo mapa. Si alguien se va, el vuelo sigue, y cada piloto conserva su progreso.</p>
-     <a class="secondary" href="./arena.html?modo=celdas">Jugar en Celdas</a>
-     <a class="secondary" id="returnToCells" href="./arena.html?modo=celdas" hidden>Reanudar vuelo de Celdas</a>
-    </article>
    </div>
   </section>
   <section id="recentSection" class="panel recent" aria-labelledby="recentTitle" hidden>
    <div class="section-title"><h2 id="recentTitle">Servidores recientes</h2><span>En este navegador</span></div>
    <ul id="recentServers"></ul>
   </section>
-  <a class="quiet practice" id="practice" href="./arena.html?modo=practica">Practicar en solitario →</a>
  </section>
  <noscript>Activa JavaScript para crear tu piloto y abrir el hangar.</noscript>
 </main>
@@ -118,5 +117,5 @@
   </div>
  </div>
 </div>
-<script type="module" src="./hangar.js?v=101"></script>
+<script type="module" src="./hangar.js?v=102"></script>
 </body></html>
