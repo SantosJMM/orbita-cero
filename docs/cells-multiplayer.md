@@ -92,6 +92,15 @@ stay under a generous pace. This limits the damage that a dishonest simulator
 can do; it does not prove that a result really happened. Seats saved before
 this version keep their own progress until their flight expires.
 
+### PvP ranking
+
+`POST /api/ranking` returns the 20 best careers with at least one PvP kill,
+sorted by points, kills and fewer deaths. A caller who sends their credential
+also gets their own place and balance. A point is a paid bounty, so it needs a
+victim who sold a core since the last bounty on them. Results are saved only
+while two or more pilots with a career belong to the flight. Two cooperating
+browsers can still produce points; the ranking is for friendly play, not prizes.
+
 ### Checkpoint validation
 
 [`checkpoint.mjs`](../dist/cells/multi/checkpoint.mjs) defines the shape of a

@@ -100,6 +100,10 @@ Tras tu primer derribo, el peligro sube cada 30 segundos que pases fuera de la e
 
 Al reaparecer tienes 3 segundos en los que ni los enemigos ni otros pilotos pueden dañarte. La protección termina antes si disparas o recoges un núcleo que soltó otro piloto. [Reglas](docs/cells-ship-loadout.md#protection-after-respawn).
 
+## Ranking PvP
+
+El hangar muestra los 20 mejores pilotos en combate entre jugadores (*Player versus Player*). Ganas un punto al derribar a un piloto que vendió carga desde la última vez que alguien cobró por él, así que turnarse para derribarse no suma. [Funcionamiento y límites](docs/cells-multiplayer.md#pvp-ranking).
+
 ## Contrato cooperativo: rescate escoltado
 
 El piloto que interrumpe una amenaza real contra quien transporta un núcleo recibe 25 créditos. El transportista cobra 75 al entregarlo. El rescate sin escolta sigue pagando 50 créditos; un mismo núcleo no puede pagar dos escoltas. [Reglas y pruebas](docs/cells-economy.md).
