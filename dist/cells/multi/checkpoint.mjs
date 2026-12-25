@@ -2,7 +2,7 @@
 // that a later simulator could not load; browsers apply the same check before
 // they restore one. These rules protect the format, not fair play.
 import {readContracts} from '../missions/contracts.mjs?v=98';
-import {readDanger} from '../missions/danger.mjs?v=99';
+import {readDanger} from '../missions/danger.mjs?v=105';
 import {isCareer} from '../ships/career.mjs?v=103';
 import {readFit} from '../ships/loadout.mjs?v=100';
 

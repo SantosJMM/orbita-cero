@@ -1,12 +1,12 @@
-import {escortTarget} from './cells/missions/escort.mjs?v=103';
+import {escortTarget} from './cells/missions/escort.mjs?v=105';
 import {CONTRACTS} from './cells/missions/contracts.mjs?v=98';
-import {DANGER_CREDITS,dangerLevel,pendingCredits} from './cells/missions/danger.mjs?v=99';
-import {cargoOf} from './cells/ships/economy.mjs?v=103';
-import {salvageGoal} from './cells/pvp/domain/loot.mjs?v=103';
-import {mountStationShop} from './ui/station-shop.mjs?v=103';
-import {mountFlightHud} from './ui/flight-hud.mjs?v=103';
+import {DANGER_CREDITS,dangerLevel,pendingCredits} from './cells/missions/danger.mjs?v=105';
+import {cargoOf} from './cells/ships/economy.mjs?v=105';
+import {salvageGoal} from './cells/pvp/domain/loot.mjs?v=105';
+import {mountStationShop} from './ui/station-shop.mjs?v=105';
+import {mountFlightHud} from './ui/flight-hud.mjs?v=105';
 import {createFlightNotice} from './ui/flight-notice.mjs?v=88';
-import {mountCombatHud} from './ui/combat-hud.mjs?v=103';
+import {mountCombatHud} from './ui/combat-hud.mjs?v=105';
 import {W,H,HOLD,RANGE,aboard,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=102';
 import {connectRtcRoom} from './rtc-room.js?v=102';
 import {connectSoloRoom} from './solo-room.js?v=102';
@@ -14,13 +14,13 @@ import {pairPanel} from './rtc-panel.js?v=102';
 import {hostFlight} from './host-flight.js?v=1';
 import {viewOf,portalReady} from './world.js?v=102';
 import {sectorOf,sectorTitle} from './sectors.js?v=3-v40';
-import {parseFlight,readPilot,homeURL} from './pilot.js?v=104';
+import {parseFlight,readPilot,homeURL} from './pilot.js?v=105';
 import {touchAim,TAP_TRAVEL} from './touch-aim.js?v=1';
 import {beginFlightPress,updateFlightPress,finishFlightPress,shouldSteerFlightPress} from './flight-gesture.js?v=2-v41';
 import {bindRadarInput,radarBounds} from './radar-input.js?v=1';
 import {targetClick} from './target-click.js?v=9';
 import {performanceWindow} from './perf.js?v=10';
-import {startArena} from './phaser-arena.js?v=103';
+import {startArena} from './phaser-arena.js?v=105';
 import {droneDistance} from './drone-distance.js?v=102';
 import {createAudio} from './audio.js?v=5';
 import {flightReveal} from './flight-reveal.js?v=2-v43';
@@ -84,7 +84,7 @@ const launch=parseFlight(url.href);let ownCallsign='Piloto';
 // Celdas flights use neither creator authentication nor room saves.
 const playableCells=launch.cells;
 const labModule=launch.lab?await import('./lab-room.js?v=102'):null;
-const cellsModule=playableCells?await import('./cells/multi/flight-ui.mjs?v=104'):null;
+const cellsModule=playableCells?await import('./cells/multi/flight-ui.mjs?v=105'):null;
 try{ownCallsign=readPilot(localStorage)?.name??ownCallsign;}catch{}
 if(launch.offer!==null||launch.answer!==null){url.hash='';history.replaceState(null,'',url);}
 const coarsePointer=matchMedia('(pointer: coarse)');
@@ -127,7 +127,7 @@ function receiveState(next,isHost){
  const paid=state.pilots[id]&&after&&CONTRACTS.find(c=>(after[c.kind]??0)>(before?.[c.kind]??0));
  if(paid){hint('Contrato cumplido: +'+paid.pay+' cr.');sfx.play('entrega',.6);}
  const wasAt=state.pilots[id],level=dangerLevel(own);
- if(level>dangerLevel(wasAt))hint(level===1?'Sube el peligro: cada derribo suma un extra que cobras en la estación.':level===2?'Peligro 2: un Interceptor sale a buscarte.':'Peligro máximo: más daño y más paga por derribo.');
+ if(level>dangerLevel(wasAt))hint(level===1?'Sube el peligro: te hacen más daño, pero cada derribo suma un extra que cobras en la estación.':level===2?'Peligro 2: un Interceptor sale a buscarte.':'Peligro máximo: más daño y más paga por derribo.');
  else if(pendingCredits(wasAt)&&!own?.progress?.danger){
   const gain=((own?.progress?.banked??0)-(wasAt.progress.banked??0))*DANGER_CREDITS;
   if(gain>0){hint('Cobraste '+gain+' cr. por el peligro.');sfx.play('entrega',.6);}

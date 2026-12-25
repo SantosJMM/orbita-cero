@@ -8,13 +8,18 @@ import {multiSimulation} from '../dist/cells/multi/simulation.mjs';
 import {isWorld} from '../dist/cells/multi/checkpoint.mjs';
 
 const pilot=()=>({x:600,y:1500,hp:100,progress:emptyProgress()});
-test('danger starts with a defeat, rises with time and pays only at the station',()=>{
+test('danger starts with a defeat, rises with time and defeats, and pays only at the station',()=>{
  const p=pilot();
  stepDanger(p,60);assert.equal(dangerLevel(p),0);
  dangerDefeat(p);stepDanger(p,29);assert.equal(dangerLevel(p),0);
- for(const level of [1,2,3,3]){stepDanger(p,level===1?1:30);assert.equal(dangerLevel(p),level);dangerDefeat(p);}
+ stepDanger(p,1);assert.equal(dangerLevel(p),1);
+ // Three quick defeats raise one level without waiting: 30+30+30 credits.
+ for(let i=0;i<3;i++)dangerDefeat(p);
+ assert.equal(dangerLevel(p),2);assert.equal(pendingCredits(p),90);
+ stepDanger(p,30);assert.equal(dangerLevel(p),3);
+ dangerDefeat(p);dangerDefeat(p);assert.equal(p.progress.danger.ms,90000);
  assert.equal(pendingCredits(p),270);assert.equal(creditsOf(p),0);
- assert.equal(enemyDamage(enemyProfiles.guard,p),18);
+ assert.equal(enemyDamage(enemyProfiles.guard,p),25);
  assert.deepEqual(readProgress(p.progress),p.progress);
  stepDanger(p,.05,true);
  assert.equal(creditsOf(p),270);assert.equal(dangerLevel(p),0);assert.equal(p.progress.danger,undefined);

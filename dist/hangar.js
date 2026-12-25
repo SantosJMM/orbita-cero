@@ -1,6 +1,6 @@
 import {mountHangarRoster,nodeCountLabel} from './ui/hangar-roster.mjs?v=96';
 import {mountHangarView} from './ui/hangar-view.mjs?v=1';
-import {readPilot,savePilot,normalizedName,parseFlight,flightURL,roomFlightURL,roomHangarURL,previewURL,safeInvitation,homeURL} from './pilot.js?v=104';
+import {readPilot,savePilot,normalizedName,parseFlight,flightURL,roomFlightURL,roomHangarURL,previewURL,safeInvitation,homeURL} from './pilot.js?v=105';
 import {matchLink,recentMatches} from './match-links.js?v=96';
 import {matchStore,seedCheckpoint} from './match-save.js?v=102';
 import {rememberRemoved,isRemoved} from './removed-rooms.js?v=96';
@@ -12,8 +12,8 @@ import {openHangarWire} from './hangar-wire.js?v=96';
 import {flightResumeDecision} from './flight-resume.js?v=1';
 import {flightAdmission} from './cells/multi/admissions.mjs?v=96';
 import {careerLine,loadRanking,paintRanking} from './ui/ranking-view.mjs?v=103';
-import {mountTransfer} from './ui/transfer-view.mjs?v=104';
-import {forgetRetiredFlights,multiRecovery,multiURL,readCareer,replaceCareer} from './cells/multi/identity.mjs?v=104';
+import {mountTransfer} from './ui/transfer-view.mjs?v=105';
+import {forgetRetiredFlights,multiRecovery,multiURL,readCareer,replaceCareer} from './cells/multi/identity.mjs?v=105';
 const here=location.href,intent=parseFlight(here),by=id=>document.getElementById(id);
 const {model:ui}=mountHangarView(document);
 const updateRoster=mountHangarRoster(by('rosterRooms'),id=>matchLink(homeURL(here),id));
