@@ -2,16 +2,17 @@
 // the existing cell rules; the Site never calculates a hit or a credit.
 import {action,docked,fresh,tick} from '../../sim.js?v=102';
 import {LAB_SECTOR,LAB_CELL} from '../../lab-geometry.js?v=2-v40';
-import {cellCombat,combatCommand} from '../cells-pve.mjs?v=102';
+import {cellCombat,combatCommand} from '../cells-pve.mjs?v=103';
 import {newFit,DEFAULT_SHIP,DEFAULT_WEAPON,startBoost,stepFit} from '../ships/loadout.mjs?v=100';
-import {emptyProgress,salvage,settleSalvage,upgradeProgress} from '../ships/economy.mjs?v=102';
+import {enlist} from '../ships/career.mjs?v=103';
+import {careerOf,emptyProgress,salvage,settleSalvage,upgradeProgress} from '../ships/economy.mjs?v=103';
 import {contractEvent,contractFall,defeatEvent,skipContract} from '../missions/contracts.mjs?v=98';
 import {dangerDefeat,stepDanger} from '../missions/danger.mjs?v=99';
 import {stats} from '../pve/domain/profiles.mjs?v=102';
 import {pilotReturn,near} from '../pve/domain/arena.mjs?v=102';
-import {createPilotCombat,pilotFireCommand} from '../pvp/domain/combat.mjs?v=102';
-import {collectLoot,dropCargo} from '../pvp/domain/loot.mjs?v=102';
-import {MAX_COMMAND_SEQ} from './checkpoint.mjs?v=101';
+import {createPilotCombat,pilotFireCommand} from '../pvp/domain/combat.mjs?v=103';
+import {collectLoot,dropCargo} from '../pvp/domain/loot.mjs?v=103';
+import {MAX_COMMAND_SEQ} from './checkpoint.mjs?v=103';
 import {isPilotId} from '../../rtc-peer.js?v=96';
 const safeNumber=(x,min,max)=>Number.isFinite(x)&&x>=min&&x<=max;
 export const multiCommand=raw=>pilotFireCommand(raw)??combatCommand(raw)??(['stop','dock','boost','skip-contract'].includes(raw?.kind)?{kind:raw.kind}:['waypoint','move','steer'].includes(raw?.kind)&&safeNumber(raw.x,0,3200)&&safeNumber(raw.y,0,2000)?{kind:raw.kind,x:raw.x,y:raw.y}:null);
@@ -48,6 +49,13 @@ export function multiSimulation({instance,clock=Date.now,restore=null}){
   // every past member would keep growing the checkpoint.
   const known=new Set(roster.map(x=>x.id));
   for(const record of [parked,acks])for(const id of Object.keys(record))if(!known.has(id))delete record[id];
+  // A pilot who comes from another flight brings a newer career. Their old
+  // ship here is out of date, so a new one takes its place.
+  for(const [index,m] of roster.entries())if(m.online&&m.career){
+   const old=arena.pilots[m.id]??parked[m.id];
+   if((old?.career?.claim??0)>=m.career.claim)continue;
+   arena.pilots[m.id]={...enlist(seed(m,t,index),m.career),life:(old?.life??0)+1};delete parked[m.id];
+  }
   for(const [index,m] of roster.entries())if(m.online&&!arena.pilots[m.id]){
    arena.pilots[m.id]=parked[m.id]??seed(m,t,index);delete parked[m.id];
    arena.pilots[m.id].seen=t;
@@ -85,10 +93,11 @@ export function multiSimulation({instance,clock=Date.now,restore=null}){
   }
  }
  const save=()=>({pilots:structuredClone(arena.pilots),parked:structuredClone(parked),acks:{...acks},pve:battle.save(),loot:structuredClone(loot),pvpSeq,pvpShots:structuredClone(pvpShots.filter(shot=>shot.until+900>clock()))});
+ const careers=()=>Object.fromEntries([...Object.entries(arena.pilots),...Object.entries(parked)].filter(([,p])=>p.career).map(([id,p])=>[id,{claim:p.career.claim,state:careerOf(p)}]));
  function view(){
   const now=clock(),b=battle.view(now,['A','B']);
   pvpShots=pvpShots.filter(s=>s.until+900>now);
   return {sectors:{1:{...arena,...b,shots:[...b.shots,...pvpShots.filter(s=>s.until>now)],pilots:structuredClone(arena.pilots),loot:structuredClone(loot)},2:fresh(2)},transits:0};
  }
- return {members,input,step,save,view,cellOf:id=>arena.pilots[id]?.x<LAB_CELL.w?'A':'B'};
+ return {members,input,step,save,careers,view,cellOf:id=>arena.pilots[id]?.x<LAB_CELL.w?'A':'B'};
 }

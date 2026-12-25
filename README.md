@@ -86,7 +86,7 @@ privada de la instancia desplegada.
 
 ## Equipamiento en Celdas
 
-Cada enemigo que derribas deja un núcleo, y cada núcleo vendido da 50 créditos de juego. En la bodega caben 8. Si te destruyen, sueltas los que llevabas. En la estación puedes subir el escudo y el daño del arma hasta tres niveles, a 150, 400 y 900 créditos cada uno. El amplificador aumenta el daño por disparo un 25, 50 o 75 %, sin cambiar el ciclo. Cada piloto conserva su propio saldo y módulos en el vuelo. Consulta [las reglas del sistema](docs/cells-economy.md).
+Cada enemigo que derribas deja un núcleo, y cada núcleo vendido da 50 créditos de juego. En la bodega caben 8. Si te destruyen, sueltas los que llevabas. En la estación puedes subir el escudo y el daño del arma hasta tres niveles, a 150, 400 y 900 créditos cada uno. El amplificador aumenta el daño por disparo un 25, 50 o 75 %, sin cambiar el ciclo. Tus créditos y módulos te acompañan a todos tus vuelos desde el mismo navegador; si borras sus datos, los pierdes. Consulta [las reglas del sistema](docs/cells-economy.md).
 
 ## Impulso y contratos en Celdas
 

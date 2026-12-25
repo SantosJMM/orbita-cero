@@ -8,9 +8,9 @@ import {positions,pilotReturn,near,rangeCell,pickSpawn} from './arena.mjs?v=102'
 import {adoptScout,mobile,newest,offerScout,otherCell,unitCell} from './scout-transfer.mjs?v=102';
 import {enemyStrategies} from './behaviors/index.mjs?v=102';
 
-import {purchaseModule} from '../../ships/economy.mjs?v=102';
+import {purchaseModule} from '../../ships/economy.mjs?v=103';
 import {dangerLevel,returnFactor} from '../../missions/danger.mjs?v=99';
-import {protectCarrier} from '../../missions/escort.mjs?v=102';
+import {protectCarrier} from '../../missions/escort.mjs?v=103';
 
 export const combatCommand=m=>m?.kind==='purchase-shield'?{kind:'purchase-module',module:REINFORCED_SHIELD}:
  m?.kind==='purchase-module'&&isModule(m.module)?{kind:'purchase-module',module:m.module}:m?.kind==='respawn'?{kind:'respawn'}:

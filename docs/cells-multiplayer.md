@@ -66,6 +66,32 @@ same pilot waits two minutes before asking again, as does a refused one.
 Because the invitation link still works, a removed person can request entry as
 a new pilot; the creator has to refuse that request.
 
+### Permanent careers
+
+A flight expires 48 hours after its last activity, but a pilot's career does
+not. [`career.mjs`](../dist/cells/ships/career.mjs) defines what is kept:
+credits earned, defeats, cores sold, module levels and PvP results. Cargo,
+position and the active contract stay in the flight.
+
+- **Identity.** The browser creates a random career id and a 256-bit key in
+  `orbita-cero:career:v1`. They are sent on `create`, `join` and `resume` only,
+  and other pilots never receive them. Clearing the browser data loses the
+  career, and there is no way yet to move it to another device.
+- **One flight at a time.** `cell_careers` records the flight and seat that
+  hold the career. Entering another flight raises `claim`, and saves with an
+  older claim are ignored. A Web Lock also stops a second tab.
+- **Loading.** The Worker gives the simulator each career it has not loaded
+  yet. The simulator puts the pilot in a new ship with those modules, and the
+  balance starts from the credits brought.
+- **Saving.** The simulator sends `careers` with each checkpoint. The Worker
+  writes only the ones that changed, in the same batch as the checkpoint.
+
+The simulator is a player's browser, so the Worker checks every save: totals
+never go down, modules must be affordable, and gains since entering the flight
+stay under a generous pace. This limits the damage that a dishonest simulator
+can do; it does not prove that a result really happened. Seats saved before
+this version keep their own progress until their flight expires.
+
 ### Checkpoint validation
 
 [`checkpoint.mjs`](../dist/cells/multi/checkpoint.mjs) defines the shape of a

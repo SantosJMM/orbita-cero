@@ -131,7 +131,17 @@ export function claimBounty(winner,loser){
 }
 export const earnedCredits=progress=>((progress?.delivered??0)+(progress?.looted??0))*CORE_CREDITS+
  (progress?.escort?.count??0)*ESCORT_CREDITS+(progress?.escortedDeliveries??0)*ESCORTED_DELIVERY_BONUS+contractCredits(progress)+dangerCredits(progress);
-export const creditsOf=ship=>Math.max(0,earnedCredits(ship?.progress)+(ship?.pvp?.bounties??0)*BOUNTY_CREDITS-spentCredits(ship?.fit));
+const flightCredits=ship=>earnedCredits(ship?.progress)+(ship?.pvp?.bounties??0)*BOUNTY_CREDITS;
+export const creditsOf=ship=>Math.max(0,(ship?.career?.base.earned??0)+flightCredits(ship)-spentCredits(ship?.fit));
+export const pvpOf=ship=>Object.fromEntries(['kills','deaths','bounties'].map(k=>[k,(ship?.career?.base.pvp[k]??0)+(ship?.pvp?.[k]??0)]));
+// The career to save: what the pilot brought plus what this flight added.
+export const careerOf=ship=>({
+ earned:ship.career.base.earned+flightCredits(ship),
+ kills:ship.career.base.kills+(ship.progress?.kills??0),
+ delivered:ship.career.base.delivered+deliveriesOf(ship),
+ shield:moduleLevel(ship.fit,'shieldModule'),weapon:moduleLevel(ship.fit,'weaponModule'),
+ pvp:pvpOf(ship),
+});
 
 // Single eligibility rule for the simulator and its read-only shop projection.
 export function moduleOffer(ship,id){
