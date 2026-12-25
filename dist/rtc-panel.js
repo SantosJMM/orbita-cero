@@ -1,14 +1,14 @@
 import {mountPairingView} from './ui/pairing-view.mjs?v=1';
 import {CHANNEL,decodeCode,localCode} from './rtc-peer.js?v=96';
 
-import {invitationLink,matchStore,replicaStore,seedCheckpoint,matchLock,scanMatchSaves,deleteMatchSaves} from './match-save.js?v=98';
+import {invitationLink,matchStore,replicaStore,seedCheckpoint,matchLock,scanMatchSaves,deleteMatchSaves} from './match-save.js?v=101';
 
 import {matchLink,recentMatches,listenReply,forwardReply,parseMatchLink as parseLink} from './match-links.js?v=96';
 import {lobbyCall,lobbyKey,knownGuest,rememberGuest,knownHost,rememberHost,adoptHostKey,retireHost} from './lobby-client.js?v=96';
 import {rememberRemoved,isRemoved} from './removed-rooms.js?v=96';
 import {isMuxFlight} from './flight-mux.js?v=96';
 import {signalHangar} from './hangar-client.js?v=96';
-import {sectorFor,allPilots} from './world.js?v=98';
+import {sectorFor,allPilots} from './world.js?v=101';
 
 export function pairPanel({onPlay,onSolo,onLeave,onTransition=()=>{},onInitial=()=>{},initial={},callsign='Piloto',bridge=null}){
  const by=id=>document.getElementById(id);

@@ -43,17 +43,33 @@ test('ambos pilotos debilitan al dron; el núcleo se recoge y se entrega una sol
  const s=killDrone();
  assert.equal(s.drone.hp,0);assert.equal(s.droneKills,1);assert.ok(s.core);
  assert.equal(s.deliveries,0);assert.deepEqual(s.score,{a:0,b:0});
- tick(s,.05,8000);assert.equal(s.drone.hp,0);
+ // A drone that is due back only at the end leaves the delivery undisturbed.
+ s.drone.back=10500;
  Object.assign(s.pilots.azul,{x:s.core.x,y:s.core.y});
  tick(s,.05,8050);assert.equal(s.core.carrier,'azul');
  action(s,'azul',{kind:'move',x:DOCK.x,y:DOCK.y},8100);
  tick(s,.1,8110);assert.ok(Math.abs(s.pilots.azul.y-(295+18.2))<.01);
  for(let i=0;i<40;i++)tick(s,.05,8150+i*50);
  assert.equal(s.deliveries,1);assert.equal(s.core,null);
- const back=s.drone.back;assert.equal(back-s.lastEvent.t,DRONE_RETURN);
+ const back=s.drone.back;assert.equal(back,10500);
  tick(s,.05,back-1);assert.equal(s.drone.hp,0);
  tick(s,.05,back);assert.equal(s.drone.hp,160);
  assert.equal(s.deliveries,1);assert.equal(s.droneKills,1);
+});
+test('el dron vuelve sin esperar a la entrega y otro derribo no reemplaza el núcleo',()=>{
+ for(const carried of [false,true]){
+  const s=killDrone(),core=s.core,back=s.drone.back;
+  assert.equal(back-core.dropped,DRONE_RETURN);
+  for(const p of Object.values(s.pilots))Object.assign(p,{x:100,y:900});
+  if(carried)core.carrier='azul';
+  tick(s,.05,back-1);assert.equal(s.drone.hp,0);
+  tick(s,.05,back);assert.equal(s.drone.hp,160);assert.equal(s.core,core);
+  Object.assign(s.pilots.ambar,{x:s.drone.x-150,y:s.drone.y,cool:0});s.drone.hp=20;
+  fire(s,'ambar',DRONE,back+50);
+  assert.equal(s.drone.hp,0);assert.equal(s.droneKills,2);
+  assert.equal(s.core,core);assert.equal(s.core.carrier,carried?'azul':null);
+  assert.equal(s.drone.back,back+50+DRONE_RETURN);
+ }
 });
 test('derribar al dron no cuenta como rescate: muerte o salida sueltan el núcleo',()=>{
  const s=killDrone();
@@ -147,8 +163,7 @@ test('derribar al dron libera la mira de ambos pilotos y no vuelve al reaparecer
  for(let i=0;i<8;i++)action(s,'azul',{kind:'fire',target:DRONE,life:oldLife},1400+i*550);
  assert.equal(s.drone.hp,0);assert.equal(a.target,null);assert.equal(b.target,null);
  assert.equal(a.targetLife,null);assert.equal(b.targetLife,null);
- // Simulate the delivered core so the next drone can spawn.
- s.core=null;const t=s.drone.back;tick(s,.05,t);
+ const t=s.drone.back;tick(s,.05,t);
  assert.notEqual(s.drone.life,oldLife);
  action(s,'ambar',{kind:'target',target:DRONE,life:oldLife},t+10);
  action(s,'ambar',{kind:'fire',target:DRONE,life:oldLife},t+20);
