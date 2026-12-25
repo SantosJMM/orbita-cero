@@ -22,7 +22,7 @@ p.error:not(:empty){color:#ffc9bd;font-size:.84rem}p.error:empty{display:none}
 .primary-card{background:linear-gradient(145deg,#122f3b,#101d2d 75%);border-color:#3b7279}
 .recent{margin-top:15px}.recent .section-title{margin:0 0 4px}.recent ul{margin:0;padding:0;list-style:none}
 .recent li+li{border-top:1px solid var(--line)}.recent a{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;padding:5px 0;color:#cfe5ff;font-weight:700}.recent a:hover{text-decoration:underline}.recent a small{color:#b7cee0;font-weight:500;text-align:right}
-.practice{margin-top:16px}footer{color:#a1b8cc;padding:23px 0;font-size:.78rem}
+footer{color:#a1b8cc;padding:23px 0;font-size:.78rem}
 @media(max-width:660px){
  main,footer,.mast{width:calc(100% - 30px)}.mast{padding:10px 0}.mast-note{display:none}.hero{min-height:180px;grid-template-columns:1fr;padding:22px 0 20px;overflow:hidden}.hero p{max-width:30ch}.map{position:absolute;right:-95px;top:0;width:295px;opacity:.27;pointer-events:none}.map span{display:none}.panel{padding:15px}.actions{grid-template-columns:1fr;gap:10px}.section-title{align-items:flex-start}.section-title span{text-align:right;max-width:16ch}.pilot-strip{gap:9px}.callsign{width:34px;height:34px;font-size:1.2rem}.pilot-strip .quiet{padding-inline:.55rem}.profile-panel .inline{flex-wrap:wrap}.profile-panel .inline button{min-width:125px}footer{padding:15px 0}
 }

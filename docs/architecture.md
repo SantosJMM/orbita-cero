@@ -40,9 +40,7 @@ flowchart LR
 ```
 
 The solid arrows between browsers use an ordered WebRTC data channel in a
-network match. In same-origin, same-profile two-tab mode they use
-`BroadcastChannel`, and a Web Lock elects the authority. That mode does not
-need the lobby and does not write network-match checkpoints. See
+network match. See
 [Multiplayer and reconnection](multiplayer.md) for both flows.
 
 ## Components and ownership

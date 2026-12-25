@@ -1,8 +1,8 @@
-import {projectEscortReadout} from './escort-readout.mjs?v=101';
-import {salvageGoal} from '../cells/pvp/domain/loot.mjs?v=101';
-import {cargoOf,cargoValue,waitingOf,BOUNTY_CREDITS,bountyOn,creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=101';
+import {projectEscortReadout} from './escort-readout.mjs?v=102';
+import {salvageGoal} from '../cells/pvp/domain/loot.mjs?v=102';
+import {cargoOf,cargoValue,waitingOf,BOUNTY_CREDITS,bountyOn,creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=102';
 import {sectorTitle} from '../sectors.js?v=3-v40';
-import {HOLD,RANGE,docked} from '../sim.js?v=101';
+import {HOLD,RANGE,docked} from '../sim.js?v=102';
 import {contractOf} from '../cells/missions/contracts.mjs?v=98';
 import {MAX_LEVEL,dangerLevel,pendingCredits} from '../cells/missions/danger.mjs?v=99';
 import {canBoost,guarded} from '../cells/ships/loadout.mjs?v=100';
@@ -16,14 +16,14 @@ export function projectFlightReadout({
 }){
  const count=state.pilotCount??0;
  const text={},hidden={},disabled={},value={},data={},aria={},parentHidden={},parentClass={};
-  const stat=playableCells?'Celdas · Beta':launch.lab?'En laboratorio':count+' / 2 pilotos';text.status=stat;
- const role=recovering??(playableCells?(demo?.run?(count>1?'Vuelo compartido · '+count+' pilotos':'Vuelo en solitario · 1 piloto'):'Preparando vuelo'):launch.lab?'Simulación aislada':continuing?'Servidor abierto':inNetwork?(host?(count===2?'Anfitrión · invitado conectado':'Anfitrión · esperando invitado'):(own?'Invitado · conectado':'Esperando al anfitrión')):host?'Práctica en solitario':(own?'Conectado':count===2?'Solo observas':'Conectando a la partida'));
+  const stat=playableCells?'En vuelo':launch.lab?'En laboratorio':count+' / 2 pilotos';text.status=stat;
+ const role=recovering??(playableCells?(demo?.run?(count>1?'Vuelo compartido · '+count+' pilotos':'Vuelo en solitario · 1 piloto'):'Preparando vuelo'):launch.lab?'Simulación aislada':continuing?'Servidor abierto':inNetwork?(host?(count===2?'Anfitrión · invitado conectado':'Anfitrión · esperando invitado'):(own?'Invitado · conectado':'Esperando al anfitrión')):own?'Conectado':'Conectando a la partida');
  text.role=role;
  hidden.labDimensions=!inCellLab;
  text.mapScale='Mapa '+sector.w+' × '+sector.h;
  if(inCellLab)text.labDimensions='Mapa '+sector.w+' × '+sector.h+' · Celda '+LAB_CELL.w+' × '+LAB_CELL.h+' · Vista visible '+Math.round(visibleView.w)+' × '+Math.round(visibleView.h);
  text.self=own?(demo&&!playableCells?'Azul · piloto automático':ownCallsign):'Sin nave asignada';
- const banner=playableCells?'Sector 03 · Vuelo por Celdas':sectorTitle(sector.id)+' · '+sector.name;
+ const banner=playableCells?'Sector 03 · Espacio abierto':sectorTitle(sector.id)+' · '+sector.name;
  text.sectorLabel=banner;
  text.hullText=own?Math.ceil(own.hp)+'%':'—';
  const partner=state.partnerSector;

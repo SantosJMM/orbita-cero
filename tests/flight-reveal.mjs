@@ -18,7 +18,7 @@ test('an explicit entry error reveals working recovery controls without a ship',
  gate.resolveEntry({blocked:true});
  assert.equal(gate.frame(false),true);assert.equal(opened,1);
 });
-test('solo practice does not wait for a lobby request',()=>{
+test('a flight without a lobby does not wait for a lobby request',()=>{
  const gate=flightReveal({show(){}});
  assert.equal(gate.frame(false),false);assert.equal(gate.frame(true),true);
 });

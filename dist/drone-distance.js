@@ -1,4 +1,4 @@
-import {distance,DRONE_DETECT_RANGE,DRONE_FIRE_RANGE} from './sim.js?v=101';
+import {distance,DRONE_DETECT_RANGE,DRONE_FIRE_RANGE} from './sim.js?v=102';
 
 // Classification uses the unrounded simulation distance, not the drawn positions.
 export function droneDistance(pilot,drone,ranges={}){

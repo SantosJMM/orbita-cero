@@ -1,9 +1,9 @@
 // Cores aboard a destroyed ship stay on the map, open to every pilot. Each is
 // worth the same as any other delivery but keeps its own count, because its
 // new owner never defeated the drone it came from.
-import {CORE_TTL,HOLD,distance,scatter} from '../../../sim.js?v=101';
+import {CORE_TTL,HOLD,distance,scatter} from '../../../sim.js?v=102';
 import {endGuard} from '../../ships/loadout.mjs?v=100';
-import {cargoOf,emptyProgress,waitingOf} from '../../ships/economy.mjs?v=101';
+import {cargoOf,emptyProgress,waitingOf} from '../../ships/economy.mjs?v=102';
 
 const PICKUP=58,LIMIT=50;
 

@@ -1,8 +1,8 @@
 import {mountHangarRoster,nodeCountLabel} from './ui/hangar-roster.mjs?v=96';
 import {mountHangarView} from './ui/hangar-view.mjs?v=1';
-import {readPilot,savePilot,normalizedName,parseFlight,flightURL,roomFlightURL,roomHangarURL,previewURL,safeInvitation,homeURL} from './pilot.js?v=96';
+import {readPilot,savePilot,normalizedName,parseFlight,flightURL,roomFlightURL,roomHangarURL,previewURL,safeInvitation,homeURL} from './pilot.js?v=102';
 import {matchLink,recentMatches} from './match-links.js?v=96';
-import {matchStore,seedCheckpoint} from './match-save.js?v=101';
+import {matchStore,seedCheckpoint} from './match-save.js?v=102';
 import {rememberRemoved,isRemoved} from './removed-rooms.js?v=96';
 import {lobbyKey,rememberHost} from './lobby-client.js?v=96';
 import {signalHangar} from './hangar-client.js?v=96';
@@ -69,7 +69,7 @@ function recentServers(){
  const savedIds=new Set(saved.map(r=>r.id));statusByRoom.clear();
  by('recentServers').replaceChildren(...multi.map(room=>{
   const li=document.createElement('li'),a=document.createElement('a'),note=document.createElement('small');
-  a.href=multiURL(here,{id:room.id,pilot:room.pilot});a.textContent='Vuelo por Celdas '+room.id.slice(0,8).toUpperCase();
+  a.href=multiURL(here,{id:room.id,pilot:room.pilot});a.textContent='Vuelo '+room.id.slice(0,8).toUpperCase();
   note.textContent=room.name+' · Continuar vuelo';a.append(note);li.append(a);return li;
  }),...display.map(room=>{
   const li=document.createElement('li'),a=document.createElement('a'),note=document.createElement('small');
@@ -126,7 +126,7 @@ function renderCrew(incoming){
  requestStamp=fingerprint;
  by('crewList').replaceChildren(...incoming.map(({id,value})=>{
   const li=document.createElement('li'),heading=document.createElement('strong'),actions=document.createElement('div');
-  heading.textContent=value.name+' · '+(value.cells?'Vuelo por Celdas ':'Servidor ')+id.slice(0,8).toUpperCase();
+  heading.textContent=value.name+' · '+(value.cells?'Vuelo ':'Servidor ')+id.slice(0,8).toUpperCase();
   actions.className='inline';
   function control(accept){
    const b=document.createElement('button');b.type='button';b.className=accept?'primary':'quiet';b.textContent=accept?'Aceptar solicitud':'Rechazar';

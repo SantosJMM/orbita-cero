@@ -48,7 +48,7 @@ pilot. Joining a flight does not give protection. It exists only in Celdas.
 
 `dist/render/ship-view.mjs` owns the local Phaser Container for the hull, exhaust, and shield. The shield fades with charge. An absorbed PvE hit lights an arc on the shooter's side, including the hit that consumes the last point. The charge bar and recharge status remain outside the rotating Container.
 
-The simulator derives the hit direction from its actual NPC and victim positions and includes the optional `shieldBearing` only while the flash is active. Existing checkpoints and older clients without a bearing stay compatible: the effect falls back to a whole-ring flash. Rendering cannot spend, recharge, or equip a shield. Shield strength, recharge and hull damage are unchanged; this is the fitted shield in Celdas, not a new mechanic in the original practice mode.
+The simulator derives the hit direction from its actual NPC and victim positions and includes the optional `shieldBearing` only while the flash is active. Existing checkpoints and older clients without a bearing stay compatible: the effect falls back to a whole-ring flash. Rendering cannot spend, recharge, or equip a shield. Shield strength, recharge and hull damage are unchanged; this is the fitted shield in Celdas, not a mechanic of the two-pilot rooms.
 
 A fully absorbed NPC shot renders to the shield rim; a hit that also damages hull can reach the hull. This changes the beam endpoint for presentation, not the collision or damage rule.
 

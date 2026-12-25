@@ -9,7 +9,7 @@ export const SHIP_SPEED=290,CORE_SPEED=182,SALVAGE_SPEED=200;
 // speed, so only a full hold flies at CORE_SPEED or SALVAGE_SPEED.
 export const HOLD=8;
 const loaded=(full,cores)=>SHIP_SPEED-(SHIP_SPEED-full)*Math.min(1,cores/HOLD);
-// Practice stores its shared cores in the sector; Celdas stores each pilot's own.
+// Two-pilot rooms store their shared cores in the sector; Celdas stores each pilot's own.
 export const aboard=(s,id)=>(s.cores??[]).filter(c=>c.carrier===id).length;
 export const cruiseSpeed=(p,sectorCores=0)=>sectorCores?loaded(CORE_SPEED,sectorCores):
  loaded(SALVAGE_SPEED,p.progress?.cores?.filter(c=>c.carried).length??0);
