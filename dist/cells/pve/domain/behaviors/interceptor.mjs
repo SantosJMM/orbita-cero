@@ -1,7 +1,7 @@
-import {distance,obstruction} from '../../../../sim.js?v=107';
+import {distance,obstruction} from '../../../../sim.js?v=108';
 import {LAB_SECTOR} from '../../../../lab-geometry.js?v=2-v40';
-import {copyPoint,walk} from '../arena.mjs?v=107';
-import {attack,resolveAim,sidestep} from './shared.mjs?v=107';
+import {copyPoint,walk} from '../arena.mjs?v=108';
+import {attack,resolveAim,sidestep} from './shared.mjs?v=108';
 
 export function stepInterceptor(ctx){
  const {d,k,spec,live,dt,t,mates}=ctx;

@@ -42,7 +42,7 @@ de identidad; no debe aceptar un valor enviado por el cliente.
 
 ## El juego: vuelo por Celdas
 
-En el hangar pulsa **Jugar**, elige tu arma e inicia el vuelo. Puedes volar solo o
+El hangar muestra tu nave, tus créditos y tus módulos, y te deja comparar las tres naves. Pulsa **Jugar**, elige tu arma e inicia el vuelo. Puedes volar solo o
 compartir la invitación. Admite hasta 64 pilotos, que no necesitan cuenta: cada navegador
 guarda la clave de su piloto. Quien creó el vuelo decide las solicitudes y
 puede retirar pilotos desde **Invitación → Pilotos en el vuelo**. Este

@@ -1,12 +1,12 @@
 // Composition boundary for the cell node. The simulator owns game state;
 // the snapshot adapter handles transport representation, not game decisions.
-import {adoptScout,mobile,newest,otherCell,transferAge,unitCell} from './pve/domain/scout-transfer.mjs?v=107';
-import {slots,cell,stats} from './pve/domain/profiles.mjs?v=107';
-import {createCombat} from './pve/domain/combat.mjs?v=107';
-import {encodeCombatSnapshot,receiveCombatSnapshot} from './pve/adapters/snapshot.mjs?v=107';
+import {adoptScout,mobile,newest,otherCell,transferAge,unitCell} from './pve/domain/scout-transfer.mjs?v=108';
+import {slots,cell,stats} from './pve/domain/profiles.mjs?v=108';
+import {createCombat} from './pve/domain/combat.mjs?v=108';
+import {encodeCombatSnapshot,receiveCombatSnapshot} from './pve/adapters/snapshot.mjs?v=108';
 
-export {WAVE_DELAY,SCAN_MS,ENEMIES} from './pve/domain/profiles.mjs?v=107';
-export {combatCommand} from './pve/domain/combat.mjs?v=107';
+export {WAVE_DELAY,SCAN_MS,ENEMIES} from './pve/domain/profiles.mjs?v=108';
+export {combatCommand} from './pve/domain/combat.mjs?v=108';
 
 export function cellCombat({side,instance,restore,onDefeat}){
  const army={...restore?.army},replica={...restore?.replica},waves={...restore?.waves},remoteWaves={...restore?.remoteWaves},remoteShots={};

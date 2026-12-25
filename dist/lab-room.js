@@ -1,8 +1,8 @@
-import {newWorld,joinWorld,pilotFor,actWorld,tickWorld,sectorFor} from './world.js?v=107';
+import {newWorld,joinWorld,pilotFor,actWorld,tickWorld,sectorFor} from './world.js?v=108';
 import {sectorOf} from './sectors.js?v=3-v40';
-import {validInput} from './room.js?v=107';
-import {createFlightDemo,DEMO_PILOT,isFlightDemo} from './lab-flight-demo.js?v=107';
-import {fresh} from './sim.js?v=107';
+import {validInput} from './room.js?v=108';
+import {createFlightDemo,DEMO_PILOT,isFlightDemo} from './lab-flight-demo.js?v=108';
+import {fresh} from './sim.js?v=108';
 import {LAB_SECTOR} from './lab-geometry.js?v=2-v40';
 const presets=['combat','rescue','extract','world','crossing'];
 const defaultTimers={every:(fn,ms)=>setInterval(fn,ms),clear:id=>clearInterval(id)};

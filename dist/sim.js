@@ -1,6 +1,6 @@
 import {blankPilotStats,recordDroneHit,recordCoreDelivery} from './pilot-stats.js?v=1';
 import {clearLeg,routeTo,planWaypoint} from './nav.js?v=7';
-import {holdOf,hullOf,speedOf} from './cells/ships/loadout.mjs?v=107';
+import {holdOf,hullOf,speedOf} from './cells/ships/loadout.mjs?v=108';
 import {LAB_SECTOR} from './lab-geometry.js?v=2-v40';
 import {W,H,DOCK,ROCKS,sectorOf} from './sectors.js?v=3-v40';
 export {W,H,DOCK,ROCKS};

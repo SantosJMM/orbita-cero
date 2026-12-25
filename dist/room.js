@@ -1,4 +1,4 @@
-import {DRONE} from './sim.js?v=107';
+import {DRONE} from './sim.js?v=108';
 
 const ID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const isId=id=>typeof id==='string'&&ID.test(id);

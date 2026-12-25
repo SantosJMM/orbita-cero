@@ -1,11 +1,11 @@
 // Private-flight salvage. Only the simulator that owns a seat can change it.
 // The same pilot record carries cargo, receipts and fitting through a handoff.
-import {distance,docked} from '../../sim.js?v=107';
+import {distance,docked} from '../../sim.js?v=108';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
-import {slots} from '../pve/domain/profiles.mjs?v=107';
+import {slots} from '../pve/domain/profiles.mjs?v=108';
 import {contractCredits,readContracts} from '../missions/contracts.mjs?v=98';
-import {dangerCredits,readDanger} from '../missions/danger.mjs?v=107';
-import {MAX_HOLD,MODULES,REINFORCED_SHIELD,SHIP_PROFILES,boardShip,gearLevel,holdOf,isModule,isShip,moduleLevel,ownsShip,shipsPrice} from './loadout.mjs?v=107';
+import {dangerCredits,readDanger} from '../missions/danger.mjs?v=108';
+import {MAX_HOLD,MODULES,REINFORCED_SHIELD,SHIP_PROFILES,boardShip,gearLevel,holdOf,isModule,isShip,moduleLevel,ownsShip,shipsPrice} from './loadout.mjs?v=108';
 
 export const CORE_CREDITS=50;
 export const ESCORT_CREDITS=25;

@@ -1,8 +1,8 @@
 import {mountHangarRoster,nodeCountLabel} from './ui/hangar-roster.mjs?v=96';
-import {mountHangarView} from './ui/hangar-view.mjs?v=1';
-import {readPilot,savePilot,normalizedName,parseFlight,flightURL,roomFlightURL,roomHangarURL,previewURL,safeInvitation,homeURL} from './pilot.js?v=107';
+import {mountHangarView} from './ui/hangar-view.mjs?v=108';
+import {readPilot,savePilot,normalizedName,parseFlight,flightURL,roomFlightURL,roomHangarURL,previewURL,safeInvitation,homeURL} from './pilot.js?v=108';
 import {matchLink,recentMatches} from './match-links.js?v=96';
-import {matchStore,seedCheckpoint} from './match-save.js?v=107';
+import {matchStore,seedCheckpoint} from './match-save.js?v=108';
 import {rememberRemoved,isRemoved} from './removed-rooms.js?v=96';
 import {lobbyKey,rememberHost} from './lobby-client.js?v=96';
 import {signalHangar} from './hangar-client.js?v=96';
@@ -11,11 +11,13 @@ import {settleOpacity} from './scene-motion.js?v=1';
 import {openHangarWire} from './hangar-wire.js?v=96';
 import {flightResumeDecision} from './flight-resume.js?v=1';
 import {flightAdmission} from './cells/multi/admissions.mjs?v=96';
-import {careerLine,loadRanking,paintRanking} from './ui/ranking-view.mjs?v=107';
-import {mountTransfer} from './ui/transfer-view.mjs?v=107';
-import {forgetRetiredFlights,multiRecovery,multiURL,readCareer,replaceCareer} from './cells/multi/identity.mjs?v=107';
+import {careerLine,loadRanking,paintRanking} from './ui/ranking-view.mjs?v=108';
+import {mountHangarBay} from './ui/hangar-bay.mjs?v=108';
+import {mountTransfer} from './ui/transfer-view.mjs?v=108';
+import {forgetRetiredFlights,multiRecovery,multiURL,readCareer,replaceCareer} from './cells/multi/identity.mjs?v=108';
 const here=location.href,intent=parseFlight(here),by=id=>document.getElementById(id);
 const {model:ui}=mountHangarView(document);
+const bay=mountHangarBay(by);
 const updateRoster=mountHangarRoster(by('rosterRooms'),id=>matchLink(homeURL(here),id));
 const nameInput=by('pilotName'),invite=by('inviteURL');
 const arrivalRoom=!intent.invalid&&intent.id&&!intent.offer&&!intent.answer?intent.id:null;
@@ -43,12 +45,11 @@ else{
  render();
 }
 function render(){
- ui.hidden.hangar=!pilot||editing;ui.hidden.profilePanel=Boolean(pilot)&&!editing;
+ ui.hidden.hangar=!pilot||editing;ui.hidden.pilotDock=ui.hidden.hangar;ui.hidden.deckIntro=Boolean(pilot);ui.hidden.profilePanel=Boolean(pilot)&&!editing;
  if(!pilot||editing)return;
- ui.text.headline='Tu hangar privado';ui.hidden.abortInvite=true;
+ ui.text.headline='Tu hangar';ui.hidden.abortInvite=true;
  ui.text.activePilot=pilot.name;
  ui.text.activeId='ID · '+pilot.id.slice(0,8).toUpperCase();
- ui.text.deckIntro='Mira quién está conectado y elige cómo volar.';
  const lastMulti=multiRecovery(storage).list()[0],resumeCells=by('returnToCells');
  ui.hidden.returnToCells=!lastMulti;
  if(lastMulti)resumeCells.href=multiURL(here,{id:lastMulti.id,pilot:lastMulti.pilot});
@@ -62,8 +63,8 @@ function render(){
  void ranking();
 }
 async function ranking(){
- try{paintRanking(by,await loadRanking(readCareer(storage)));}
- catch{by('rankingNote').textContent='No se pudo cargar el ranking. Vuelve a intentarlo más tarde.';}
+ try{const data=await loadRanking(readCareer(storage));paintRanking(by,data);bay.show(data.me);}
+ catch{bay.fail();by('rankingNote').textContent='No se pudo cargar el ranking. Vuelve a intentarlo más tarde.';}
 }
 mountTransfer(by,{
  credential:()=>readCareer(storage),

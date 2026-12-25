@@ -1,9 +1,9 @@
 // The terminal is presentation only. The simulator validates and applies every
 // purchase; a catalog preview can never become a gameplay command.
 import {ids,mountView} from './reactive-view.mjs?v=1';
-import {MODULES,MAX_LEVEL,SHIP_PROFILES,moduleAt,moduleLevel,shieldCapacity,weaponOf} from '../cells/ships/loadout.mjs?v=107';
-import {CORE_CREDITS,creditsOf,moduleOffer,shipOffer} from '../cells/ships/economy.mjs?v=107';
-import {docked} from '../sim.js?v=107';
+import {MODULES,MAX_LEVEL,SHIP_PROFILES,moduleAt,moduleLevel,shieldCapacity,weaponOf} from '../cells/ships/loadout.mjs?v=108';
+import {CORE_CREDITS,creditsOf,moduleOffer,shipOffer} from '../cells/ships/economy.mjs?v=108';
+import {docked} from '../sim.js?v=108';
 import {LAB_SECTOR} from '../lab-geometry.js?v=2-v40';
 
 const products=Object.freeze([
