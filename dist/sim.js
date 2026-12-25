@@ -118,7 +118,8 @@ export function action(s,id,m,t){
  if(!q.hp){
   if(p.target===DRONE){
    releaseTarget(s,DRONE);q.alert=null;q.tracking=null;q.chase=null;q.back=t+DRONE_RETURN;s.droneKills++;
-   s.core={x:q.x,y:q.y,carrier:null,dropped:t,expires:t+CORE_TTL};
+   // The drone returns while its core is still in play; one core at a time.
+   s.core??={x:q.x,y:q.y,carrier:null,dropped:t,expires:t+CORE_TTL};
    notify(s,'ready',t,p.slot);
   }else{down(s,p.target,q,t);s.score[p.slot]++;}
  }
@@ -167,9 +168,9 @@ function updateCore(s,t){
   const p=s.pilots[c.carrier];
   if(!p?.hp){Object.assign(c,{carrier:null,dropped:t,expires:t+CORE_TTL});return;}
   c.x=p.x;c.y=p.y;
-  if(docked(p,s.sector)){s.deliveries++;recordCoreDelivery(s,p.slot);s.core=null;s.drone.back=t+DRONE_RETURN;notify(s,'delivered',t,p.slot);}
+  if(docked(p,s.sector)){s.deliveries++;recordCoreDelivery(s,p.slot);s.core=null;notify(s,'delivered',t,p.slot);}
  }else if(t>=c.expires){
-  s.core=null;s.drone.back=t+DRONE_RETURN;notify(s,'lost',t);
+  s.core=null;notify(s,'lost',t);
  }else if(t-c.dropped>=240){
   let near=44,id=null;
   for(const [i,p] of Object.entries(s.pilots)){
@@ -204,7 +205,7 @@ function pursuitWaypoint(s,d,q,id,t){
 }
 function updateDrone(s,dt,t){
  const d=s.drone;
- if(!d.hp){if(!s.core&&t>=d.back)s.drone=droneStart(t,s.sector);return;}
+ if(!d.hp){if(t>=d.back)s.drone=droneStart(t,s.sector);return;}
  const [id,q]=droneTarget(s,d,t);
  d.tracking=id;
  if(!q){d.chase=null;return;}

@@ -1,5 +1,5 @@
 import {SHIP_PROFILES,DEFAULT_SHIP} from '../cells/ships/loadout.mjs?v=100';
-import {enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=99';
+import {enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=101';
 
 const liveries=Object.freeze({a:'vigia-i',b:'vigia-ambar',labA:'vigia-menta',labB:'vigia-violeta'});
 const assetKey=id=>'orbita-hull-'+id;

@@ -1,9 +1,9 @@
-import {docked,distance,obstruction} from '../../../../sim.js?v=98';
+import {docked,distance,obstruction} from '../../../../sim.js?v=101';
 import {LAB_SECTOR} from '../../../../lab-geometry.js?v=2-v40';
-import {copyPoint,escapePoint,near,positions,walk} from '../arena.mjs?v=99';
-import {scoutBounds,seam} from '../scout-transfer.mjs?v=99';
-import {ESCAPE_REPLAN,slotFor} from '../profiles.mjs?v=99';
-import {attack,provoked,resolveAim,sidestep} from './shared.mjs?v=100';
+import {copyPoint,escapePoint,near,positions,walk} from '../arena.mjs?v=101';
+import {scoutBounds,seam} from '../scout-transfer.mjs?v=101';
+import {ESCAPE_REPLAN,slotFor} from '../profiles.mjs?v=101';
+import {attack,provoked,resolveAim,sidestep} from './shared.mjs?v=101';
 
 function scanScout(d,spec,live,alert,t,reinforcementActive){
  const critical=d.hp<=spec.maxHP*spec.retreatFraction;
