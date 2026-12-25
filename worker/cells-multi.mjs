@@ -75,6 +75,12 @@ export async function handleCellsMulti(req, db, now = Date.now()) {
 
  if (m.connection !== p.connection) return fail('connection-replaced', 409);
  if (p.op === 'signal') return storeSignal(ctx, r);
+ if (p.op === 'sync' && m.career) {
+  // The same pilot entered another flight, maybe from another device. Stop
+  // here: this flight can no longer save their career.
+  const held = await sql('SELECT flight,seat FROM cell_careers WHERE id=?', m.career).first();
+  if (held && (held.flight !== p.id || held.seat !== p.pilot)) return fail('career-elsewhere', 409);
+ }
  if (p.op === 'sync' || p.op === 'leave') return syncFlight(ctx, r, isCreator);
  return fail('invalid', 400);
 }

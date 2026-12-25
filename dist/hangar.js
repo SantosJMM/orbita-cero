@@ -1,6 +1,6 @@
 import {mountHangarRoster,nodeCountLabel} from './ui/hangar-roster.mjs?v=96';
 import {mountHangarView} from './ui/hangar-view.mjs?v=1';
-import {readPilot,savePilot,normalizedName,parseFlight,flightURL,roomFlightURL,roomHangarURL,previewURL,safeInvitation,homeURL} from './pilot.js?v=103';
+import {readPilot,savePilot,normalizedName,parseFlight,flightURL,roomFlightURL,roomHangarURL,previewURL,safeInvitation,homeURL} from './pilot.js?v=104';
 import {matchLink,recentMatches} from './match-links.js?v=96';
 import {matchStore,seedCheckpoint} from './match-save.js?v=102';
 import {rememberRemoved,isRemoved} from './removed-rooms.js?v=96';
@@ -11,8 +11,9 @@ import {settleOpacity} from './scene-motion.js?v=1';
 import {openHangarWire} from './hangar-wire.js?v=96';
 import {flightResumeDecision} from './flight-resume.js?v=1';
 import {flightAdmission} from './cells/multi/admissions.mjs?v=96';
-import {loadRanking,paintRanking} from './ui/ranking-view.mjs?v=103';
-import {forgetRetiredFlights,multiRecovery,multiURL,readCareer} from './cells/multi/identity.mjs?v=103';
+import {careerLine,loadRanking,paintRanking} from './ui/ranking-view.mjs?v=103';
+import {mountTransfer} from './ui/transfer-view.mjs?v=104';
+import {forgetRetiredFlights,multiRecovery,multiURL,readCareer,replaceCareer} from './cells/multi/identity.mjs?v=104';
 const here=location.href,intent=parseFlight(here),by=id=>document.getElementById(id);
 const {model:ui}=mountHangarView(document);
 const updateRoster=mountHangarRoster(by('rosterRooms'),id=>matchLink(homeURL(here),id));
@@ -64,6 +65,14 @@ async function ranking(){
  try{paintRanking(by,await loadRanking(readCareer(storage)));}
  catch{by('rankingNote').textContent='No se pudo cargar el ranking. Vuelve a intentarlo más tarde.';}
 }
+mountTransfer(by,{
+ credential:()=>readCareer(storage),
+ async progress(){const own=readCareer(storage);return own?careerLine((await loadRanking(own)).me):'';},
+ onCareer(career,name){
+  if(!replaceCareer(storage,career))return false;
+  pilot=savePilot(storage,name)??pilot;render();return true;
+ },
+});
 function recentServers(){
  const saved=saves.list().filter(x=>x.managed),linked=recent.list(),sorted=new Map();
  for(const entry of [...linked,...saved].sort((a,b)=>b.at-a.at))if(!sorted.has(entry.id)&&!isRemoved(storage,entry.id))sorted.set(entry.id,entry);

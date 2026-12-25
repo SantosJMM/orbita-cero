@@ -2,7 +2,7 @@
 <html lang="es"><head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
  <meta name="theme-color" content="#091321"><title>Órbita Cero · Hangar</title>
- <link rel="stylesheet" href="./hangar.css?v=103">
+ <link rel="stylesheet" href="./hangar.css?v=104">
 <link rel="stylesheet" href="./hangar-navigation.css?v=2-v48">
 <link rel="icon" type="image/svg+xml" href="./favicon.svg"></head><body>
 <header class="mast">
@@ -48,6 +48,17 @@
    <div><div class="tag">Piloto activo · En este navegador</div><strong id="activePilot"></strong><div class="pilot-id" id="activeId"></div><div id="careerLine" class="career-line"></div></div>
    <button id="renamePilot" class="quiet" type="button">Editar nombre</button>
   </section>
+  <details id="transfer" class="panel transfer">
+   <summary>Llevar mi progreso a otro dispositivo</summary>
+   <p>Crea un código donde tienes tu progreso y escríbelo en el otro dispositivo. Después podrás jugar en los dos con el mismo piloto, uno a la vez.</p>
+   <div class="inline"><button type="button" id="transferCreate" class="secondary">Crear código</button><button type="button" id="transferOpen" class="secondary">Tengo un código</button></div>
+   <output id="transferCode" class="transfer-code" hidden></output>
+   <form id="transferForm" hidden>
+    <label for="transferInput">Código</label>
+    <div class="inline"><input id="transferInput" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="XXXX-XXXX-XXXX" required><button type="submit" id="transferUse" class="primary">Usar código</button></div>
+   </form>
+   <p id="transferStatus" role="status"></p>
+  </details>
   <section id="arrival" class="panel arrival" aria-labelledby="arrivalTitle" hidden>
    <div class="section-title"><h2 id="arrivalTitle" tabindex="-1" tabindex="-1">Invitación de servidor</h2><a href="./" class="quiet">Ver mi hangar</a></div>
    <div class="availability"><span id="arrivalGame">Comprobando servidor…</span><span id="arrivalPeer">Buscando pilotos…</span></div>
@@ -126,5 +137,5 @@
   </div>
  </div>
 </div>
-<script type="module" src="./hangar.js?v=103"></script>
+<script type="module" src="./hangar.js?v=104"></script>
 </body></html>

@@ -1,3 +1,4 @@
+import {handleCareer} from './career.mjs';
 import {handleCellsMulti} from './cells-multi.mjs';
 import {creatorLabAccess, handleCreator} from './creator.mjs';
 import {handleHangar} from './hangar.mjs';
@@ -21,6 +22,7 @@ export const router = assets => ({
   if (url.pathname === '/api/hangar') return handleHangar(request, env?.DB);
   if (url.pathname === '/api/creator') return handleCreator(request, env);
   if (url.pathname === '/api/cells-v2') return handleCellsMulti(request, env?.DB);
+  if (url.pathname === '/api/career') return handleCareer(request, env?.DB);
   if (url.pathname === '/api/ranking') return handleRanking(request, env?.DB);
   // Two-seat flights are gone. Tabs that still run the old code treat 410 as
   // an expired flight, so they stop and offer a new one.
