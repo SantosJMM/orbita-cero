@@ -5,13 +5,21 @@ import {W,H,DOCK,ROCKS,sectorOf} from './sectors.js?v=3-v40';
 export {W,H,DOCK,ROCKS};
 export const RANGE=430;
 export const SHIP_SPEED=290,CORE_SPEED=182,SALVAGE_SPEED=200;
-// Practice stores the shared core in the sector; Celdas stores each pilot's own.
-export const cruiseSpeed=(p,hasSectorCore=false)=>hasSectorCore?CORE_SPEED:p.progress?.core?.carried?SALVAGE_SPEED:SHIP_SPEED;
+// Cores that fit in one ship. Each one aboard takes an equal part of the
+// speed, so only a full hold flies at CORE_SPEED or SALVAGE_SPEED.
+export const HOLD=8;
+const loaded=(full,cores)=>SHIP_SPEED-(SHIP_SPEED-full)*Math.min(1,cores/HOLD);
+// Practice stores its shared cores in the sector; Celdas stores each pilot's own.
+export const aboard=(s,id)=>(s.cores??[]).filter(c=>c.carrier===id).length;
+export const cruiseSpeed=(p,sectorCores=0)=>sectorCores?loaded(CORE_SPEED,sectorCores):
+ loaded(SALVAGE_SPEED,p.progress?.cores?.filter(c=>c.carried).length??0);
+// Several cores released by one ship land around it instead of in one pile.
+export const scatter=(p,i)=>i?{x:clamp(p.x+Math.cos(i*2.4)*26,34,3166),y:clamp(p.y+Math.sin(i*2.4)*26,34,1966)}:{x:p.x,y:p.y};
 export const BOOST=2.4;
-export const pilotSpeed=(p,hasSectorCore)=>cruiseSpeed(p,hasSectorCore)*(p.fit?.boostLeft>0?BOOST:1);
+export const pilotSpeed=(p,sectorCores)=>cruiseSpeed(p,sectorCores)*(p.fit?.boostLeft>0?BOOST:1);
 export const DRONE='drone', DRONE_HP=160, DRONE_FIRE_RANGE=285, DRONE_DETECT_RANGE=405, DRONE_ALERT_MS=7000, DRONE_RETURN=4500, CORE_TTL=55000;
 const droneStart=(t=0,id=1)=>({...sectorOf(id).drone,a:0,life:t,hp:DRONE_HP,cool:t+1200,hurt:0,back:0,alert:null,tracking:null,chase:null,hitMask:0});
-export const fresh=(sector=1)=>({sector,pilots:{},shots:[],score:{a:0,b:0},pilotStats:blankPilotStats(),drone:droneStart(0,sector),droneKills:0,core:null,deliveries:0,lastEvent:null,soundSeq:0});
+export const fresh=(sector=1)=>({sector,pilots:{},shots:[],score:{a:0,b:0},pilotStats:blankPilotStats(),drone:droneStart(0,sector),droneKills:0,cores:[],deliveries:0,lastEvent:null,soundSeq:0});
 export const targetOf=(s,id)=>id===DRONE?s.drone:s.pilots[id];
 export const clamp=(n,l,h)=>Math.max(l,Math.min(n,h));
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -42,8 +50,9 @@ export function join(s,id,t,requestedSlot=null){
  s.pilots[id].seen=t;
 }
 function drop(s,id,p,t){
- if(s.core?.carrier!==id)return;
- Object.assign(s.core,{x:p.x,y:p.y,carrier:null,dropped:t,expires:t+CORE_TTL});
+ const cores=s.cores.filter(c=>c.carrier===id);
+ if(!cores.length)return;
+ cores.forEach((c,i)=>Object.assign(c,scatter(p,i),{carrier:null,dropped:t,expires:t+CORE_TTL}));
  notify(s,'dropped',t,p.slot);
 }
 function clearTarget(p){p.target=null;p.targetLife=null;}
@@ -118,8 +127,7 @@ export function action(s,id,m,t){
  if(!q.hp){
   if(p.target===DRONE){
    releaseTarget(s,DRONE);q.alert=null;q.tracking=null;q.chase=null;q.back=t+DRONE_RETURN;s.droneKills++;
-   // The drone returns while its core is still in play; one core at a time.
-   s.core??={x:q.x,y:q.y,carrier:null,dropped:t,expires:t+CORE_TTL};
+   s.cores.push({x:q.x,y:q.y,carrier:null,dropped:t,expires:t+CORE_TTL});
    notify(s,'ready',t,p.slot);
   }else{down(s,p.target,q,t);s.score[p.slot]++;}
  }
@@ -142,7 +150,7 @@ export function tick(s,dt,t){
   if(p.steerUntil&&t>=p.steerUntil){p.x2=null;p.y2=null;p.steerUntil=0;}
   if(p.x2!==null){
    const dx=p.x2-p.x,dy=p.y2-p.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
-   const speed=pilotSpeed(p,s.core?.carrier===id);
+   const speed=pilotSpeed(p,aboard(s,id));
    if(d<2){
     if(p.route){
      p.route.shift();setDockLeg(p);
@@ -158,26 +166,30 @@ export function tick(s,dt,t){
   }
   if(docked(p,s.sector))p.hp=Math.min(100,p.hp+dt*18);
  }
- updateCore(s,t);
+ updateCores(s,t);
  updateDrone(s,dt,t);
  s.shots=s.shots.filter(x=>x.until>t);
 }
-function updateCore(s,t){
- const c=s.core;if(!c)return;
- if(c.carrier){
-  const p=s.pilots[c.carrier];
-  if(!p?.hp){Object.assign(c,{carrier:null,dropped:t,expires:t+CORE_TTL});return;}
-  c.x=p.x;c.y=p.y;
-  if(docked(p,s.sector)){s.deliveries++;recordCoreDelivery(s,p.slot);s.core=null;notify(s,'delivered',t,p.slot);}
- }else if(t>=c.expires){
-  s.core=null;notify(s,'lost',t);
- }else if(t-c.dropped>=240){
-  let near=44,id=null;
-  for(const [i,p] of Object.entries(s.pilots)){
-   const d=distance(p,c);if(p.hp&&d<near){near=d;id=i;}
+function updateCores(s,t){
+ s.cores=s.cores.filter(c=>{
+  if(c.carrier){
+   const p=s.pilots[c.carrier];
+   if(!p?.hp){Object.assign(c,{carrier:null,dropped:t,expires:t+CORE_TTL});return true;}
+   c.x=p.x;c.y=p.y;
+   if(!docked(p,s.sector))return true;
+   s.deliveries++;recordCoreDelivery(s,p.slot);notify(s,'delivered',t,p.slot);
+   return false;
   }
-  if(id){c.carrier=id;notify(s,'carrying',t,s.pilots[id].slot);}
- }
+  if(t>=c.expires){notify(s,'lost',t);return false;}
+  if(t-c.dropped>=240){
+   let near=44,id=null;
+   for(const [i,p] of Object.entries(s.pilots)){
+    const d=distance(p,c);if(p.hp&&d<near&&aboard(s,i)<HOLD){near=d;id=i;}
+   }
+   if(id){c.carrier=id;notify(s,'carrying',t,s.pilots[id].slot);}
+  }
+  return true;
+ });
 }
 function droneTarget(s,d,t){
  const alert=d.alert;

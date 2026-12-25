@@ -55,7 +55,7 @@ test('the simulator reports defeats and deliveries, and takeover keeps the contr
  // Three deliveries through the station complete the streak.
  for(let i=0;i<3;i++){
   const world=JSON.parse(JSON.stringify(sim.save())),p=world.pilots[id];
-  Object.assign(p,{x:1600,y:900});p.progress.kills=9;p.progress.lastLife={A:9};p.progress.core={slot:'A',life:9,x:1600,y:900,carried:true};
+  Object.assign(p,{x:1600,y:900});p.progress.kills=9;p.progress.lastLife={A:9};p.progress.cores=[{slot:'A',life:9,x:1600,y:900,carried:true}];
   sim=start(world);t+=50;sim.step();
  }
  assert.equal(creditsOf(me()),80+150+60);assert.ok(isWorld(JSON.parse(JSON.stringify(sim.save()))));

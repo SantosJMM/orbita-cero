@@ -1,8 +1,8 @@
 import {projectEscortReadout} from './escort-readout.mjs?v=101';
 import {salvageGoal} from '../cells/pvp/domain/loot.mjs?v=101';
-import {BOUNTY_CREDITS,bountyOn,creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=101';
+import {cargoOf,cargoValue,waitingOf,BOUNTY_CREDITS,bountyOn,creditsOf,deliveriesOf} from '../cells/ships/economy.mjs?v=101';
 import {sectorTitle} from '../sectors.js?v=3-v40';
-import {RANGE,docked} from '../sim.js?v=101';
+import {HOLD,RANGE,docked} from '../sim.js?v=101';
 import {contractOf} from '../cells/missions/contracts.mjs?v=98';
 import {MAX_LEVEL,dangerLevel,pendingCredits} from '../cells/missions/danger.mjs?v=99';
 import {canBoost,guarded} from '../cells/ships/loadout.mjs?v=100';
@@ -90,7 +90,7 @@ export function projectFlightReadout({
   }
  }
  text.droneState=playableCells?(enemyCount===1?'1 dron activo':enemyCount+' drones activos'):demo?.border!=null?'Sin drones en este escenario':state.drone.hp?'Dron · '+state.drone.hp+'/160':'Dron destruido';
- const progress=own?.progress,core=progress?.core;
+ const progress=own?.progress,carried=cargoOf(own).length,waiting=waitingOf(own).length;
  const hasFit=playableCells&&Boolean(own?.fit);
  hidden.flightEconomy=!hasFit;
  hidden.flightSalvage=!hasFit;
@@ -111,9 +111,10 @@ export function projectFlightReadout({
   text.contractPay='+'+contract.pay+' cr.';
   text.contractLine=contract.line+(contract.goal>1?' · '+contract.count+' de '+contract.goal:'');
   const goal=salvageGoal(own,state.loot);
-  text.salvageStatus=core?.carried?'Lleva el núcleo a la estación: vuelas más lento':core?'Recoge el núcleo que ves en el radar':
+  text.salvageStatus=(carried?'Bodega '+carried+'/'+HOLD+' · '+cargoValue(own)+' cr. '+(carried===HOLD?'Está llena.':waiting?waiting+' por recoger.':''):
+   waiting?(waiting>1?'Tienes '+waiting+' núcleos por recoger.':'Tienes un núcleo por recoger.'):
    goal?'Hay un núcleo suelto: recógelo antes que otro piloto':
-   'Derriba un dron para recuperar su núcleo';
+   'Derriba drones y recoge sus núcleos');
   hidden.salvageRoute=!goal;
 
  }
@@ -122,7 +123,7 @@ export function projectFlightReadout({
  text.myDeliveries=String((playableCells?deliveriesOf(own):state.selfStats?.deliveries)??0);
  text.droneScore=String(state.droneKills);
  text.deliveries=String(state.deliveries);
- const mission=playableCells?(core?.carried?'Entrega en estación':core?'Recuperar núcleo':'Extracción de núcleo'):demo?.border!=null?'Cruce de celda en laboratorio':localMission;text.mission=mission;
+ const mission=playableCells?(carried?'Vende tu carga':waiting?'Recoge tus núcleos':'Caza de núcleos'):demo?.border!=null?'Cruce de celda en laboratorio':localMission;text.mission=mission;
  disabled.dock=!own?.hp;disabled.lockdrone=!own?.hp||!(playableCells?preferredEnemyAlive:state.drone.hp);
  disabled.respawn=!own||own.hp>0||own.back>now;
  disabled.fire=!own?.hp||(playableCells&&!targetId);

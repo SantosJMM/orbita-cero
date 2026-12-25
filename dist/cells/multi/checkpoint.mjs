@@ -34,9 +34,11 @@ const route=optional(list(point,256));
 const contact={...place,id:pilotId,life};
 const lives=map(ENEMY_SLOT,life);
 
+const core=shape({slot:v=>ENEMY_SLOT.test(v),life,...place,carried:flag,escorted:optional(flag),looted:optional(flag)});
 const progress=v=>shape({
  kills:count,delivered:count,lastLife:lives,
- core:optional(shape({slot:v=>ENEMY_SLOT.test(v),life,...place,carried:flag,looted:optional(flag)})),
+ // `core` comes from checkpoints made before ships had a hold.
+ cores:optional(list(core,14)),core:optional(core),
  looted:optional(count),
  escort:v=>v===undefined||shape({count,lastCore:lives})(v),
  escortedDeliveries:optional(count),

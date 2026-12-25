@@ -1,6 +1,6 @@
 // Private-flight salvage. Only the simulator that owns a seat can change it.
 // The same pilot record carries cargo, receipts and fitting through a handoff.
-import {distance,docked} from '../../sim.js?v=101';
+import {HOLD,distance,docked} from '../../sim.js?v=101';
 import {LAB_SECTOR} from '../../lab-geometry.js?v=2-v40';
 import {slots} from '../pve/domain/profiles.mjs?v=101';
 import {contractCredits,readContracts} from '../missions/contracts.mjs?v=98';
@@ -16,7 +16,16 @@ const amount=n=>Number.isSafeInteger(n)&&n>=0&&n<=MAX;
 const coord=(n,max)=>Number.isFinite(n)&&n>=34&&n<=max;
 const ownSlot=slot=>slots.includes(slot);
 
-export function emptyProgress(){return {kills:0,delivered:0,lastLife:{},core:null};}
+export function emptyProgress(){return {kills:0,delivered:0,lastLife:{},cores:[]};}
+// Cores of defeated drones wait on the map for their own pilot. The oldest
+// one is lost when too many are left behind.
+const WAITING=6;
+export const cargoOf=ship=>(ship?.progress?.cores??[]).filter(c=>c.carried);
+export const waitingOf=ship=>(ship?.progress?.cores??[]).filter(c=>!c.carried);
+// Checkpoints made before ships had a hold keep their single core.
+export function upgradeProgress(progress){
+ if(progress&&!progress.cores){progress.cores=progress.core?[progress.core]:[];delete progress.core;}
+}
 function readLives(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).length>slots.length)return null;
  const result={};
@@ -44,15 +53,18 @@ export function readProgress(raw){
  if(raw.looted!==undefined&&!amount(raw.looted))return null;
  const missions=readContracts(raw),risk=readDanger(raw);
  if(!missions||!risk)return null;
- const c=raw.core;
- if(c!==null&&(!c||!ownSlot(c.slot)||!Number.isSafeInteger(c.life)||c.life<1||
+ const cores=raw.cores;
+ if(!Array.isArray(cores)||cores.length>HOLD+WAITING||cores.filter(c=>c?.carried).length>HOLD)return null;
+ const own=cores.filter(c=>!c?.looted);
+ if(raw.delivered+own.length>raw.kills||new Set(own.map(c=>c?.slot+':'+c?.life)).size<own.length)return null;
+ for(const c of cores)if(!c||!ownSlot(c.slot)||!Number.isSafeInteger(c.life)||c.life<1||
   (c.looted!==undefined&&(c.looted!==true||!c.carried||c.escorted))||
   // Dropped cargo came from another pilot, so it has no defeat of its own.
-  (!c.looted&&(!Object.hasOwn(lastLife,c.slot)||c.life>lastLife[c.slot]||raw.delivered>=raw.kills))||
+  (!c.looted&&(!Object.hasOwn(lastLife,c.slot)||c.life>lastLife[c.slot]))||
   !coord(c.x,3166)||!coord(c.y,1966)||typeof c.carried!=='boolean'||
-  (c.escorted!==undefined&&(c.escorted!==true||!c.carried))))return null;
+  (c.escorted!==undefined&&(c.escorted!==true||!c.carried)))return null;
  return {...missions,...risk,kills:raw.kills,delivered:raw.delivered,lastLife,
-  core:c&&{slot:c.slot,life:c.life,x:c.x,y:c.y,carried:c.carried,...(c.escorted?{escorted:true}:{}),...(c.looted?{looted:true}:{})},
+  cores:cores.map(c=>({slot:c.slot,life:c.life,x:c.x,y:c.y,carried:c.carried,...(c.escorted?{escorted:true}:{}),...(c.looted?{looted:true}:{})})),
   ...(raw.looted!==undefined?{looted:raw.looted}:{}),...(escort?{escort}:{}),...(escorted!==undefined?{escortedDeliveries:escorted}:{})};
 }
 export function salvage(ship,slot,enemy){
@@ -61,34 +73,44 @@ export function salvage(ship,slot,enemy){
  const progress=ship.progress??emptyProgress();
  if(enemy.life<=(progress.lastLife[slot]??0)||progress.kills>=MAX)return false;
  progress.kills++;progress.lastLife[slot]=enemy.life;
- progress.core??={slot,life:enemy.life,x:enemy.x,y:enemy.y,carried:false};
+ progress.cores.push({slot,life:enemy.life,x:Math.round(enemy.x),y:Math.round(enemy.y),carried:false});
+ const waiting=progress.cores.filter(c=>!c.carried);
+ if(waiting.length>WAITING)progress.cores.splice(progress.cores.indexOf(waiting[0]),1);
  ship.progress=progress;
  return true;
 }
+// Picks up what is in reach and sells the whole hold at the station. Returns
+// the number of cores sold.
 export function settleSalvage(ship){
- const p=ship.progress,c=p?.core;
- if(!c)return false;
- if(!ship.hp){p.core=null;return true;}
- if(!c.carried&&distance(ship,c)<=58)c.carried=true;
- if(c.carried&&docked(ship,LAB_SECTOR)){
-  p.core=null;
-  if(c.looted){p.looted=(p.looted??0)+1;return true;}
+ const p=ship.progress;
+ if(!p?.cores.length||!ship.hp)return 0;
+ let room=HOLD-cargoOf(ship).length;
+ for(const c of p.cores)if(!c.carried&&room>0&&distance(ship,c)<=58){c.carried=true;room--;}
+ if(!docked(ship,LAB_SECTOR))return 0;
+ const sold=cargoOf(ship);
+ for(const c of sold){
+  if(c.looted){p.looted=(p.looted??0)+1;continue;}
   p.delivered++;
   if(c.escorted)p.escortedDeliveries=(p.escortedDeliveries??0)+1;
-  return true;
  }
- return false;
+ p.cores=waitingOf(ship);
+ return sold.length;
 }
+// The next core aboard that an escort can still protect, oldest first.
+export function escortable(carrier,lastCore={}){
+ return cargoOf(carrier).filter(c=>!c.escorted&&!c.looted&&c.life>(lastCore[c.slot]??0)).sort((a,b)=>a.life-b.life)[0];
+}
+export const cargoValue=ship=>cargoOf(ship).reduce((sum,c)=>sum+CORE_CREDITS+(c.escorted?ESCORTED_DELIVERY_BONUS:0),0);
 // A cargo life can pay the other seat once. Both pilots are mutated together
 // by the same simulator; the cargo marker and receipt move with their seats.
 export function creditEscort(escort,carrier){
  if(escort===carrier||!escort?.hp||!escort.fit||!carrier?.hp||!carrier.fit)return false;
- const c=carrier.progress?.core;
- if(!c?.carried||c.escorted||c.looted||!readProgress(carrier.progress))return false;
+ if(!readProgress(carrier.progress))return false;
  const p=escort.progress??emptyProgress();
  if(!readProgress(p))return false;
  const previous=p.escort??{count:0,lastCore:{}};
- if(previous.count>=MAX||c.life<=(previous.lastCore[c.slot]??0))return false;
+ const c=escortable(carrier,previous.lastCore);
+ if(!c||previous.count>=MAX)return false;
  p.escort={count:previous.count+1,lastCore:{...previous.lastCore,[c.slot]:c.life}};
  escort.progress=p;
  c.escorted=true;

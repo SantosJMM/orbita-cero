@@ -1,4 +1,5 @@
 import {enemyBrief,enemyProfiles} from '../cells/pve/domain/profiles.mjs?v=101';
+import {cargoOf} from '../cells/ships/economy.mjs?v=101';
 import {enemyDamage} from '../cells/missions/danger.mjs?v=99';
 import {SHIP_PROFILES,guarded,WEAPONS,shieldCapacity,weaponOf} from '../cells/ships/loadout.mjs?v=100';
 import {DRONE} from '../sim.js?v=101';
@@ -12,7 +13,7 @@ function targetFields(cells,key,target,pilotTarget,targetName,own){
  if(pilotTarget){
   const hull=SHIP_PROFILES[target.fit?.profile]?.hull??100;
   const shield=target.fit?Math.floor(target.fit.shield)+'/'+shieldCapacity(target.fit):'—';
-  return {target:'Blanco: '+(targetName??'Piloto')+' · '+Math.ceil(target.hp)+'/'+hull,brief:'PvP · Escudo '+shield+(target.progress?.core?.carried?' · Lleva un núcleo':'')};
+  return {target:'Blanco: '+(targetName??'Piloto')+' · '+Math.ceil(target.hp)+'/'+hull,brief:'PvP · Escudo '+shield+(cargoOf(target).length?' · Núcleos a bordo: '+cargoOf(target).length:'')};
  }
  if(cells){
   const name=enemyProfiles[target.kind]?.name??'Dron';

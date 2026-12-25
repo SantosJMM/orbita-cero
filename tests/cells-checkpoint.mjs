@@ -36,7 +36,7 @@ test('every world produced by a long fight passes the check and reloads',()=>{
    const enemies=Object.entries(world.enemies).filter(([,e])=>e.hp).map(([k,e])=>({target:k,life:e.life,x:e.x,y:e.y}));
    const rivals=Object.entries(world.pilots).filter(([k,p])=>k!==id&&p.hp).map(([k,p])=>({target:k,life:p.life,x:p.x,y:p.y,attackerLife:me.life}));
    const near=[...enemies,...(random()<.3?rivals:[])].sort((a,b)=>Math.hypot(a.x-me.x,a.y-me.y)-Math.hypot(b.x-me.x,b.y-me.y))[0];
-   const core=me.progress?.core;
+   const cores=me.progress?.cores??[],core=cores.find(c=>!c.carried)??cores[0];
    const command=!me.hp?{kind:'respawn'}:random()<.1?{kind:'boost'}:random()<.01?{kind:'skip-contract'}:random()<.05?{kind:'purchase-module',module:['reinforced','amplifier','reinforced-2','amplifier-2'][Math.floor(random()*4)]}:
     // The last two pilots stay out with their core, so danger rises.
     core&&!(n>3&&core.carried)&&random()<.5?(core.carried?{kind:'dock'}:{kind:'waypoint',x:core.x,y:core.y}):
@@ -77,7 +77,7 @@ test('malformed worlds are refused by the Worker and leave the last save intact'
  const broken=[
   [],{},{pilots:null},{pilots:{},pvpShots:5},{pilots:{intruso:{}}},{pilots:{},pve:{army:{Z9:{}}}},{pilots:{},pve:5},
   change((w,p)=>{p.x=null;}),change((w,p)=>{p.fit.weapon='death-ray';}),change((w,p)=>{delete p.fit;}),
-  change((w,p)=>{p.route=[null];}),change((w,p)=>{p.progress={core:{}};}),
+  change((w,p)=>{p.route=[null];}),change((w,p)=>{p.progress={cores:[{}]};}),
   change(w=>{w.parked={[pilot.pilot]:7};}),change(w=>{w.pvpShots=[null];}),
   change(w=>{w.acks={[pilot.pilot]:MAX_COMMAND_SEQ+1};}),
  ];

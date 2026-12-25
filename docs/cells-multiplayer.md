@@ -111,8 +111,8 @@ separate from NPC rewards. Equipment is never transferred.
 Defeating a pilot pays a 50-credit bounty if that pilot has delivered a core
 since the last bounty paid on them, so repeated defeats earn nothing. Refresh every client before testing PvP.
 
-A core aboard a destroyed ship, whoever destroyed it, stays on the map for 55
-seconds. Any living pilot without a core picks it up within 58 units, its
-former owner included, and earns the usual 50 credits on delivery. Dropped
+Cores aboard a destroyed ship, whoever destroyed it, stay on the map for 55
+seconds. Any living pilot with room in the hold picks them up within 58 units,
+their former owner included, and earns the usual 50 credits for each. Dropped
 cores do not pay escort rewards. They travel in the checkpoint (`loot`), so a
 new simulator keeps them.

@@ -25,7 +25,7 @@ export function connectLab({id,onState,onCredits,clock=Date.now,timers=defaultTi
   }else if(preset==='extract'){
    Object.assign(pilot,{x:dock.x-165,y:dock.y});
    Object.assign(arena.drone,{hp:0,back:t+60000});
-   arena.core={x:pilot.x,y:pilot.y,carrier:id,dropped:t,expires:t+60000};
+   arena.cores=[{x:pilot.x,y:pilot.y,carrier:id,dropped:t,expires:t+60000}];
   }else if(isFlightDemo(preset)){
    joinWorld(state,DEMO_PILOT,t);
    demo=createFlightDemo(preset,{id,world:state,now:t,act:actWorld});

@@ -25,7 +25,7 @@ test('Mundo vivo uses native pilot movement, combat, NPC respawn, cargo and stat
  for(let i=0;i<700;i++){
   f.ticks(1);
   fired||=f.arena.shots.some(s=>s.slot==='a'&&!s.blocked);
-  carried||=f.arena.core?.carrier===id;
+  carried||=f.arena.cores.some(c=>c.carrier===id);
  }
  assert.ok(fired&&carried);
  assert.ok(f.arena.droneKills>=2,JSON.stringify(room.snapshot()));

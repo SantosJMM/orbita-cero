@@ -1,12 +1,13 @@
 import {escortTarget} from './cells/missions/escort.mjs?v=101';
 import {CONTRACTS} from './cells/missions/contracts.mjs?v=98';
 import {DANGER_CREDITS,dangerLevel,pendingCredits} from './cells/missions/danger.mjs?v=99';
+import {cargoOf} from './cells/ships/economy.mjs?v=101';
 import {salvageGoal} from './cells/pvp/domain/loot.mjs?v=101';
 import {mountStationShop} from './ui/station-shop.mjs?v=101';
 import {mountFlightHud} from './ui/flight-hud.mjs?v=101';
 import {createFlightNotice} from './ui/flight-notice.mjs?v=88';
 import {mountCombatHud} from './ui/combat-hud.mjs?v=101';
-import {W,H,RANGE,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=101';
+import {W,H,HOLD,RANGE,aboard,fresh,clamp,DRONE,DRONE_FIRE_RANGE,DRONE_DETECT_RANGE,targetOf,docked,obstruction} from './sim.js?v=101';
 import {connectRoom} from './room.js?v=101';
 import {connectRtcRoom} from './rtc-room.js?v=101';
 import {connectSoloRoom} from './solo-room.js?v=101';
@@ -383,7 +384,7 @@ function gate(){
  const {gate}=sectorOf(state.sector);
  if(!gate)return;
  if(Math.hypot(p.x-gate.x,p.y-gate.y)>gate.r){post({kind:'gate'});hint('Volando al portal.');return;}
- if(!portalReady(state,p,id)){hint('Entrega el núcleo en la estación antes de cruzar.');return;}
+ if(!portalReady(state,p,id)){hint('Vende tus núcleos en la estación antes de cruzar.');return;}
  endGesture(null,true);resetAim();post({kind:'jump'});
 }
 $('portal').onclick=gate;
@@ -545,13 +546,13 @@ function steer(ts){
  post({kind:'steer',x:at.x+dx/d*stride,y:at.y+dy/d*stride});
 }
 function missionText(now){
- const c=state.core;
- if(c?.carrier===id)return 'Núcleo a bordo · regresa al círculo verde';
- if(c?.carrier)return 'Tu compañero lleva el núcleo · cúbrelo';
- if(c)return 'Núcleo libre · acércate a recogerlo ('+Math.max(0,Math.ceil((c.expires-now)/1000))+' s)';
- if(!state.drone.hp&&state.lastEvent?.type==='delivered')return '¡Núcleo entregado! Preparando la siguiente salida';
- if(!state.drone.hp)return 'Se perdió el núcleo · preparando otra salida';
- return 'Abate al dron para liberar el núcleo';
+ const mine=aboard(state,id),free=(state.cores??[]).filter(c=>!c.carrier);
+ if(mine)return 'Bodega '+mine+'/'+HOLD+' · vende en el círculo verde'+(free.length&&mine<HOLD?' · '+free.length+' por recoger':'');
+ if(free.length)return (free.length>1?free.length+' núcleos libres':'Núcleo libre')+' · acércate a recoger ('+Math.max(0,Math.ceil((Math.min(...free.map(c=>c.expires))-now)/1000))+' s)';
+ if(state.cores?.length)return 'Tu compañero lleva carga · cúbrelo';
+ if(!state.drone.hp&&state.lastEvent?.type==='delivered')return '¡Carga vendida! Llega otro dron';
+ if(!state.drone.hp)return 'Llega otro dron';
+ return 'Derriba al dron y recoge su núcleo';
 }
 const heard=new Set();
 let lostPay=0,lastHealth=null,lastOwn=null,thrust=0,lastMission=null;
@@ -566,7 +567,7 @@ function scoreAudio(own,now,dt){
  if(own&&own.hp===0&&lastHealth!==0){hint('Nave destruida. '+(lostPay?'Perdiste '+lostPay+' cr. sin cobrar. ':'')+'Pulsa Reaparecer.');lostPay=0;}
  lastHealth=own?.hp??null;
  lastOwn=own?{x:own.x,y:own.y}:null;
- sfx.propulsion(thrust,state.core?.carrier===id,!own?.hp);
+ sfx.propulsion(thrust,aboard(state,id)>0||cargoOf(own).length>0,!own?.hp);
  for(const shot of state.shots){
   if(heard.has(shot.seq))continue;
   heard.add(shot.seq);

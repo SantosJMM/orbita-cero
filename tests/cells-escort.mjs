@@ -7,6 +7,7 @@ import {multiSimulation} from '../dist/cells/multi/simulation.mjs';
 import {escortTarget} from '../dist/cells/missions/escort.mjs';
 import {projectEscortReadout} from '../dist/ui/escort-readout.mjs';
 import {sectorOf} from '../dist/sectors.js';
+import {dropCargo} from '../dist/cells/pvp/domain/loot.mjs';
 import {LAB_SECTOR} from '../dist/lab-geometry.js';
 
 const P01=crypto.randomUUID(),P03=crypto.randomUUID();
@@ -16,12 +17,12 @@ const hostile=(x,y,hp=160)=>({x,y,a:0,hp,life:1,cool:1000,back:0,hurt:0,home:{x,
 const fire=(slot,life=1)=>({kind:'fire',target:'enemy-'+slot,life});
 function carry(p,slot='A',life=1){
  assert.ok(salvage(p,slot,{x:p.x,y:p.y,life}));
- assert.equal(settleSalvage(p),false);
- assert.ok(p.progress.core.carried);
+ assert.equal(settleSalvage(p),0);
+ assert.ok(p.progress.cores[0].carried);
 }
 function deliver(p){
  Object.assign(p,{x:dock.x,y:dock.y});
- assert.ok(settleSalvage(p));assert.equal(settleSalvage(p),false);
+ assert.ok(settleSalvage(p));assert.equal(settleSalvage(p),0);
 }
 function scene(){
  const carrier=ship(1090,995),escort=ship(1250,1000,'b'),pilots={[P01]:carrier,[P03]:escort};
@@ -55,7 +56,7 @@ test('same nearby co-pilot earns zero when idle and 25 only for a real interrupt
  assert.equal(escort.progress.escort.count,1);
  assert.equal(creditsOf(escort),25);
  assert.equal(creditsOf(carrier),0);
- assert.equal(carrier.progress.core.escorted,true);
+ assert.equal(carrier.progress.cores[0].escorted,true);
  assert.match(projectEscortReadout({state:{pilots,enemies:{}},own:carrier,id:P01,now:1050}).line,/75 cr/);
  assert.match(projectEscortReadout({state:{pilots,enemies:{}},own:escort,id:P03,now:1050}).count,/Escoltas 1/);
  // Another valid hit interrupts another live threat, but cannot credit this cargo twice.
@@ -89,7 +90,7 @@ test('firing on a stale, obstructed or absent target cannot generate escort cred
   guard.aim={id:P01,life:carrier.life,at:2300,x:carrier.x,y:carrier.y};
   if(variant==='expired')guard.aim.at=1050;
   if(variant==='wrong-life')guard.aim.life=7;
-  if(variant==='not-carried')carrier.progress.core.carried=false;
+  if(variant==='not-carried')carrier.progress.cores[0].carried=false;
   if(variant==='cross-cell')carrier.x=1620;
   if(variant==='already-dodged'){carrier.y+=100;guard.aim.at=1150;}
   if(variant==='blocked'){
@@ -101,7 +102,7 @@ test('firing on a stale, obstructed or absent target cannot generate escort cred
   nest.save().army.A=guard;
   assert.ok(nest.fire(local,P03,fire('A'),1050,['A'],variant==='absent'?P01:null),variant);
   assert.equal(creditsOf(escort),0,variant);
-  assert.equal(carrier.progress.core.escorted,undefined,variant);
+  assert.equal(carrier.progress.cores[0].escorted,undefined,variant);
  }
 });
 
@@ -114,12 +115,12 @@ test('a lossy extraction does not pay a carrier, and valid receipts are copied a
  assert.equal(readProgress({...proof,escort:{count:3,lastCore:{A:1}}}),null);
  assert.equal(readProgress({...proof,escort:{count:1,lastCore:{invalid:1}}}),null);
  assert.equal(readProgress({...proof,escortedDeliveries:1}),null);
- assert.equal(readProgress({...carrier.progress,core:{...carrier.progress.core,carried:false}}),null);
- assert.equal(readProgress({...carrier.progress,core:{...carrier.progress.core,slot:'B'}}),null);
- carrier.hp=0;assert.ok(settleSalvage(carrier));
+ assert.equal(readProgress({...carrier.progress,cores:[{...carrier.progress.cores[0],carried:false}]}),null);
+ assert.equal(readProgress({...carrier.progress,cores:[{...carrier.progress.cores[0],slot:'B'}]}),null);
+ carrier.hp=0;assert.ok(dropCargo([],carrier,1000));
  assert.equal(creditsOf(carrier),0);
  assert.equal(creditsOf(escort),25);
- assert.equal(carrier.progress.core,null);
+ assert.deepEqual(carrier.progress.cores,[]);
 });
 
 test('an escort reward is paid once and survives delivery, crossing and takeover',()=>{
@@ -137,7 +138,7 @@ test('an escort reward is paid once and survives delivery, crossing and takeover
  const pilot=id=>sim.view().sectors[1].pilots[id],send=(id,command)=>sim.input(id,{seq:++seq[id],command});
  const until=done=>{for(let i=0;i<300&&!done();i++){t+=50;sim.step();}assert.ok(done());};
  assert.ok(send(P03,fire('A')));
- assert.equal(creditsOf(pilot(P03)),25);assert.equal(pilot(P01).progress.core.escorted,true);
+ assert.equal(creditsOf(pilot(P03)),25);assert.equal(pilot(P01).progress.cores[0].escorted,true);
  // The same command again, before and after the weapon recharges, adds nothing.
  assert.equal(send(P03,fire('A')),false);
  until(()=>pilot(P03).fit.weaponWait===0);assert.ok(send(P03,fire('A')));

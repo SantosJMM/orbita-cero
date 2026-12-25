@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {fresh,join,action,tick,leave,obstruction,ROCKS,DOCK,DRONE,DRONE_RETURN,DRONE_FIRE_RANGE} from '../dist/sim.js';
+import {fresh,join,action,tick,leave,obstruction,ROCKS,DOCK,DRONE,DRONE_RETURN,DRONE_FIRE_RANGE,HOLD,aboard} from '../dist/sim.js';
 const test=(name,fn)=>{fn();console.log('OK:',name);};
 function pair(){
  const s=fresh();join(s,'azul',1000);join(s,'ambar',1000);return s;
@@ -41,48 +41,66 @@ test('dron toma represalias contra el piloto más cercano',()=>{
 });
 test('ambos pilotos debilitan al dron; el núcleo se recoge y se entrega una sola vez',()=>{
  const s=killDrone();
- assert.equal(s.drone.hp,0);assert.equal(s.droneKills,1);assert.ok(s.core);
+ assert.equal(s.drone.hp,0);assert.equal(s.droneKills,1);assert.ok(s.cores[0]);
  assert.equal(s.deliveries,0);assert.deepEqual(s.score,{a:0,b:0});
  // A drone that is due back only at the end leaves the delivery undisturbed.
  s.drone.back=10500;
- Object.assign(s.pilots.azul,{x:s.core.x,y:s.core.y});
- tick(s,.05,8050);assert.equal(s.core.carrier,'azul');
+ Object.assign(s.pilots.azul,{x:s.cores[0].x,y:s.cores[0].y});
+ tick(s,.05,8050);assert.equal(s.cores[0].carrier,'azul');
  action(s,'azul',{kind:'move',x:DOCK.x,y:DOCK.y},8100);
- tick(s,.1,8110);assert.ok(Math.abs(s.pilots.azul.y-(295+18.2))<.01);
+ tick(s,.1,8110);assert.ok(Math.abs(s.pilots.azul.y-(295+27.65))<.01);
  for(let i=0;i<40;i++)tick(s,.05,8150+i*50);
- assert.equal(s.deliveries,1);assert.equal(s.core,null);
+ assert.equal(s.deliveries,1);assert.deepEqual(s.cores,[]);
  const back=s.drone.back;assert.equal(back,10500);
  tick(s,.05,back-1);assert.equal(s.drone.hp,0);
  tick(s,.05,back);assert.equal(s.drone.hp,160);
  assert.equal(s.deliveries,1);assert.equal(s.droneKills,1);
 });
-test('el dron vuelve sin esperar a la entrega y otro derribo no reemplaza el núcleo',()=>{
+test('el dron vuelve sin esperar a la entrega y cada derribo suelta su propio núcleo',()=>{
  for(const carried of [false,true]){
-  const s=killDrone(),core=s.core,back=s.drone.back;
+  const s=killDrone(),core=s.cores[0],back=s.drone.back;
   assert.equal(back-core.dropped,DRONE_RETURN);
   for(const p of Object.values(s.pilots))Object.assign(p,{x:100,y:900});
   if(carried)core.carrier='azul';
   tick(s,.05,back-1);assert.equal(s.drone.hp,0);
-  tick(s,.05,back);assert.equal(s.drone.hp,160);assert.equal(s.core,core);
+  tick(s,.05,back);assert.equal(s.drone.hp,160);assert.equal(s.cores[0],core);
   Object.assign(s.pilots.ambar,{x:s.drone.x-150,y:s.drone.y,cool:0});s.drone.hp=20;
   fire(s,'ambar',DRONE,back+50);
   assert.equal(s.drone.hp,0);assert.equal(s.droneKills,2);
-  assert.equal(s.core,core);assert.equal(s.core.carrier,carried?'azul':null);
+  assert.equal(s.cores.length,2);
+  assert.equal(s.cores[0],core);assert.equal(core.carrier,carried?'azul':null);assert.equal(s.cores[1].carrier,null);
   assert.equal(s.drone.back,back+50+DRONE_RETURN);
  }
 });
+test('una nave lleva hasta ocho núcleos, frena poco a poco, los vende juntos y los suelta todos',()=>{
+ const load=n=>{
+  const s=pair(),p=s.pilots.azul;s.drone.hp=0;s.drone.back=Infinity;
+  Object.assign(s.pilots.ambar,{x:100,y:900});Object.assign(p,{x:300,y:900,cool:0});
+  for(let i=0;i<n;i++)s.cores.push({x:300,y:900,carrier:null,dropped:1000,expires:60000});
+  tick(s,.05,2000);return {s,p};
+ };
+ const speed=n=>{const {s,p}=load(n);action(s,'azul',{kind:'move',x:900,y:900},2010);tick(s,.1,2020);return Math.round((p.x-300)*10);};
+ assert.equal(speed(0),290);assert.equal(speed(4),236);assert.equal(speed(8),182);
+ const {s,p}=load(9);
+ assert.equal(aboard(s,'azul'),HOLD);assert.equal(s.cores.filter(c=>!c.carrier).length,1);
+ Object.assign(p,{x:DOCK.x,y:DOCK.y});tick(s,.05,2100);
+ assert.equal(s.deliveries,HOLD);assert.equal(s.pilotStats.a.deliveries,HOLD);assert.equal(s.cores.length,1);
+ const lost=load(3);leave(lost.s,'azul',2200);
+ assert.equal(lost.s.cores.length,3);assert.ok(lost.s.cores.every(c=>!c.carrier));
+ assert.equal(new Set(lost.s.cores.map(c=>c.x+':'+c.y)).size,3);
+});
 test('derribar al dron no cuenta como rescate: muerte o salida sueltan el núcleo',()=>{
  const s=killDrone();
- Object.assign(s.pilots.azul,{x:s.core.x,y:s.core.y,hp:20});
- tick(s,.05,4000);assert.equal(s.core.carrier,'azul');
+ Object.assign(s.pilots.azul,{x:s.cores[0].x,y:s.cores[0].y,hp:20});
+ tick(s,.05,4000);assert.equal(s.cores[0].carrier,'azul');
  fire(s,'ambar','azul',4100);
- assert.equal(s.pilots.azul.hp,0);assert.equal(s.core.carrier,null);assert.equal(s.deliveries,0);
- Object.assign(s.pilots.ambar,{x:s.core.x,y:s.core.y});
- tick(s,.05,4500);assert.equal(s.core.carrier,'ambar');
+ assert.equal(s.pilots.azul.hp,0);assert.equal(s.cores[0].carrier,null);assert.equal(s.deliveries,0);
+ Object.assign(s.pilots.ambar,{x:s.cores[0].x,y:s.cores[0].y});
+ tick(s,.05,4500);assert.equal(s.cores[0].carrier,'ambar');
  leave(s,'ambar',4600);
- assert.equal(s.core.carrier,null);assert.equal(s.core.dropped,4600);
- const expires=s.core.expires;tick(s,.05,expires);
- assert.equal(s.core,null);assert.equal(s.lastEvent.type,'lost');
+ assert.equal(s.cores[0].carrier,null);assert.equal(s.cores[0].dropped,4600);
+ const expires=s.cores[0].expires;tick(s,.05,expires);
+ assert.deepEqual(s.cores,[]);assert.equal(s.lastEvent.type,'lost');
  assert.equal(s.deliveries,0);
 });
 test('los asteroides bloquean láser y movimiento; el área segura repara y protege',()=>{
@@ -120,7 +138,7 @@ test('el piloto automático rodea un asteroide y entrega la carga',()=>{
  const s=pair(),p=s.pilots.azul;
  Object.assign(p,{x:644,y:841});
  s.drone.hp=0;s.drone.back=Infinity;
- s.core={x:p.x,y:p.y,carrier:'azul',dropped:1000,expires:60000};
+ s.cores=[{x:p.x,y:p.y,carrier:'azul',dropped:1000,expires:60000}];
  assert.ok(obstruction(p,DOCK));
  action(s,'azul',{kind:'dock'},1100);
  assert.ok(p.route.length>1);

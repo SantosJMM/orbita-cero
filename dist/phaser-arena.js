@@ -10,6 +10,7 @@ import {LAB_CELL,LAB_SECTOR} from './lab-geometry.js?v=2-v40';
 import {C,TAU,font,line,ring,disk,dashedRing,polygon,bake} from './render/phaser-shapes.js?v=1';
 import {flightObjects,droneColor} from './render/phaser-flight-objects.js?v=101';
 
+import {waitingOf} from './cells/ships/economy.mjs?v=101';
 import {preloadShipArt} from './render/ship-art.mjs?v=101';
 
 const STAR_W=578,STAR_H=448;
@@ -138,8 +139,7 @@ function radar(g,v){
   g.lineStyle(1,0x89eaff,.9).strokeRect(sx(left),sy(top),sx(right)-sx(left),sy(bottom)-sy(top));
  }
  for(const r of rocks)disk(g,sx(r.x),sy(r.y),r.r/W*w,0x5e718a);
- const core=v.playableCells?v.own?.progress?.core:s.core;
- if(core&&!core.carried)g.fillStyle(C.core).fillRect(sx(core.x)-3,sy(core.y)-3,6,6);
+ for(const core of v.playableCells?waitingOf(v.own):(s.cores??[]).filter(c=>!c.carrier))g.fillStyle(C.core).fillRect(sx(core.x)-3,sy(core.y)-3,6,6);
  for(const item of s.loot??[])g.lineStyle(1.5,C.core,1).strokeRect(sx(item.x)-3,sy(item.y)-3,6,6);
  for(const p of Object.values(s.pilots))if(p.hp)disk(g,sx(p.x),sy(p.y),3.5,C[p.slot]);
  if(v.own?.x2!=null){

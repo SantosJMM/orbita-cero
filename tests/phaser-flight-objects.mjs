@@ -30,7 +30,7 @@ function fixture(reducedMotion=false){
 function view(){
  const pilot={x:100,y:150,a:0,hp:100,life:1,slot:'a',x2:null};
  const drone={x:220,y:180,a:Math.PI,hp:160,life:1};
- return {id:'pilot',now:1000,ts:0,target:DRONE,motion:{pilot:pilot,[DRONE]:drone},state:{pilots:{pilot},drone,enemies:{},core:null,shots:[]}};
+ return {id:'pilot',now:1000,ts:0,target:DRONE,motion:{pilot:pilot,[DRONE]:drone},state:{pilots:{pilot},drone,enemies:{},cores:[],shots:[]}};
 }
 test('flight updates reuse sprites and leave the simulation state untouched',()=>{
  const {renderer,objects}=fixture();
@@ -66,15 +66,26 @@ test('pickup tween, retired objects and listeners follow the scene lifecycle',()
  const {renderer,events,objects,tweenCalls}=fixture();
  const v=view();
  renderer.draw(v);
- v.state.core={x:50,y:60};renderer.draw(v);
+ v.state.cores=[{x:50,y:60}];renderer.draw(v);
  assert.deepEqual(tweenCalls,['add','resume']);
  delete v.state.pilots.pilot;
- v.state.core=null;renderer.draw(v);
+ v.state.cores=[];renderer.draw(v);
  assert.ok(objects.find(o=>o.type==='image'&&o.texture.key?.startsWith('flight-hull-pilot')).destroyed);
  events.emit('shutdown');
  assert.equal(events.listenerCount('orbita:flight-impact'),0);
  assert.deepEqual(tweenCalls,['add','resume','pause','remove']);
  assert.ok(objects.every(o=>o.destroyed));
+});
+
+test('every waiting core is drawn, and cores aboard show as one stack with their number',()=>{
+ const {renderer,objects}=fixture(true),v=view();v.playableCells=true;
+ const core=(x,carried)=>({slot:'A',life:x,x,y:60,carried});
+ v.own=v.state.pilots.pilot;v.own.progress={cores:[core(50,false),core(90,false),core(1,true),core(2,true),core(3,true)]};
+ renderer.draw(v);
+ const shown=()=>objects.filter(o=>o.type==='image'&&o.texture.key==='orbita-core-pulse'&&o.visible).map(o=>o.pos);
+ assert.deepEqual(shown(),[[50,60],[90,60],[130,179]]);
+ assert.ok(objects.some(o=>o.text==='×3'&&o.visible));
+ v.own.progress.cores=[];renderer.draw(v);assert.deepEqual(shown(),[]);
 });
 
 test('dropped cores reuse their sprites and disappear when taken',()=>{
@@ -90,7 +101,7 @@ test('dropped cores reuse their sprites and disappear when taken',()=>{
 
 test('reduced motion skips particles and pickup tween, but still draws the world',()=>{
  const {renderer,objects,bursts,tweenCalls}=fixture(true);
- const v=view();v.state.core={x:50,y:60};
+ const v=view();v.state.cores=[{x:50,y:60}];
  v.state.shots=[{seq:1,slot:'a',x:100,y:150,x2:210,y2:180,until:1200,blocked:true}];
  renderer.draw(v);
  assert.deepEqual(tweenCalls,[]);assert.deepEqual(bursts,[]);

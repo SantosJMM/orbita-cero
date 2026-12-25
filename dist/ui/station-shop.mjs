@@ -35,7 +35,7 @@ export function projectStationShop(context,pending=null){
   text[button]=complete?item.name+' equipado':waiting?'Instalando…':(level?'Subir a nivel '+(level+1):action)+' · '+item.price+' cr.';
   text[hint]=complete?installed:
    waiting?'Instalando el módulo…':offer==='defeated'?'Reaparece antes de comprar.':
-   offer==='funds'?(isShield&&balance===0?'Entrega un núcleo para ganar '+CORE_CREDITS+' créditos.':'Faltan '+(item.price-balance)+' cr.'):
+   offer==='funds'?(isShield&&balance===0?'Vende un núcleo para ganar '+CORE_CREDITS+' créditos.':'Faltan '+(item.price-balance)+' cr.'):
    !allowed?'Solo puedes comprar en la estación.':offer==='ready'?(level?'Listo para instalar. '+installed+'.':'Listo para instalar.'):'No puedes instalar este módulo ahora.';
  }
  return {text,disabled};

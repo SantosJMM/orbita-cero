@@ -1,5 +1,5 @@
 import {readPilotStats,validStatsState} from './pilot-stats.js?v=1';
-import {fresh,join,leave,action,tick,DRONE,distance} from './sim.js?v=101';
+import {aboard,fresh,join,leave,action,tick,DRONE,distance} from './sim.js?v=101';
 import {sectorOf,SECTOR_IDS} from './sectors.js?v=3-v40';
 
 import {MAP_REVISION} from './lab-geometry.js?v=2-v40';
@@ -25,7 +25,7 @@ export function worldSnapshot(s){
  if(!s||!Number.isSafeInteger(s.transits))return false;
  for(const id of SECTOR_IDS){
   const zone=s.sectors?.[id];
-  if(zone?.sector!==id||!zone.pilots||!zone.drone||!Array.isArray(zone.shots)||
+  if(zone?.sector!==id||!zone.pilots||!zone.drone||!Array.isArray(zone.shots)||!Array.isArray(zone.cores)||
     !zone.score||!Number.isSafeInteger(zone.deliveries)||!Number.isSafeInteger(zone.droneKills)||!validStatsState(zone))return false;
  }
  const first=Object.keys(s.sectors[1].pilots),second=Object.keys(s.sectors[2].pilots);
@@ -47,7 +47,7 @@ export function leaveWorld(world,id,t){
 }
 export function portalReady(s,p,id){
  const gate=sectorOf(s.sector).gate;
- return Boolean(gate&&p?.hp&&s.core?.carrier!==id&&distance(p,gate)<=gate.r);
+ return Boolean(gate&&p?.hp&&!aboard(s,id)&&distance(p,gate)<=gate.r);
 }
 export function actWorld(world,id,input,t){
  const from=sectorFor(world,id),s=world.sectors[from],p=s.pilots[id];
